@@ -1,0 +1,3 @@
+- Purple is the default accent.
+- Higher capsule text and icon contrast.
+- Finance balances can be reset and amounts edited.

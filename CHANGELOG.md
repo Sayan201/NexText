@@ -2,6 +2,26 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.9] — 2026-11-28
+
+### Added
+- **Dev pre-release update channel.** Settings gains a toggle that points the updater at the `dev` pre-releases instead of stable, so test builds can be pulled without side-loading.
+- **Finance reset and amount editing.** A passbook balance can be reset to zero, and individual recorded amounts can be corrected.
+
+### Changed
+- **Purple is the default accent.** Existing installs keep whatever accent they had.
+- **Higher capsule text and icon contrast** in both themes.
+- **Liquid-glass navigation polished:** the slab pops out as a 3D pane and refracts the capsule beneath it, the icon lens lerps colour and scale smoothly, the droplet is a tighter rectangular oval with symmetrical height, and the top ambient glow blends into the page without a seam.
+- Droplet defaults: capsule rim brightness 1 % (0 % for the slab), 100 % height, 100 % width, 5 dp spacing, 50 % frost.
+
+### Fixed
+- AGSL NaN artifact on the droplet centreline.
+- Dashed-divider moiré artifact.
+- Droplet double-bounce on tab switches.
+
+### Assets
+- New app logo; the adaptive icon keeps the full rounded square inside the viewport.
+
 ## [1.6.8] — 2026-11-28
 
 ### Fixed

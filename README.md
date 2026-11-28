@@ -446,16 +446,16 @@ Yes — MIT licensed, source included. See <a href="LICENSE">LICENSE</a>.
 
 Full history in **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Latest — v1.6.8**
+**Latest — v1.6.9**
 
-- 🫧 **Liquid Glass droplet** under the selected tab — always visible, pops wider and taller on every switch, refracts the rim, frosted body, soft outer glow
-- ❄️ **Frost** slider replaces Opacity: **0% crystal clear → 100% heavy frost**, never a black scrim
-- 🎯 Active tab icon uses the accent colour on clear glass instead of flipping to white
-- 🔄 In-app update checker against GitHub Releases, with release notes in a flyout
-- ⬇️ APK download with progress, then hand-off to Android's package installer
-- 🟡 **Update** capsule in the inbox header when a version is dismissed but still available
+- 🫧 **Liquid Glass droplet** under the selected tab — a clear inset pane that appears on press, drag and travel, bends with the jelly physics, and refracts the capsule and its labels through it
+- 🪟 **3D slab pop-out** — the indicator lifts out of the capsule as a flat glass slab with a hairline rim, then settles back when the tab lands
+- 🌈 **Morphing lens** — the icon under the droplet lerps colour and scale as it passes instead of snapping
+- 🟣 **Purple is the default accent**; Light and Dark are both generated from the selected swatch, and every surface reads `onSurface` so text stays legible either way
+- 💰 **Finance reset & amount editing** — a passbook balance can be zeroed and individual entries corrected
+- 🧪 **Dev pre-release channel** — optional Settings toggle that points the updater at `-dev` pre-releases instead of stable
+- 🔄 In-app update checker against GitHub Releases, with release notes in a flyout, APK download with progress, and hand-off to Android's package installer
 - 🔐 Network story written down: `INTERNET` is declared, used only by `update/AppUpdater.kt`
-- 🧩 Settings copy and About text now state exactly what the network is for
 
 ---
 

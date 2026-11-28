@@ -1,0 +1,3 @@
+- Icon lens colour and scale now lerp smoothly.
+- Subtler lower-capsule pop.
+- Tighter droplet breadth.

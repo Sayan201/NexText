@@ -1,0 +1,3 @@
+- New app logo.
+- Capsule rim brightness default is 0.
+- Text and icons now refract through the morphing lens.

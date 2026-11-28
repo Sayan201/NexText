@@ -1,0 +1,5 @@
+- Polished liquid-glass navigation: 3D slab pop-out, morphing lens, smoother icon transitions and a seamless top glow.
+- New app logo and adaptive icon.
+- Purple is now the default accent, with higher capsule text and icon contrast.
+- Finance balances can be reset and individual amounts edited.
+- Optional Dev pre-release update channel in Settings.
