@@ -512,7 +512,7 @@ fun LiquidGlassNavBottomBar(
     maxWidthPercent: Int = 100,
     buttonSpacingDp: Int = 5,
     frostPercent: Int = 50,
-    rimBrightnessPercent: Int = 5,
+    rimBrightnessPercent: Int = 0,
     showComposeButton: Boolean = true
 ) {
     val heightScale = (heightPercent.coerceIn(80, 135) / 100f)
@@ -699,6 +699,95 @@ fun LiquidGlassNavBottomBar(
                                 )
                         )
                     }
+
+                    // Visual layer of resting accent chip + tab icons/labels recorded into
+                    // capsuleGlassLayer so the selection droplet above physically warps and
+                    // refracts them through its curved glass rim as it slides over them.
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp)
+                    ) {
+                        val totalSpacing = spacingDp * (tabs.size - 1).coerceAtLeast(0)
+                        val slotWidth = ((maxWidth - totalSpacing) / tabs.size).coerceAtLeast(36.dp)
+                        val slotStepPx = with(density) { (slotWidth + spacingDp).toPx() }
+
+                        // Resting indicator: the solid accent chip Zangetsu leaves
+                        // under the selected tab (indicatorColor: accent @ 0.14).
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset {
+                                    IntOffset(
+                                        x = (animatedIndex * slotStepPx).roundToInt(),
+                                        y = 0
+                                    )
+                                }
+                                .width(slotWidth)
+                                .height(pillHeight)
+                                .clip(pillShape)
+                                .background(accentColor.copy(alpha = 0.14f))
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(spacingDp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            tabs.forEachIndexed { index, item ->
+                                val distance = abs(animatedIndex - index.toFloat())
+                                val inLens = (1f - (distance / 0.65f)).coerceIn(0f, 1f)
+                                val isActive = distance < 0.5f
+                                val itemScale = 1f + 0.10f * expandProgress * inLens
+                                val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
+                                val iconTint = lerp(inactiveIconTint, accentColor, inLens)
+                                val labelColor = lerp(
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                    MaterialTheme.colorScheme.onSurface,
+                                    inLens
+                                )
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(pillHeight)
+                                        .padding(horizontal = 2.dp)
+                                        .graphicsLayer {
+                                            scaleX = itemScale
+                                            scaleY = itemScale
+                                        },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.label,
+                                            tint = iconTint,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                        if (item.unreadCount > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(6.5.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFFEF4444))
+                                                    .align(Alignment.TopEnd)
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        text = item.label,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = labelColor,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // 2. Unclipped foreground layer for expanding liquid glass droplet + tabs
@@ -720,23 +809,6 @@ fun LiquidGlassNavBottomBar(
                         (1f + lensHeightDelta * 0.25f).coerceAtLeast(0.95f)
                     val dropletCornerRadiusDp = (dropletHeight.value * 0.38f).coerceIn(22f, 28f)
                     val dropletCorner = RoundedCornerShape(dropletCornerRadiusDp.dp)
-
-                    // Resting indicator: the solid accent chip Zangetsu leaves
-                    // under the selected tab (indicatorColor: accent @ 0.14).
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .offset {
-                                IntOffset(
-                                    x = (animatedIndex * slotStepPx).roundToInt(),
-                                    y = 0
-                                )
-                            }
-                            .width(slotWidth)
-                            .height(pillHeight)
-                            .clip(pillShape)
-                            .background(accentColor.copy(alpha = 0.14f))
-                    )
 
                     // Selection glass slab. Absent at rest; on press / drag / travel it
                     // pops out above and below the lower capsule as a rectangular-oval 3D
@@ -833,62 +905,18 @@ fun LiquidGlassNavBottomBar(
                         horizontalArrangement = Arrangement.spacedBy(spacingDp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                    tabs.forEachIndexed { index, item ->
-                        val distance = abs(animatedIndex - index.toFloat())
-                        val inLens = (1f - (distance / 0.65f)).coerceIn(0f, 1f)
-                        val isActive = distance < 0.5f
-                        val itemScale = 1f + 0.10f * expandProgress * inLens
-                        val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
-                        val iconTint = lerp(inactiveIconTint, accentColor, inLens)
-                        val labelColor = lerp(
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                            MaterialTheme.colorScheme.onSurface,
-                            inLens
-                        )
-
-                        Column(
+                    tabs.forEachIndexed { index, _ ->
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(pillHeight)
                                 .padding(horizontal = 2.dp)
-                                .graphicsLayer {
-                                    scaleX = itemScale
-                                    scaleY = itemScale
-                                }
                                 .clip(pillShape)
                                 .clickable(
                                     interactionSource = interactionSources[index],
                                     indication = null
-                                ) { onSelectTab(index) },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.label,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                                if (item.unreadCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.5.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFFEF4444))
-                                            .align(Alignment.TopEnd)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = item.label,
-                                fontSize = 10.sp,
-                                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
-                                color = labelColor,
-                                maxLines = 1
-                            )
-                        }
+                                ) { onSelectTab(index) }
+                        )
                     }
                 }
             }

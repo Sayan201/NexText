@@ -76,7 +76,7 @@ data class UserPreferences(
     val glassBarMaxWidthPercent: Int = 100,
     val glassBarButtonSpacingDp: Int = 5,
     val glassBarFrostPercent: Int = 50,
-    val glassBarRimBrightnessPercent: Int = 5,
+    val glassBarRimBrightnessPercent: Int = 0,
     val dismissedUpdateVersion: String? = null,
     val receiveDevUpdates: Boolean = false
 )
@@ -148,7 +148,7 @@ class UserPreferencesRepository(private val context: Context) {
             glassBarMaxWidthPercent = (prefs[Keys.GLASS_MAX_WIDTH_PCT] ?: 100).coerceIn(65, 100),
             glassBarButtonSpacingDp = (prefs[Keys.GLASS_BTN_SPACING_DP] ?: 5).coerceIn(0, 24),
             glassBarFrostPercent = (prefs[Keys.GLASS_FROST_PCT] ?: 50).coerceIn(0, 100),
-            glassBarRimBrightnessPercent = (prefs[Keys.GLASS_RIM_BRIGHTNESS_PCT] ?: 5).coerceIn(0, 100),
+            glassBarRimBrightnessPercent = (prefs[Keys.GLASS_RIM_BRIGHTNESS_PCT] ?: 0).coerceIn(0, 100),
             dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION],
             receiveDevUpdates = prefs[Keys.RECEIVE_DEV_UPDATES] ?: false
         )

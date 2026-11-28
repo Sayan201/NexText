@@ -1032,7 +1032,7 @@ private fun GlassNavStyleDialog(
                             maxWidthPercent = 100
                             buttonSpacingDp = 5
                             frostPercent = 50
-                            rimBrightnessPercent = 5
+                            rimBrightnessPercent = 0
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
