@@ -125,6 +125,15 @@ interface TransactionDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(transaction: TransactionEntity): Long
+
+    @Query("UPDATE transactions SET amount = :newAmount WHERE id = :id")
+    suspend fun updateAmount(id: Long, newAmount: Double)
+
+    @Query("DELETE FROM transactions WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
 }
 
 @Dao

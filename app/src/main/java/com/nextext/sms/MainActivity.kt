@@ -456,6 +456,9 @@ private fun NexTextApp(
                             restoreState = true
                         }
                     },
+                    onEditTransactionAmount = viewModel::updateTransactionAmount,
+                    onDeleteTransaction = viewModel::deleteTransaction,
+                    onResetFinance = viewModel::resetFinanceData,
                     onOpenThread = { threadId, address ->
                         navController.navigate(Routes.threadRoute(threadId, address, address))
                     }

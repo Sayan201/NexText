@@ -19,17 +19,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nextext.sms.data.local.TransactionEntity
@@ -67,9 +75,14 @@ fun FinanceScreen(
     unreadMessagesCount: Int = 0,
     onNavigateToMessages: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
+    onEditTransactionAmount: (Long, Double) -> Unit = { _, _ -> },
+    onDeleteTransaction: (Long) -> Unit = {},
+    onResetFinance: () -> Unit = {},
     onOpenThread: (Long, String) -> Unit
 ) {
     var selectedFilter by remember { mutableStateOf(TxFilter.ALL) }
+    var showResetDialog by remember { mutableStateOf(false) }
+    var editingTx by remember { mutableStateOf<TransactionEntity?>(null) }
 
     val filteredTx = remember(state.transactions, selectedFilter) {
         when (selectedFilter) {
@@ -104,7 +117,17 @@ fun FinanceScreen(
                             containerColor = Color.Transparent,
                             titleContentColor = MaterialTheme.colorScheme.onSurface
                         ),
-                        title = { Text("Passbook & Expenses", fontWeight = FontWeight.Bold) }
+                        title = { Text("Passbook & Expenses", fontWeight = FontWeight.Bold) },
+                        actions = {
+                            if (state.transactions.isNotEmpty()) {
+                                IconButton(onClick = { showResetDialog = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.RestartAlt,
+                                        contentDescription = "Reset finance data"
+                                    )
+                                }
+                            }
+                        }
                     )
                     if (!useMaterial3Design && swapMenuBarPositions) {
                         TopNavDestinationTabs(
@@ -206,11 +229,93 @@ fun FinanceScreen(
                 items(filteredTx, key = { it.id }) { tx ->
                     TransactionRowCard(
                         tx = tx,
+                        onEditClick = { editingTx = tx },
                         onClick = { onOpenThread(tx.threadId, tx.address) }
                     )
                 }
             }
         }
+        }
+
+        if (showResetDialog) {
+            AlertDialog(
+                onDismissRequest = { showResetDialog = false },
+                title = { Text("Reset Finance Data") },
+                text = { Text("Clear all tracked transactions and reset monthly totals to zero?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showResetDialog = false
+                            onResetFinance()
+                        }
+                    ) {
+                        Text("Reset", color = Color(0xFFEF4444))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showResetDialog = false }) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        editingTx?.let { tx ->
+            var amountText by remember(tx.id) { mutableStateOf(tx.amount.toString()) }
+            val parsedAmount = amountText.trim().toDoubleOrNull()
+            val isValid = parsedAmount != null && parsedAmount >= 0.0
+
+            AlertDialog(
+                onDismissRequest = { editingTx = null },
+                title = { Text("Edit Amount") },
+                text = {
+                    Column {
+                        Text(
+                            text = tx.merchant ?: tx.institution ?: tx.address,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = amountText,
+                            onValueChange = { amountText = it },
+                            label = { Text("Amount (${tx.currency})") },
+                            singleLine = true,
+                            isError = !isValid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = isValid,
+                        onClick = {
+                            if (parsedAmount != null) {
+                                onEditTransactionAmount(tx.id, parsedAmount)
+                            }
+                            editingTx = null
+                        }
+                    ) {
+                        Text("Save")
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(
+                            onClick = {
+                                onDeleteTransaction(tx.id)
+                                editingTx = null
+                            }
+                        ) {
+                            Text("Delete", color = Color(0xFFEF4444))
+                        }
+                        TextButton(onClick = { editingTx = null }) {
+                            Text("Cancel")
+                        }
+                    }
+                }
+            )
         }
     }
 }
@@ -341,6 +446,7 @@ private fun SpendBreakdownCard(state: FinanceDashboardState) {
 @Composable
 private fun TransactionRowCard(
     tx: TransactionEntity,
+    onEditClick: () -> Unit,
     onClick: () -> Unit
 ) {
     val isOutflow = tx.type.isOutflow
@@ -398,6 +504,18 @@ private fun TransactionRowCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+                onClick = onEditClick,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit amount",
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

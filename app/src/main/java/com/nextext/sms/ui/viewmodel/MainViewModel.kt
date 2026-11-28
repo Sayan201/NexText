@@ -637,6 +637,25 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
+    fun updateTransactionAmount(id: Long, amount: Double) {
+        viewModelScope.launch {
+            repo.updateTransactionAmount(id, amount)
+        }
+    }
+
+    fun deleteTransaction(id: Long) {
+        viewModelScope.launch {
+            repo.deleteTransaction(id)
+        }
+    }
+
+    fun resetFinanceData() {
+        viewModelScope.launch {
+            repo.resetAllTransactions()
+            showMessage("Finance data reset")
+        }
+    }
+
     fun setReceiveDevUpdates(enabled: Boolean) {
         viewModelScope.launch {
             prefsRepo.setReceiveDevUpdates(enabled)

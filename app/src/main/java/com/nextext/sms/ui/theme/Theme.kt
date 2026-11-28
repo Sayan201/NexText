@@ -142,7 +142,7 @@ private fun lightColors(accent: PitchBlackAccent): ColorScheme {
 @Composable
 fun NexTextTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
-    pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.CYAN,
+    pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.PURPLE,
     useMaterial3Design: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit

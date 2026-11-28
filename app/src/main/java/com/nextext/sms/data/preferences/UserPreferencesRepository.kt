@@ -56,7 +56,7 @@ enum class AutoBackupFrequency(val label: String, val intervalDays: Long) {
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.CYAN,
+    val pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.PURPLE,
     val useMaterial3Design: Boolean = false,
     val dynamicColor: Boolean = false,
     val autoDeleteOldOtps: Boolean = false,
@@ -119,8 +119,8 @@ class UserPreferencesRepository(private val context: Context) {
                 else runCatching { ThemeMode.valueOf(raw) }.getOrDefault(ThemeMode.DARK)
             } ?: ThemeMode.DARK,
             pitchBlackAccent = prefs[Keys.PITCH_BLACK_ACCENT]?.let {
-                runCatching { PitchBlackAccent.valueOf(it) }.getOrDefault(PitchBlackAccent.CYAN)
-            } ?: PitchBlackAccent.CYAN,
+                runCatching { PitchBlackAccent.valueOf(it) }.getOrDefault(PitchBlackAccent.PURPLE)
+            } ?: PitchBlackAccent.PURPLE,
             useMaterial3Design = prefs[Keys.USE_MATERIAL3] ?: false,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             autoDeleteOldOtps = prefs[Keys.AUTO_DELETE_OTPS] ?: false,

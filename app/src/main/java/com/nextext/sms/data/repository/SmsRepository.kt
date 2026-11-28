@@ -56,6 +56,18 @@ class SmsRepository(
     fun observeAllTransactions(): Flow<List<TransactionEntity>> =
         transactionDao.observeAllTransactions()
 
+    suspend fun updateTransactionAmount(id: Long, amount: Double) {
+        transactionDao.updateAmount(id, amount)
+    }
+
+    suspend fun deleteTransaction(id: Long) {
+        transactionDao.deleteById(id)
+    }
+
+    suspend fun resetAllTransactions() {
+        transactionDao.deleteAll()
+    }
+
     fun observeAllReminders(): Flow<List<ReminderEntity>> = reminderDao.observeAllReminders()
 
     fun observeAllTransitOrders(): Flow<List<TransitOrderEntity>> = transitOrderDao.observeAll()

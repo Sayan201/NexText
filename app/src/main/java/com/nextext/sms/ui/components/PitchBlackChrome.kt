@@ -739,10 +739,10 @@ fun LiquidGlassNavBottomBar(
                                 val inLens = (1f - (distance / 0.65f)).coerceIn(0f, 1f)
                                 val isActive = distance < 0.5f
                                 val itemScale = 1f + 0.10f * expandProgress * inLens
-                                val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
+                                val inactiveIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.96f)
                                 val iconTint = lerp(inactiveIconTint, accentColor, inLens)
                                 val labelColor = lerp(
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f),
                                     MaterialTheme.colorScheme.onSurface,
                                     inLens
                                 )
@@ -780,7 +780,7 @@ fun LiquidGlassNavBottomBar(
                                     Text(
                                         text = item.label,
                                         fontSize = 10.sp,
-                                        fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
                                         color = labelColor,
                                         maxLines = 1
                                     )
