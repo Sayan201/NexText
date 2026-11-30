@@ -657,6 +657,7 @@ fun LiquidGlassFloatingBottomBar(
     onSelectFilter: (InboxFilter) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     val items = listOf(
         Triple(InboxFilter.PERSONAL, "Personal", unreadCounts[MessageCategory.PERSONAL] ?: 0),
         Triple(InboxFilter.TRANSACTIONS, "Transactions", unreadCounts[MessageCategory.TRANSACTIONS] ?: 0),
