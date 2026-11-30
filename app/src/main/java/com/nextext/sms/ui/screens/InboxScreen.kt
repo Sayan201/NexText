@@ -117,7 +117,6 @@ import com.nextext.sms.ui.components.TopCategoryFilterTabs
 import com.nextext.sms.ui.components.TopNavDestinationTabs
 import com.nextext.sms.ui.util.Formatters
 import com.nextext.sms.ui.util.Haptics
-import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.viewmodel.InboxFilter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -476,8 +475,7 @@ private fun Photo5TopOverflowMenu(
     LiquidGlassMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.width(225.dp),
-        origin = MenuOrigin.End
+        modifier = Modifier.width(225.dp)
     ) {
         // 1. Unread only
         DropdownMenuItem(

@@ -26,6 +26,8 @@ import com.nextext.sms.domain.model.ContactOption
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.domain.model.ReminderKind
 import com.nextext.sms.domain.model.SimInfo
+import com.nextext.sms.data.local.ScheduledMessageEntity
+import com.nextext.sms.worker.ScheduledSmsWorker
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.domain.parser.SmsParsingEngine
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +79,9 @@ class SmsRepository(
 
     fun observeIsBlocked(address: String): Flow<Boolean> =
         senderRuleDao.observeIsBlocked(normalizeAddress(address))
+
+    fun observeScheduledMessages(): Flow<List<ScheduledMessageEntity>> =
+        database.scheduledMessageDao().observeAll()
 
     fun isDefaultSmsApp(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -216,6 +221,38 @@ class SmsRepository(
             isBlocked = blockedSet.contains(normalized),
             categoryOverride = overrides[normalized]
         )
+    }
+
+    /**
+     * Queues a message for a future send. The row is only written here — the thread stays clean
+     * until [ScheduledSmsWorker] actually hands the text to SmsManager.
+     */
+    suspend fun scheduleSms(
+        address: String,
+        body: String,
+        sendAt: Long,
+        subId: Int = -1
+    ): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(address.isNotBlank()) { "Recipient address cannot be empty" }
+            require(body.isNotBlank()) { "Message body cannot be empty" }
+            require(sendAt > System.currentTimeMillis()) { "Pick a time in the future" }
+            val id = database.scheduledMessageDao().insert(
+                ScheduledMessageEntity(
+                    address = address.trim(),
+                    body = body,
+                    subId = subId,
+                    sendAt = sendAt
+                )
+            )
+            ScheduledSmsWorker.enqueue(context, id, sendAt)
+            id
+        }
+    }
+
+    suspend fun cancelScheduledMessage(id: Long) {
+        database.scheduledMessageDao().deleteById(id)
+        ScheduledSmsWorker.cancel(context, id)
     }
 
     suspend fun sendSms(

@@ -40,6 +40,15 @@ enum class GroupMessagingMode(val label: String) {
     MMS_GROUP("MMS Group")
 }
 
+/**
+ * Which edge the press-and-hold flyout grows out of. Right-handed is the
+ * default because most thumbs sit on the right half of the screen.
+ */
+enum class MenuHandedness(val label: String, val description: String) {
+    RIGHT("Right side", "Flyout menus open from the right edge"),
+    LEFT("Left side", "Flyout menus open from the left edge")
+}
+
 enum class SwipeAction(val label: String) {
     ARCHIVE("Archive"),
     DELETE("Delete"),
@@ -65,6 +74,7 @@ data class UserPreferences(
     val showQuickReplies: Boolean = true,
     val swapMenuBarPositions: Boolean = false,
     val groupMessagingMode: GroupMessagingMode = GroupMessagingMode.BULK,
+    val menuHandedness: MenuHandedness = MenuHandedness.RIGHT,
     val swipeLeftAction: SwipeAction = SwipeAction.ARCHIVE,
     val swipeRightAction: SwipeAction = SwipeAction.DELETE,
     val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.OFF,
@@ -94,6 +104,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SHOW_QUICK_REPLIES = booleanPreferencesKey("show_quick_replies")
         val SWAP_MENU_BAR = booleanPreferencesKey("swap_menu_bar")
         val GROUP_MESSAGING = stringPreferencesKey("group_messaging")
+        val MENU_HANDEDNESS = stringPreferencesKey("menu_handedness")
         val SWIPE_LEFT = stringPreferencesKey("swipe_left")
         val SWIPE_RIGHT = stringPreferencesKey("swipe_right")
         val AUTO_BACKUP_FREQ = stringPreferencesKey("auto_backup_freq")
@@ -131,6 +142,9 @@ class UserPreferencesRepository(private val context: Context) {
             groupMessagingMode = prefs[Keys.GROUP_MESSAGING]?.let {
                 runCatching { GroupMessagingMode.valueOf(it) }.getOrDefault(GroupMessagingMode.BULK)
             } ?: GroupMessagingMode.BULK,
+            menuHandedness = prefs[Keys.MENU_HANDEDNESS]?.let {
+                runCatching { MenuHandedness.valueOf(it) }.getOrDefault(MenuHandedness.RIGHT)
+            } ?: MenuHandedness.RIGHT,
             swipeLeftAction = prefs[Keys.SWIPE_LEFT]?.let {
                 runCatching { SwipeAction.valueOf(it) }.getOrDefault(SwipeAction.ARCHIVE)
             } ?: SwipeAction.ARCHIVE,
@@ -192,6 +206,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setGroupMessagingMode(mode: GroupMessagingMode) {
         context.dataStore.edit { it[Keys.GROUP_MESSAGING] = mode.name }
+    }
+
+    suspend fun setMenuHandedness(handedness: MenuHandedness) {
+        context.dataStore.edit { it[Keys.MENU_HANDEDNESS] = handedness.name }
     }
 
     suspend fun setSwipeLeftAction(action: SwipeAction) {

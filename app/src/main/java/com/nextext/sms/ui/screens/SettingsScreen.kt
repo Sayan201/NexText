@@ -82,6 +82,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.nextext.sms.ui.util.Haptics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +93,7 @@ import com.nextext.sms.BuildConfig
 import com.nextext.sms.data.local.BlockedSenderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
 import com.nextext.sms.data.preferences.GroupMessagingMode
+import com.nextext.sms.data.preferences.MenuHandedness
 import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
@@ -118,6 +121,7 @@ fun SettingsScreen(
     onSetShowOtpNotification: (Boolean) -> Unit,
     onSetShowQuickReplies: (Boolean) -> Unit = {},
     onSetSwapMenuBarPositions: (Boolean) -> Unit = {},
+    onSetMenuHandedness: (MenuHandedness) -> Unit = {},
     onSetGlassNavStyle: (Int, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onSetGroupMessagingMode: (GroupMessagingMode) -> Unit = {},
     onSetSwipeLeftAction: (SwipeAction) -> Unit = {},
@@ -136,9 +140,11 @@ fun SettingsScreen(
     onSetReceiveDevUpdates: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     var expandedSection by remember { mutableStateOf<String?>("theme") }
     var showGroupDialog by remember { mutableStateOf(false) }
     var showSwipeDialog by remember { mutableStateOf(false) }
+    var showHandednessDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
 
@@ -159,7 +165,12 @@ fun SettingsScreen(
                     navigationIconContentColor = textColor
                 ),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            Haptics.tap(view)
+                            onBack()
+                        }
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -234,7 +245,10 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions) }
+                        .clickable {
+                            Haptics.tap(view)
+                            onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions)
+                        }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -253,9 +267,25 @@ fun SettingsScreen(
                     )
                     Switch(
                         checked = preferences.swapMenuBarPositions,
-                        onCheckedChange = onSetSwapMenuBarPositions
+                        onCheckedChange = {
+                            Haptics.tap(view)
+                            onSetSwapMenuBarPositions(it)
+                        }
                     )
                 }
+                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+            }
+
+            // 2b. Menu side (left- or right-handed flyouts)
+            item {
+                SettingsRowItem(
+                    icon = Icons.Default.SwapHoriz,
+                    title = "Menu side",
+                    trailingText = preferences.menuHandedness.label,
+                    textColor = textColor,
+                    subTextColor = subTextColor,
+                    onClick = { showHandednessDialog = true }
+                )
                 HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
             }
 
@@ -291,7 +321,10 @@ fun SettingsScreen(
                             AutoBackupFrequency.entries.forEach { freq ->
                                 FilterChip(
                                     selected = preferences.autoBackupFrequency == freq,
-                                    onClick = { onSetAutoBackupFrequency(freq) },
+                                    onClick = {
+                                        Haptics.tick(view)
+                                        onSetAutoBackupFrequency(freq)
+                                    },
                                     label = { Text(freq.label) }
                                 )
                             }
@@ -503,7 +536,10 @@ fun SettingsScreen(
                             ThemeMode.entries.forEach { mode ->
                                 FilterChip(
                                     selected = preferences.themeMode == mode,
-                                    onClick = { onSetThemeMode(mode) },
+                                    onClick = {
+                                        Haptics.tick(view)
+                                        onSetThemeMode(mode)
+                                    },
                                     label = { Text(mode.label) }
                                 )
                             }
@@ -535,7 +571,10 @@ fun SettingsScreen(
                                     val swatchColor = Color(accent.primaryHex)
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { onSetPitchBlackAccent(accent) },
+                                        onClick = {
+                                            Haptics.tick(view)
+                                            onSetPitchBlackAccent(accent)
+                                        },
                                         leadingIcon = {
                                             Box(
                                                 modifier = Modifier
@@ -564,7 +603,10 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable { showGlassStyleDialog = true }
+                                    .clickable {
+                                        Haptics.tap(view)
+                                        showGlassStyleDialog = true
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -607,7 +649,10 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSetShowQuickReplies(!preferences.showQuickReplies) }
+                        .clickable {
+                            Haptics.tap(view)
+                            onSetShowQuickReplies(!preferences.showQuickReplies)
+                        }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -649,7 +694,10 @@ fun SettingsScreen(
                 Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSetReceiveDevUpdates(!preferences.receiveDevUpdates) }
+                            .clickable {
+                                Haptics.tap(view)
+                                onSetReceiveDevUpdates(!preferences.receiveDevUpdates)
+                            }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -733,6 +781,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    Haptics.tap(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }
@@ -742,6 +791,7 @@ fun SettingsScreen(
                             RadioButton(
                                 selected = preferences.groupMessagingMode == mode,
                                 onClick = {
+                                    Haptics.tap(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }
@@ -772,7 +822,10 @@ fun SettingsScreen(
                         SwipeAction.entries.forEach { action ->
                             FilterChip(
                                 selected = preferences.swipeLeftAction == action,
-                                onClick = { onSetSwipeLeftAction(action) },
+                                onClick = {
+                                    Haptics.tick(view)
+                                    onSetSwipeLeftAction(action)
+                                },
                                 label = { Text(action.label) }
                             )
                         }
@@ -785,7 +838,10 @@ fun SettingsScreen(
                         SwipeAction.entries.forEach { action ->
                             FilterChip(
                                 selected = preferences.swipeRightAction == action,
-                                onClick = { onSetSwipeRightAction(action) },
+                                onClick = {
+                                    Haptics.tick(view)
+                                    onSetSwipeRightAction(action)
+                                },
                                 label = { Text(action.label) }
                             )
                         }
@@ -794,6 +850,54 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showSwipeDialog = false }) { Text("Done") }
+            }
+        )
+    }
+
+    if (showHandednessDialog) {
+        AlertDialog(
+            onDismissRequest = { showHandednessDialog = false },
+            title = { Text("Menu side") },
+            text = {
+                Column {
+                    MenuHandedness.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    Haptics.tick(view)
+                                    onSetMenuHandedness(option)
+                                    showHandednessDialog = false
+                                }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = preferences.menuHandedness == option,
+                                onClick = {
+                                    Haptics.tick(view)
+                                    onSetMenuHandedness(option)
+                                    showHandednessDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(option.label)
+                                Text(
+                                    option.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = subTextColor
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    Haptics.tap(view)
+                    showHandednessDialog = false
+                }) { Text("Done") }
             }
         )
     }
@@ -1157,10 +1261,14 @@ private fun SettingsRowItem(
     subTextColor: Color,
     onClick: () -> Unit
 ) {
+    val view = LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                Haptics.tap(view)
+                onClick()
+            }
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1194,6 +1302,7 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val view = LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1205,6 +1314,12 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = {
+                Haptics.tap(view)
+                onCheckedChange(it)
+            }
+        )
     }
 }

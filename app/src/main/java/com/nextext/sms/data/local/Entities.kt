@@ -112,6 +112,24 @@ data class TransitOrderEntity(
     val eventTimestamp: Long
 )
 
+/**
+ * A message the user composed and asked NexText to send later. The row lives in this table
+ * rather than in `messages` until it actually goes out, so the thread does not show a message
+ * that never left the phone.
+ */
+@Entity(
+    tableName = "scheduled_messages",
+    indices = [Index(value = ["sendAt"])]
+)
+data class ScheduledMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val address: String,
+    val body: String,
+    val subId: Int = -1,
+    val sendAt: Long,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "blocked_senders")
 data class BlockedSenderEntity(
     @PrimaryKey val normalizedAddress: String,

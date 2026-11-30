@@ -173,6 +173,25 @@ interface TransitOrderDao {
 }
 
 @Dao
+interface ScheduledMessageDao {
+
+    @Query("SELECT * FROM scheduled_messages ORDER BY sendAt ASC")
+    fun observeAll(): Flow<List<ScheduledMessageEntity>>
+
+    @Query("SELECT * FROM scheduled_messages WHERE id = :id LIMIT 1")
+    suspend fun findById(id: Long): ScheduledMessageEntity?
+
+    @Query("SELECT * FROM scheduled_messages ORDER BY sendAt ASC")
+    suspend fun getAll(): List<ScheduledMessageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(message: ScheduledMessageEntity): Long
+
+    @Query("DELETE FROM scheduled_messages WHERE id = :id")
+    suspend fun deleteById(id: Long)
+}
+
+@Dao
 interface SenderRuleDao {
     @Query("SELECT * FROM blocked_senders ORDER BY blockedAt DESC")
     fun observeBlockedSenders(): Flow<List<BlockedSenderEntity>>

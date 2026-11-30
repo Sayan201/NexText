@@ -70,10 +70,41 @@ import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
 import com.nextext.sms.ui.components.LiquidGlassMenu
-import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.components.SmartSmsCardParser
 import com.nextext.sms.ui.util.Formatters
 import com.nextext.sms.ui.util.Haptics
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.draw.clip
+import androidx.core.content.FileProvider
+import com.nextext.sms.MainActivity
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +119,7 @@ fun ThreadScreen(
     onSelectSim: (Int) -> Unit,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
+    onSchedule: (String, Long) -> Unit,
     onMarkRead: () -> Unit,
     onToggleStar: (Long, Boolean) -> Unit,
     onDeleteMessage: (Long, Long?) -> Unit,
@@ -100,9 +132,47 @@ fun ThreadScreen(
     var draft by remember { mutableStateOf("") }
     var showTopMenu by remember { mutableStateOf(false) }
     var showSimMenu by remember { mutableStateOf(false) }
+    var showAttachMenu by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val view = LocalView.current
+
+    // --- Attachment sources -------------------------------------------------
+    // NexText's send path is SMS only: there is no MMSC/PDU stack, so a photo
+    // is captured or picked here and then handed to whichever installed app can
+    // actually send an MMS (the chooser excludes NexText itself, which would
+    // otherwise resolve its own smsto handler and loop).
+    var pendingCapture by remember { mutableStateOf<Uri?>(null) }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val uri = pendingCapture
+        pendingCapture = null
+        if (saved && uri != null) {
+            handOffPhoto(context, uri, draft)
+        } else if (uri != null) {
+            runCatching { context.contentResolver.delete(uri, null, null) }
+        }
+    }
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) handOffPhoto(context, uri, draft)
+    }
+    val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        if (uri != null) {
+            val (name, number) = readContact(context, uri)
+            val snippet = listOfNotNull(
+                name?.takeIf { it.isNotBlank() },
+                number?.takeIf { it.isNotBlank() }
+            ).joinToString(": ")
+            if (snippet.isNotBlank()) {
+                draft = listOf(draft.trim(), snippet)
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
+                Haptics.tick(view)
+            } else {
+                onShowMessage("Couldn't read that contact")
+            }
+        }
+    }
 
     LaunchedEffect(threadId, messages.size) {
         onMarkRead()
@@ -128,7 +198,12 @@ fun ThreadScreen(
                     actionIconContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = {
+                            Haptics.tap(view)
+                            onBack()
+                        }
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -163,13 +238,13 @@ fun ThreadScreen(
                         }
                         LiquidGlassMenu(
                             expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false },
-                            origin = MenuOrigin.End
+                            onDismissRequest = { showTopMenu = false }
                         ) {
                             MessageCategory.entries.forEach { cat ->
                                 DropdownMenuItem(
                                     text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
                                     onClick = {
+                                        Haptics.tap(view)
                                         showTopMenu = false
                                         onOverrideCategory(cat)
                                     }
@@ -179,6 +254,7 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onArchiveThread()
                                     onBack()
@@ -188,6 +264,7 @@ fun ThreadScreen(
                                 text = { Text(if (isBlocked) "Unblock Sender" else "Block Sender", color = MaterialTheme.colorScheme.onSurface) },
                                 leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onToggleBlock()
                                 }
@@ -196,6 +273,7 @@ fun ThreadScreen(
                                 text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
                                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onDeleteThread()
                                     onBack()
@@ -229,11 +307,13 @@ fun ThreadScreen(
                             message = msg,
                             card = smartCard,
                             onCopyOtp = { otp ->
+                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
                                 onShowMessage("OTP $otp copied")
                             },
                             onCopyCode = { code, label ->
+                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
                                 onShowMessage("$label $code copied")
@@ -244,11 +324,13 @@ fun ThreadScreen(
                         Photo4MessageBubble(
                             message = msg,
                             onCopyOtp = { otp ->
+                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
                                 onShowMessage("OTP $otp copied")
                             },
                             onCopyBody = {
+                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
                                 onShowMessage("Message copied")
@@ -270,7 +352,29 @@ fun ThreadScreen(
                     showSimMenu = showSimMenu,
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
-                    onAttachClick = { onShowMessage("Attachments coming soon") },
+                    showAttachMenu = showAttachMenu,
+                    onShowAttachMenu = { showAttachMenu = it },
+                    onCameraClick = {
+                        val (file, uri) = createCaptureTarget(context)
+                        pendingCapture = uri
+                        runCatching { takePicture.launch(uri) }.onFailure {
+                            pendingCapture = null
+                            if (file.exists()) file.delete()
+                            onShowMessage("No camera app available")
+                        }
+                    },
+                    onGalleryClick = {
+                        runCatching {
+                            pickPhoto.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }.onFailure { onShowMessage("No photo picker available") }
+                    },
+                    onContactClick = {
+                        runCatching { pickContact.launch(null) }
+                            .onFailure { onShowMessage("No contact picker available") }
+                    },
+                    onScheduleClick = { showScheduleDialog = true },
                     onSend = {
                         val text = draft.trim()
                         if (text.isNotEmpty()) {
@@ -296,12 +400,30 @@ fun ThreadScreen(
             }
         }
     }
+
+    if (showScheduleDialog) {
+        ScheduleMessageDialog(
+            draftPreview = draft.trim(),
+            onDismiss = { showScheduleDialog = false },
+            onSchedule = { sendAt ->
+                val text = draft.trim()
+                if (text.isNotEmpty()) {
+                    onSchedule(text, sendAt)
+                    draft = ""
+                }
+                showScheduleDialog = false
+            }
+        )
+    }
 }
 
 /**
  * Message input bar matching Photo 3:
  * Top: "Message..."
- * Bottom: Paperclip attachment (left), Calendar/Clock schedule & SIM (left), Send paper airplane (right).
+ * Bottom: Paperclip attachment (Camera / Gallery / Contact), schedule, SIM selector and the
+ * send paper airplane. Each control has its own menu so the schedule icon no longer doubles as
+ * the SIM picker, and every press routes through [Haptics] because the input bar sits inside the
+ * conversation, not in a system chrome surface.
  */
 @Composable
 private fun Photo3SendBar(
@@ -312,7 +434,12 @@ private fun Photo3SendBar(
     showSimMenu: Boolean,
     onShowSimMenu: (Boolean) -> Unit,
     onSelectSim: (Int) -> Unit,
-    onAttachClick: () -> Unit,
+    showAttachMenu: Boolean,
+    onShowAttachMenu: (Boolean) -> Unit,
+    onCameraClick: () -> Unit,
+    onGalleryClick: () -> Unit,
+    onContactClick: () -> Unit,
+    onScheduleClick: () -> Unit,
     onSend: () -> Unit
 ) {
     val view = LocalView.current
@@ -353,7 +480,7 @@ private fun Photo3SendBar(
                 }
             )
 
-            // Row 2: Attachment (left), Schedule/SIM (left), Send Arrow (right)
+            // Row 2: Attachment, Schedule, SIM (left) — Send Arrow (right)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -362,29 +489,105 @@ private fun Photo3SendBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Paperclip -> Camera / Gallery / Contact pickers
+                    Box {
+                        IconButton(
+                            onClick = {
+                                Haptics.tap(view)
+                                onShowAttachMenu(true)
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AttachFile,
+                                contentDescription = "Attach",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        LiquidGlassMenu(
+                            expanded = showAttachMenu,
+                            onDismissRequest = { onShowAttachMenu(false) }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Camera", color = MaterialTheme.colorScheme.onSurface) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.PhotoCamera,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    onShowAttachMenu(false)
+                                    onCameraClick()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Gallery", color = MaterialTheme.colorScheme.onSurface) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.PhotoLibrary,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    onShowAttachMenu(false)
+                                    onGalleryClick()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Contact", color = MaterialTheme.colorScheme.onSurface) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    onShowAttachMenu(false)
+                                    onContactClick()
+                                }
+                            )
+                        }
+                    }
+
+                    // Schedule the send for a later time
                     IconButton(
-                        onClick = onAttachClick,
+                        onClick = {
+                            Haptics.tap(view)
+                            onScheduleClick()
+                        },
                         modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.AttachFile,
-                            contentDescription = "Attach",
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = "Schedule message",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
 
+                    // SIM selector has its own icon now
                     Box {
                         IconButton(
-                            onClick = { onShowSimMenu(true) },
+                            onClick = {
+                                Haptics.tap(view)
+                                onShowSimMenu(true)
+                            },
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = "Schedule / SIM",
+                                imageVector = Icons.Default.SimCard,
+                                contentDescription = "SIM selector",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -393,8 +596,7 @@ private fun Photo3SendBar(
                         if (activeSims.isNotEmpty()) {
                             LiquidGlassMenu(
                                 expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) },
-                                origin = MenuOrigin.End
+                                onDismissRequest = { onShowSimMenu(false) }
                             ) {
                                 activeSims.forEach { sim ->
                                     val isSelected = sim.subId == selectedSubId
@@ -406,6 +608,7 @@ private fun Photo3SendBar(
                                             )
                                         },
                                         onClick = {
+                                            Haptics.tap(view)
                                             onSelectSim(sim.subId)
                                             onShowSimMenu(false)
                                         }
@@ -428,7 +631,7 @@ private fun Photo3SendBar(
 
                 IconButton(
                     onClick = {
-                        Haptics.tap(view)
+                        Haptics.confirm(view)
                         onSend()
                     },
                     enabled = draft.isNotBlank(),
@@ -502,7 +705,12 @@ private fun Photo4MessageBubble(
 
                     if (!message.otpCode.isNullOrBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { onCopyOtp(message.otpCode) }) {
+                        OutlinedButton(
+                            onClick = {
+                                Haptics.tap(view)
+                                onCopyOtp(message.otpCode)
+                            }
+                        ) {
                             Icon(
                                 Icons.Default.ContentCopy,
                                 contentDescription = null,
@@ -538,15 +746,13 @@ private fun Photo4MessageBubble(
 
             LiquidGlassMenu(
                 expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                // Received bubbles sit on the left, sent ones on the right: the pane grows out
-                // of whichever side was actually held.
-                origin = if (message.isIncoming) MenuOrigin.Start else MenuOrigin.End
+                onDismissRequest = { showMenu = false }
             ) {
                 DropdownMenuItem(
                     text = { Text("Copy Text", color = MaterialTheme.colorScheme.onSurface) },
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
+                        Haptics.tap(view)
                         showMenu = false
                         onCopyBody()
                     }
@@ -561,6 +767,7 @@ private fun Photo4MessageBubble(
                         )
                     },
                     onClick = {
+                        Haptics.tap(view)
                         showMenu = false
                         onToggleStar()
                     }
@@ -569,6 +776,7 @@ private fun Photo4MessageBubble(
                     text = { Text("Delete", color = Color(0xFFFF5252)) },
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
                     onClick = {
+                        Haptics.tap(view)
                         showMenu = false
                         onDelete()
                     }
@@ -576,4 +784,257 @@ private fun Photo4MessageBubble(
             }
         }
     }
+}
+
+/**
+ * Date + time sheet for a scheduled send. The date picker returns UTC midnight for the chosen
+ * day; the time is combined in the device's own zone, so the local date (and any DST shift)
+ * survives the round trip.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScheduleMessageDialog(
+    draftPreview: String,
+    onDismiss: () -> Unit,
+    onSchedule: (Long) -> Unit
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val zone = remember { ZoneId.systemDefault() }
+    var selectedMillis by remember {
+        mutableLongStateOf(
+            Instant.ofEpochMilli(System.currentTimeMillis())
+                .plusSeconds(3600)
+                .truncatedTo(ChronoUnit.MINUTES)
+                .toEpochMilli()
+        )
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    val dateText = remember(selectedMillis) {
+        java.text.SimpleDateFormat("EEE, d MMM yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date(selectedMillis))
+    }
+    val timeText = remember(selectedMillis) {
+        android.text.format.DateFormat.getTimeFormat(context)
+            .format(java.util.Date(selectedMillis))
+    }
+    val canSchedule = selectedMillis > System.currentTimeMillis()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Schedule message") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = draftPreview,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            Haptics.tap(view)
+                            showDatePicker = true
+                        }
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = dateText,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            Haptics.tap(view)
+                            showTimePicker = true
+                        }
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = timeText,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    text = "NexText sends this automatically at the time above, even if the app is closed.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = canSchedule,
+                onClick = {
+                    Haptics.confirm(view)
+                    onSchedule(selectedMillis)
+                }
+            ) { Text("Schedule") }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    Haptics.tap(view)
+                    onDismiss()
+                }
+            ) { Text("Cancel") }
+        }
+    )
+
+    if (showDatePicker) {
+        val dateState = rememberDatePickerState(initialSelectedDateMillis = selectedMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        Haptics.tap(view)
+                        dateState.selectedDateMillis?.let { picked ->
+                            val chosenDate = Instant.ofEpochMilli(picked)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                            val currentTime = Instant.ofEpochMilli(selectedMillis)
+                                .atZone(zone)
+                                .toLocalTime()
+                            selectedMillis = LocalDateTime.of(chosenDate, currentTime)
+                                .atZone(zone)
+                                .toInstant()
+                                .toEpochMilli()
+                        }
+                        showDatePicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = dateState)
+        }
+    }
+
+    if (showTimePicker) {
+        val local = Instant.ofEpochMilli(selectedMillis).atZone(zone)
+        val timeState = rememberTimePickerState(
+            initialHour = local.hour,
+            initialMinute = local.minute,
+            is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Pick a time") },
+            text = { TimePicker(state = timeState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        Haptics.tap(view)
+                        val date = Instant.ofEpochMilli(selectedMillis).atZone(zone).toLocalDate()
+                        selectedMillis = LocalDateTime.of(
+                            date,
+                            LocalTime.of(timeState.hour, timeState.minute)
+                        )
+                            .atZone(zone)
+                            .toInstant()
+                            .toEpochMilli()
+                        showTimePicker = false
+                    }
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+/**
+ * NexText has no MMS stack (no PDU builder, no MMSC lookup), so a captured or picked photo is
+ * handed to any installed app that can send one. The chooser excludes this app: its own
+ * `smsto`/`mmsto` handler would otherwise resolve and bounce the photo into a screen that cannot
+ * carry it.
+ */
+private fun handOffPhoto(context: Context, uri: Uri, draft: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "image/*"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        if (draft.isNotBlank()) putExtra(Intent.EXTRA_TEXT, draft)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        putExtra(
+            Intent.EXTRA_EXCLUDE_COMPONENTS,
+            arrayOf(ComponentName(context, MainActivity::class.java))
+        )
+    }
+    val chooser = Intent.createChooser(send, "Send photo")
+    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(chooser) }
+}
+
+private fun createCaptureTarget(context: Context): Pair<File, Uri> {
+    val dir = File(context.cacheDir, "captures").apply { mkdirs() }
+    val file = File.createTempFile("capture_", ".jpg", dir)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    return file to uri
+}
+
+/** Reads a picked contact's display name and first phone number; nulls when unreadable. */
+private fun readContact(context: Context, uri: Uri): Pair<String?, String?> {
+    var name: String? = null
+    var number: String? = null
+    runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(
+                ContactsContract.Contacts.DISPLAY_NAME,
+                ContactsContract.Contacts._ID,
+                ContactsContract.Contacts.HAS_PHONE_NUMBER
+            ),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                name = cursor.getString(0)
+                val contactId = cursor.getString(1)
+                if (cursor.getInt(2) > 0) {
+                    context.contentResolver.query(
+                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                        arrayOf(contactId),
+                        null
+                    )?.use { phones ->
+                        if (phones.moveToFirst()) number = phones.getString(0)
+                    }
+                }
+            }
+        }
+    }
+    return name to number
 }

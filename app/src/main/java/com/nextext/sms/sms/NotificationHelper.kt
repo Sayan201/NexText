@@ -236,6 +236,42 @@ object NotificationHelper {
         NotificationManagerCompat.from(context).notify(50_000 + reminderId.toInt(), notification)
     }
 
+    /** Posted when a queued message actually fires, so the send is visible without opening the app. */
+    fun showScheduledMessageNotification(
+        context: Context,
+        notificationId: Long,
+        address: String,
+        body: String,
+        sent: Boolean
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            70_000 + notificationId.toInt(),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val summary = if (sent) "Sent to $address" else "Couldn't send to $address"
+        val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle(if (sent) "Scheduled message sent" else "Scheduled message failed")
+            .setContentText(summary)
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(summary + "\n\n" + body)
+            )
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+
+        NotificationManagerCompat.from(context).notify(60_000 + notificationId.toInt(), notification)
+    }
+
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
