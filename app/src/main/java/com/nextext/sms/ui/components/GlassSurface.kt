@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
-import android.graphics.PixelCopy
+import android.view.PixelCopy
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.animation.core.Animatable
@@ -114,14 +114,16 @@ internal object GlassOptics {
             small?.asImageBitmap()
         }
 
-    fun Context.findActivity(): Activity? {
-        var current: Context? = this
-        while (current is ContextWrapper) {
-            if (current is Activity) return current
-            current = current.baseContext
-        }
-        return null
+}
+
+/** Walks the context wrappers to the hosting Activity; popups need its window to freeze. */
+internal fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
     }
+    return null
 }
 
 /**
