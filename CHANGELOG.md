@@ -2,9 +2,11 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
-## [1.6.10-dev.2] — 2026-11-30
+## [1.6.10-dev.3] — 2026-11-30
 
 ### Added
+- **Haptic feedback on the interactions that need it.** Tabs, filter chips, the compose button and the sidebar toggles give a short tick; opening a press-and-hold menu gives the long-press thump; a swipe arms with one tick the moment it passes its threshold and confirms when the action fires. All of it goes through `View.performHapticFeedback`, so there is no `VIBRATE` permission and the system "touch feedback" switch plus per-device intensity still apply.
+- **The flyout pops out of the side you pressed, as a stretchy bubble.** The pane's transform origin now sits on the pressed edge — a received message on the left grows out of the left, a sent one on the right grows out of the right, and the top-right overflow grows out of the right — instead of scaling out of its centre. The burst is a single spring: the leading edge races out along the pop axis while the pane thins across it, then overshoots and settles. The menu is now its own `Popup` rather than a Material3 `DropdownMenu`, so that overshoot is not clipped by the surface and the pane is painted edge to edge.
 - **Press-and-hold menus wear the liquid glass.** Every long-press menu — a thread row, a message bubble, the conversation header, the SIM picker and the inbox overflow — now opens on a translucent frosted panel with the navigation capsule's optical recipe: milky white film, an accent glow pooling at the top edge, and a double-band bevel rim (outer hairline plus inner reflection). Light and dark each get their own body shade so the panel stays readable over arbitrary content, and the panel is rounded to the capsule's corner language instead of the platform's 4 dp menu rectangle.
 
 ### Fixed

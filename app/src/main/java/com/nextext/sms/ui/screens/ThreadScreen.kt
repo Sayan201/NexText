@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,8 +70,10 @@ import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
 import com.nextext.sms.ui.components.LiquidGlassMenu
+import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.components.SmartSmsCardParser
 import com.nextext.sms.ui.util.Formatters
+import com.nextext.sms.ui.util.Haptics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +102,7 @@ fun ThreadScreen(
     var showSimMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val view = LocalView.current
 
     LaunchedEffect(threadId, messages.size) {
         onMarkRead()
@@ -149,12 +153,18 @@ fun ThreadScreen(
                 },
                 actions = {
                     Box {
-                        IconButton(onClick = { showTopMenu = true }) {
+                        IconButton(
+                            onClick = {
+                                Haptics.tap(view)
+                                showTopMenu = true
+                            }
+                        ) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Conversation options")
                         }
                         LiquidGlassMenu(
                             expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false }
+                            onDismissRequest = { showTopMenu = false },
+                            origin = MenuOrigin.End
                         ) {
                             MessageCategory.entries.forEach { cat ->
                                 DropdownMenuItem(
@@ -305,6 +315,7 @@ private fun Photo3SendBar(
     onAttachClick: () -> Unit,
     onSend: () -> Unit
 ) {
+    val view = LocalView.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
@@ -382,7 +393,8 @@ private fun Photo3SendBar(
                         if (activeSims.isNotEmpty()) {
                             LiquidGlassMenu(
                                 expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) }
+                                onDismissRequest = { onShowSimMenu(false) },
+                                origin = MenuOrigin.End
                             ) {
                                 activeSims.forEach { sim ->
                                     val isSelected = sim.subId == selectedSubId
@@ -415,7 +427,10 @@ private fun Photo3SendBar(
                 }
 
                 IconButton(
-                    onClick = onSend,
+                    onClick = {
+                        Haptics.tap(view)
+                        onSend()
+                    },
                     enabled = draft.isNotBlank(),
                     modifier = Modifier.size(36.dp)
                 ) {
@@ -441,6 +456,7 @@ private fun Photo4MessageBubble(
     onDelete: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val view = LocalView.current
     val alignment = if (message.isIncoming) Alignment.Start else Alignment.End
     val containerColor = if (message.isIncoming) {
         MaterialTheme.colorScheme.surfaceVariant
@@ -461,7 +477,10 @@ private fun Photo4MessageBubble(
                     .widthIn(max = 310.dp)
                     .combinedClickable(
                         onClick = {},
-                        onLongClick = { showMenu = true }
+                        onLongClick = {
+                            Haptics.longPress(view)
+                            showMenu = true
+                        }
                     )
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -519,7 +538,10 @@ private fun Photo4MessageBubble(
 
             LiquidGlassMenu(
                 expanded = showMenu,
-                onDismissRequest = { showMenu = false }
+                onDismissRequest = { showMenu = false },
+                // Received bubbles sit on the left, sent ones on the right: the pane grows out
+                // of whichever side was actually held.
+                origin = if (message.isIncoming) MenuOrigin.Start else MenuOrigin.End
             ) {
                 DropdownMenuItem(
                     text = { Text("Copy Text", color = MaterialTheme.colorScheme.onSurface) },

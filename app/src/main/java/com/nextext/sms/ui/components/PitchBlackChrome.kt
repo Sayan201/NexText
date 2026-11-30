@@ -70,6 +70,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nextext.sms.domain.model.MessageCategory
+import com.nextext.sms.ui.util.Haptics
 import com.nextext.sms.ui.viewmodel.InboxFilter
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
@@ -275,6 +277,7 @@ fun TopCategoryFilterTabs(
     onSelectFilter: (InboxFilter) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     val items = listOf(
         Triple(InboxFilter.PERSONAL, "Personal", unreadCounts[MessageCategory.PERSONAL] ?: 0),
         Triple(InboxFilter.TRANSACTIONS, "Transactions", unreadCounts[MessageCategory.TRANSACTIONS] ?: 0),
@@ -292,7 +295,10 @@ fun TopCategoryFilterTabs(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onSelectFilter(filter) }
+                    .clickable {
+                        Haptics.tick(view)
+                        onSelectFilter(filter)
+                    }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -435,6 +441,7 @@ fun TopNavDestinationTabs(
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     val items = listOf(
         Triple(0, "Messages", unreadMessagesCount),
         Triple(1, "Reminders", 0),
@@ -452,7 +459,10 @@ fun TopNavDestinationTabs(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onSelectTab(index) }
+                    .clickable {
+                        Haptics.tick(view)
+                        onSelectTab(index)
+                    }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -521,6 +531,7 @@ fun LiquidGlassNavBottomBar(
     val frost = (frostPercent.coerceIn(0, 100) / 100f)
     val rimBrightness = (rimBrightnessPercent.coerceIn(0, 100) / 100f)
 
+    val view = LocalView.current
     val capsuleHeight = (60f * heightScale).dp
     val pillHeight = (52f * heightScale).dp
     val capsuleCorner = (30f * heightScale).dp
@@ -915,7 +926,10 @@ fun LiquidGlassNavBottomBar(
                                 .clickable(
                                     interactionSource = interactionSources[index],
                                     indication = null
-                                ) { onSelectTab(index) }
+                                ) {
+                                    Haptics.tick(view)
+                                    onSelectTab(index)
+                                }
                         )
                     }
                 }
@@ -949,11 +963,15 @@ private fun CircularCrystalComposeButton(
     rimBrightness: Float = 0.45f,
     onClick: () -> Unit
 ) {
+    val view = LocalView.current
     Box(
         modifier = Modifier
             .size(sizeDp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable {
+                Haptics.tap(view)
+                onClick()
+            },
         contentAlignment = Alignment.Center
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdropLayer != null) {

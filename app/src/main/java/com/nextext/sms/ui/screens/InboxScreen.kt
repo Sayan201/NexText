@@ -101,6 +101,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -115,6 +116,8 @@ import com.nextext.sms.ui.components.TopAmbientGlow
 import com.nextext.sms.ui.components.TopCategoryFilterTabs
 import com.nextext.sms.ui.components.TopNavDestinationTabs
 import com.nextext.sms.ui.util.Formatters
+import com.nextext.sms.ui.util.Haptics
+import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.viewmodel.InboxFilter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -155,6 +158,7 @@ fun InboxScreen(
     onOpenUpdatePopup: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     var showTopOverflowMenu by remember { mutableStateOf(false) }
     val accentColor = MaterialTheme.colorScheme.primary
 
@@ -223,7 +227,12 @@ fun InboxScreen(
                             Icon(Icons.Default.Search, contentDescription = "Search")
                         }
                         Box {
-                            IconButton(onClick = { showTopOverflowMenu = true }) {
+                            IconButton(
+                                onClick = {
+                                    Haptics.tap(view)
+                                    showTopOverflowMenu = true
+                                }
+                            ) {
                                 Icon(Icons.Default.MoreVert, contentDescription = "More options")
                             }
 
@@ -467,7 +476,8 @@ private fun Photo5TopOverflowMenu(
     LiquidGlassMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.width(225.dp)
+        modifier = Modifier.width(225.dp),
+        origin = MenuOrigin.End
     ) {
         // 1. Unread only
         DropdownMenuItem(
@@ -703,7 +713,10 @@ fun LiquidGlassFloatingBottomBar(
                                     Color.Transparent
                                 }
                             )
-                            .clickable { onSelectFilter(filter) }
+                            .clickable {
+                                Haptics.tick(view)
+                                onSelectFilter(filter)
+                            }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -751,6 +764,7 @@ private fun Photo4ThreadListRow(
     onMarkRead: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val view = LocalView.current
     val displayName = thread.contactName?.takeIf { it.isNotBlank() } ?: thread.address
     val isUnread = thread.unreadCount > 0
 
@@ -760,7 +774,10 @@ private fun Photo4ThreadListRow(
                 .fillMaxWidth()
                 .combinedClickable(
                     onClick = onClick,
-                    onLongClick = { showMenu = true }
+                    onLongClick = {
+                        Haptics.longPress(view)
+                        showMenu = true
+                    }
                 )
                 .background(Color.Transparent)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -890,7 +907,10 @@ private fun SwipeableThreadRow(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
     val offsetX = remember { Animatable(0f) }
+    // -1 armed for the left action, 1 for the right action, 0 below both thresholds.
+    var armedSide by remember { mutableStateOf(0) }
     val maxReveal = with(density) { 132.dp.toPx() }
     val triggerAt = with(density) { 64.dp.toPx() }
 
@@ -911,26 +931,29 @@ private fun SwipeableThreadRow(
         SwipeAction.NONE -> Color.Transparent
     }
 
-    fun triggerSwipe(action: SwipeAction) {
+    fun triggerSwipe(action: SwipeAction): Boolean {
         when (action) {
             SwipeAction.ARCHIVE -> archiveCallback.value()
             SwipeAction.DELETE -> deleteCallback.value()
             SwipeAction.MARK_READ -> markReadCallback.value()
-            SwipeAction.NONE -> Unit
+            SwipeAction.NONE -> return false
         }
+        return true
     }
 
     val swipeGesture = Modifier.pointerInput(thread.threadId, swipeLeftAction, swipeRightAction) {
         detectHorizontalDragGestures(
             onDragEnd = {
                 val settled = offsetX.value
-                triggerSwipe(
+                val fired = triggerSwipe(
                     when {
                         settled <= -triggerAt -> swipeLeftAction
                         settled >= triggerAt -> swipeRightAction
                         else -> SwipeAction.NONE
                     }
                 )
+                if (fired) Haptics.confirm(view)
+                armedSide = 0
                 scope.launch {
                     offsetX.animateTo(
                         targetValue = 0f,
@@ -942,6 +965,7 @@ private fun SwipeableThreadRow(
                 }
             },
             onDragCancel = {
+                armedSide = 0
                 scope.launch { offsetX.animateTo(0f) }
             },
             onHorizontalDrag = { change, dragAmount ->
@@ -949,6 +973,16 @@ private fun SwipeableThreadRow(
                 var next = offsetX.value + dragAmount
                 if (swipeRightAction == SwipeAction.NONE) next = next.coerceAtMost(0f)
                 if (swipeLeftAction == SwipeAction.NONE) next = next.coerceAtLeast(0f)
+                // One tick the moment the row arms an action, and one more when it disarms.
+                val side = when {
+                    next <= -triggerAt && swipeLeftAction != SwipeAction.NONE -> -1
+                    next >= triggerAt && swipeRightAction != SwipeAction.NONE -> 1
+                    else -> 0
+                }
+                if (side != armedSide) {
+                    armedSide = side
+                    if (side != 0) Haptics.tick(view)
+                }
                 scope.launch { offsetX.snapTo(next.coerceIn(-maxReveal, maxReveal)) }
             }
         )
