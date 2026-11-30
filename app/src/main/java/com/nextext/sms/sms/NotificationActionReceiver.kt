@@ -20,6 +20,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             NotificationHelper.ACTION_COPY_OTP -> {
+                // Fallback only: on Android 10+ this write is rejected unless the app owns the
+                // focused window, so the notification's Copy action uses CopyOtpActivity
+                // instead. Kept for in-process triggers and pre-Android 10 devices.
                 val otp = intent.getStringExtra(NotificationHelper.EXTRA_OTP_CODE)
                 if (!otp.isNullOrBlank()) {
                     val clipboard = context.getSystemService(ClipboardManager::class.java)

@@ -4,6 +4,11 @@ All notable changes to NexText are documented here. Format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+- **Copy OTP from a notification now works.** The action used a broadcast receiver, and Android 10+ silently rejects `ClipboardManager.setPrimaryClip()` from any process that does not own the focused window — the toast appeared, the clipboard stayed unchanged. The action now opens a zero-UI activity (`CopyOtpActivity`) that writes the code as soon as it has focus, including over the lock screen, then hands dismissal and mark-as-read back to the receiver.
+- **"Mark Read" is now actually shown on notifications.** The platform caps a notification at three actions; it was the fourth and never rendered. Copy (OTP only) / Reply / Delete / Mark Read now fit in three slots for both message types.
+- **Swipe actions in the message list now work.** `swipeLeftAction` / `swipeRightAction` were persisted by Settings but nothing read them — the list had no swipe gesture at all. Rows now drag left/right, reveal the configured action (Archive, Delete, Mark Read or None) with its label, and fire it on release.
+
 ### Changed
 - **One build, GitHub Releases only.** The `github` / `fdroid` product flavors are gone. `INTERNET` and `REQUEST_INSTALL_PACKAGES` now sit in the main manifest, `update/AppUpdater.kt` is a single implementation, and the CI workflow builds plain `debug` / `release` variants again.
 - F-Droid store metadata under `fastlane/` was removed along with the flavor. The README's screenshots now live only in `docs/screenshots/`.
