@@ -1,3 +1,0 @@
-- Fixed the AGSL NaN artifact on the droplet centreline.
-- Droplet is now a rectangular oval; the capsule behind it is demagnified.
-- Capsule rim brightness default is 3%.

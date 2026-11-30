@@ -637,11 +637,7 @@ fun SettingsScreen(
                 SettingsRowItem(
                     icon = Icons.Default.SystemUpdate,
                     title = "Check for updates",
-                    trailingText = when {
-                        !com.nextext.sms.update.AppUpdater.isSupported -> "F-Droid"
-                        isCheckingUpdates -> "Checking..."
-                        else -> "v${BuildConfig.VERSION_NAME}"
-                    },
+                    trailingText = if (isCheckingUpdates) "Checking..." else "v${BuildConfig.VERSION_NAME}",
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = onCheckForUpdates
@@ -649,9 +645,8 @@ fun SettingsScreen(
                 HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
             }
 
-            if (com.nextext.sms.update.AppUpdater.isSupported) {
-                item {
-                    Row(
+            item {
+                Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onSetReceiveDevUpdates(!preferences.receiveDevUpdates) }
@@ -683,7 +678,6 @@ fun SettingsScreen(
                         )
                     }
                     HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
-                }
             }
 
             // 11. About

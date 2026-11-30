@@ -1,3 +1,0 @@
-- Dev pre-release update channel, with a Settings toggle.
-- The glass slab now pops out as a 3D pane and refracts the capsule beneath it.
-- Fixed the dashed divider moire artifact.

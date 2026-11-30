@@ -1,4 +1,0 @@
-- Removed the droplet's double bounce.
-- Slightly rounder corners.
-- Top ambient glow now blends seamlessly into the page.
-- Defaults: 100% height, 100% width, 5 dp spacing, 50% frost, 5% rim.

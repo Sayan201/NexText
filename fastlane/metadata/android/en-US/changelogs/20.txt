@@ -1,2 +1,0 @@
-- Restored symmetrical droplet height.
-- Droplet rim brightness default is 1%.

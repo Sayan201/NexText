@@ -2,6 +2,12 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **One build, GitHub Releases only.** The `github` / `fdroid` product flavors are gone. `INTERNET` and `REQUEST_INSTALL_PACKAGES` now sit in the main manifest, `update/AppUpdater.kt` is a single implementation, and the CI workflow builds plain `debug` / `release` variants again.
+- F-Droid store metadata under `fastlane/` was removed along with the flavor. The README's screenshots now live only in `docs/screenshots/`.
+
 ## [1.6.9] — 2026-11-28
 
 ### Added
