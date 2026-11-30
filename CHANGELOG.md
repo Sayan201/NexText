@@ -2,7 +2,10 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
-## [1.6.10-dev.1] — 2026-11-30
+## [1.6.10-dev.2] — 2026-11-30
+
+### Added
+- **Press-and-hold menus wear the liquid glass.** Every long-press menu — a thread row, a message bubble, the conversation header, the SIM picker and the inbox overflow — now opens on a translucent frosted panel with the navigation capsule's optical recipe: milky white film, an accent glow pooling at the top edge, and a double-band bevel rim (outer hairline plus inner reflection). Light and dark each get their own body shade so the panel stays readable over arbitrary content, and the panel is rounded to the capsule's corner language instead of the platform's 4 dp menu rectangle.
 
 ### Fixed
 - **Copy OTP from a notification now works.** The action used a broadcast receiver, and Android 10+ silently rejects `ClipboardManager.setPrimaryClip()` from any process that does not own the focused window — the toast appeared, the clipboard stayed unchanged. The action now opens a zero-UI activity (`CopyOtpActivity`) that writes the code as soon as it has focus, including over the lock screen, then hands dismissal and mark-as-read back to the receiver.

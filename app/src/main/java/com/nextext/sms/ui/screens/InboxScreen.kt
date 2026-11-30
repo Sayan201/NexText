@@ -65,7 +65,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -111,6 +110,7 @@ import com.nextext.sms.data.local.MessageEntity
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.local.ThreadSummary
 import com.nextext.sms.domain.model.MessageCategory
+import com.nextext.sms.ui.components.LiquidGlassMenu
 import com.nextext.sms.ui.components.TopAmbientGlow
 import com.nextext.sms.ui.components.TopCategoryFilterTabs
 import com.nextext.sms.ui.components.TopNavDestinationTabs
@@ -464,13 +464,10 @@ private fun Photo5TopOverflowMenu(
     onFeedback: () -> Unit,
     onSettings: () -> Unit
 ) {
-    DropdownMenu(
+    LiquidGlassMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier
-            .width(225.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+        modifier = Modifier.width(225.dp)
     ) {
         // 1. Unread only
         DropdownMenuItem(
@@ -833,7 +830,7 @@ private fun Photo4ThreadListRow(
             }
         }
 
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+        LiquidGlassMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
             if (isUnread) {
                 DropdownMenuItem(
                     text = { Text("Mark as Read") },

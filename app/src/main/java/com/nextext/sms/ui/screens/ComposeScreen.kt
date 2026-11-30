@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nextext.sms.domain.model.ContactOption
 import com.nextext.sms.domain.model.SimInfo
+import com.nextext.sms.ui.components.LiquidGlassMenu
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +126,7 @@ fun ComposeScreen(
                                 Icon(Icons.Default.SimCard, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                         )
-                        DropdownMenu(expanded = showSimMenu, onDismissRequest = { showSimMenu = false }) {
+                        LiquidGlassMenu(expanded = showSimMenu, onDismissRequest = { showSimMenu = false }) {
                             activeSims.forEach { sim ->
                                 DropdownMenuItem(
                                     text = { Text("SIM ${sim.slotIndex + 1} (${sim.displayName})") },

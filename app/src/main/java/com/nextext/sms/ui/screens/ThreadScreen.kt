@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +68,7 @@ import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
+import com.nextext.sms.ui.components.LiquidGlassMenu
 import com.nextext.sms.ui.components.SmartSmsCardParser
 import com.nextext.sms.ui.util.Formatters
 
@@ -152,10 +152,9 @@ fun ThreadScreen(
                         IconButton(onClick = { showTopMenu = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Conversation options")
                         }
-                        DropdownMenu(
+                        LiquidGlassMenu(
                             expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                            onDismissRequest = { showTopMenu = false }
                         ) {
                             MessageCategory.entries.forEach { cat ->
                                 DropdownMenuItem(
@@ -381,10 +380,9 @@ private fun Photo3SendBar(
                         }
 
                         if (activeSims.isNotEmpty()) {
-                            DropdownMenu(
+                            LiquidGlassMenu(
                                 expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) },
-                                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                                onDismissRequest = { onShowSimMenu(false) }
                             ) {
                                 activeSims.forEach { sim ->
                                     val isSelected = sim.subId == selectedSubId
@@ -519,10 +517,9 @@ private fun Photo4MessageBubble(
                 }
             }
 
-            DropdownMenu(
+            LiquidGlassMenu(
                 expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                onDismissRequest = { showMenu = false }
             ) {
                 DropdownMenuItem(
                     text = { Text("Copy Text", color = MaterialTheme.colorScheme.onSurface) },
