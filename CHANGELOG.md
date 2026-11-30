@@ -2,7 +2,7 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [1.6.10-dev.1] — 2026-11-30
 
 ### Fixed
 - **Copy OTP from a notification now works.** The action used a broadcast receiver, and Android 10+ silently rejects `ClipboardManager.setPrimaryClip()` from any process that does not own the focused window — the toast appeared, the clipboard stayed unchanged. The action now opens a zero-UI activity (`CopyOtpActivity`) that writes the code as soon as it has focus, including over the lock screen, then hands dismissal and mark-as-read back to the receiver.
