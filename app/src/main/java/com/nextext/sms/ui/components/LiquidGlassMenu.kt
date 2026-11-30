@@ -239,8 +239,8 @@ fun LiquidGlassDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .widthIn(max = 380.dp)
+                        .fillMaxWidth()
                         .onSizeChanged { panelSize = it }
                         .glassPop(progress = progress.value, origin = TransformOrigin(0.5f, 0.5f), from = 0.94f)
                 ) {
