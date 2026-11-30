@@ -2,7 +2,7 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
-## [1.6.10-dev.3] — 2026-11-30
+## [1.6.10-dev.4] — 2026-11-30
 
 ### Added
 - **Haptic feedback on the interactions that need it.** Tabs, filter chips, the compose button and the sidebar toggles give a short tick; opening a press-and-hold menu gives the long-press thump; a swipe arms with one tick the moment it passes its threshold and confirms when the action fires. All of it goes through `View.performHapticFeedback`, so there is no `VIBRATE` permission and the system "touch feedback" switch plus per-device intensity still apply.
