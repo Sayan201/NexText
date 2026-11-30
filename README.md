@@ -1,36 +1,36 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,100:0A0F12&height=220&section=header&text=NexText&fontSize=78&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Your%20inbox%2C%20finally%20intelligent.&descAlignY=60&descSize=20" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:A855F7,100:0A0F12&height=220&section=header&text=NexText&fontSize=78&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Your%20inbox%2C%20finally%20intelligent.&descAlignY=60&descSize=20" />
 
 ### A privacy-first SMS organizer that reads your messages like a person would — on your phone, never on a server
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=21&pause=1200&color=06B6D4&center=true&vCenter=true&width=660&lines=Sorts+every+SMS+into+Personal%2C+Transactions%2C+Promos%2C+Spam;Pulls+OTPs+out+with+a+one-tap+copy;Turns+bank+SMS+into+a+live+passbook;Finds+bills%2C+EMIs%2CPNRs+and+deliveries;Updates+itself+straight+from+GitHub+Releases" alt="Typing SVG" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=21&pause=1200&color=A855F7&center=true&vCenter=true&width=660&lines=Sorts+every+SMS+into+Personal%2C+Transactions%2C+Promos%2C+Spam;Pulls+OTPs+out+with+a+one-tap+copy;Turns+bank+SMS+into+a+live+passbook;Finds+bills%2C+EMIs%2CPNRs+and+deliveries;Updates+itself+straight+from+GitHub+Releases" alt="Typing SVG" />
 
 <br/>
 
-[![Latest Release](https://img.shields.io/github/v/release/Sayan201/NexText?style=for-the-badge&label=Release&color=06B6D4&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Sayan201/NexText/total?style=for-the-badge&color=06B6D4&logo=android&logoColor=white)](https://github.com/Sayan201/NexText/releases)
-[![Stars](https://img.shields.io/github/stars/Sayan201/NexText?style=for-the-badge&color=06B6D4&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/stargazers)
-[![Forks](https://img.shields.io/github/forks/Sayan201/NexText?style=for-the-badge&color=06B6D4&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/network/members)
-[![License](https://img.shields.io/github/license/Sayan201/NexText?style=for-the-badge&color=06B6D4)](LICENSE)
-[![Issues](https://img.shields.io/github/issues/Sayan201/NexText?style=for-the-badge&color=06B6D4&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/issues)
+[![Latest Release](https://img.shields.io/github/v/release/Sayan201/NexText?style=for-the-badge&label=Release&color=A855F7&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Sayan201/NexText/total?style=for-the-badge&color=A855F7&logo=android&logoColor=white)](https://github.com/Sayan201/NexText/releases)
+[![Stars](https://img.shields.io/github/stars/Sayan201/NexText?style=for-the-badge&color=A855F7&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/stargazers)
+[![Forks](https://img.shields.io/github/forks/Sayan201/NexText?style=for-the-badge&color=A855F7&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/network/members)
+[![License](https://img.shields.io/github/license/Sayan201/NexText?style=for-the-badge&color=A855F7)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/Sayan201/NexText?style=for-the-badge&color=A855F7&logo=github&logoColor=white)](https://github.com/Sayan201/NexText/issues)
 
 <br/>
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
-![No accounts](https://img.shields.io/badge/accounts-none-06B6D4?style=for-the-badge&logo=shield&logoColor=white)
-![No analytics](https://img.shields.io/badge/analytics-none-06B6D4?style=for-the-badge&logo=datadog&logoColor=white)
+![No accounts](https://img.shields.io/badge/accounts-none-A855F7?style=for-the-badge&logo=shield&logoColor=white)
+![No analytics](https://img.shields.io/badge/analytics-none-A855F7?style=for-the-badge&logo=datadog&logoColor=white)
 
 <br/>
 
 <a href="https://github.com/Sayan201/NexText/releases/latest">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD_NEXTEXT-06B6D4?style=for-the-badge&logo=android&logoColor=white&labelColor=0A0F12" alt="Download NexText" height="44"/>
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD_NEXTEXT-A855F7?style=for-the-badge&logo=android&logoColor=white&labelColor=0A0F12" alt="Download NexText" height="44"/>
 </a>
 &nbsp;
 <a href="#-screenshots">
-  <img src="https://img.shields.io/badge/%F0%9F%93%B8_SEE_IT_RUNNING-06B6D4?style=for-the-badge&logo=android&logoColor=0A0F12" alt="See it running — screenshots" height="44"/>
+  <img src="https://img.shields.io/badge/%F0%9F%93%B8_SEE_IT_RUNNING-A855F7?style=for-the-badge&logo=android&logoColor=0A0F12" alt="See it running — screenshots" height="44"/>
 </a>
 
 <br/><br/>
@@ -47,7 +47,7 @@
   <a href="#-license"><b>License</b></a>
 </p>
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=0:06B6D4,100:0A0F12&height=3" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=0:A855F7,100:0A0F12&height=3" />
 
 </div>
 
@@ -81,41 +81,43 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 <td align="center">
 <img src="docs/screenshots/01-inbox.jpg" width="205" alt="Inbox"/>
 <br/><b>💬 Inbox</b>
-<br/><sub>Personal · Transactions · Promotions</sub>
+<br/><sub>Auto-sorted threads, purple top glow</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/02-reminders.jpg" width="205" alt="Reminders & Trips"/>
-<br/><b>⏰ Reminders &amp; Trips</b>
-<br/><sub>Bills, EMIs, PNRs, deliveries</sub>
+<img src="docs/screenshots/02-thread-banking.jpg" width="205" alt="Banking thread"/>
+<br/><b>🏦 Banking thread</b>
+<br/><sub>Debit amount parsed, Full SMS on tap</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/03-finance.jpg" width="205" alt="Passbook & Expenses"/>
-<br/><b>💸 Passbook</b>
-<br/><sub>Monthly spend, accounts, categories</sub>
+<img src="docs/screenshots/03-thread-otp.jpg" width="205" alt="OTP thread"/>
+<br/><b>🔐 OTP thread</b>
+<br/><sub>Code lifted out, one-tap COPY</sub>
 </td>
 </tr>
 <tr>
 <td align="center">
-<img src="docs/screenshots/04-settings-backup.jpg" width="205" alt="Drive backup settings"/>
-<br/><b>☁️ Drive Backup</b>
-<br/><sub>Linked folder, schedule, one file</sub>
+<img src="docs/screenshots/04-finance.jpg" width="205" alt="Passbook & Expenses"/>
+<br/><b>💸 Passbook</b>
+<br/><sub>Monthly spend, accounts, categories</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/05-settings.jpg" width="205" alt="Settings"/>
-<br/><b>⚙️ Settings</b>
-<br/><sub>Theme, rules, updates, version</sub>
+<img src="docs/screenshots/05-settings.jpg" width="205" alt="Theme settings"/>
+<br/><b>🎨 Theme</b>
+<br/><sub>Dark · Purple, Light, System — five accents</sub>
 </td>
-<td align="center" valign="middle">
-<br/>
-<b>No account.</b><br/>
-<b>No analytics.</b>
-<br/><br/>
-<a href="app/src/main/java/com/nextext/sms/update/AppUpdater.kt"><img src="https://img.shields.io/badge/network-update%20check%20only-06B6D4?style=flat-square&labelColor=0A0F12" alt="Network used only for update checks"/></a>
-<br/>
-<sub>the whole network layer, in one file</sub>
+<td align="center">
+<img src="docs/screenshots/06-settings-backup.jpg" width="205" alt="Drive backup settings"/>
+<br/><b>☁️ Drive Backup</b>
+<br/><sub>Weekly schedule, one file, no stacking</sub>
 </td>
 </tr>
 </table>
+
+<br/>
+
+<a href="app/src/main/java/com/nextext/sms/update/AppUpdater.kt"><img src="https://img.shields.io/badge/network-update%20check%20only-A855F7?style=flat-square&labelColor=0A0F12" alt="Network used only for update checks"/></a>
+<br/>
+<sub>the whole network layer, in one file</sub>
 
 </div>
 
@@ -169,6 +171,8 @@ NexText reads the numbers out of bank SMS and builds a live picture of your mone
 - **Account awareness** — last-4 digits and available balance
 - **Monthly dashboard** — spent vs credited, spend by category, per-account transaction counts
 - **Filterable ledger** — All / Debits / Credits / UPI / Cards
+- **Editable entries** — correct a parsed amount with the pencil on any row, or reset a balance to zero
+- **Full SMS on demand** — every parsed card keeps the original message one tap away
 
 ### ⏰ Reminders, trips & deliveries
 
@@ -186,14 +190,25 @@ NexText updates itself from GitHub Releases:
 
 No store review queue, no staged rollout, no waiting. [Full network details below](#-privacy--network).
 
-### 🎨 Liquid Glass design
+### 🫧 Liquid Glass design
 
 - Translucent floating bottom capsule with **real refraction** — AGSL shaders and `GraphicsLayer` backdrop sampling, not a blur overlay
-- **Liquid Glass droplet** under the selected tab: it pops wider and taller on every switch, refracts the rim, and carries a soft outer glow
+- **Liquid Glass indicator** that lifts out of the capsule as a flat slab on every switch, refracts the capsule and its labels, then settles back on landing
+- **Morphing lens** — the tab icon lerps colour and scale as the droplet travels instead of snapping
 - **Frost** control instead of opacity — slide from crystal clear to heavy frost without ever tinting the glass black
+- **Size and style controls** for the glass bar: height, width, tab spacing, frost and rim. Defaults ship at 100 % height, 100 % width, 5 dp spacing, 50 % frost, 0 % rim
 - Spring-driven tab transitions and outward glass magnification on touch
-- **Pitch Black** OLED theme, optional **Material 3** mode, cyan default accent plus custom accents
-- **Swap menu bar positions**, plus Glass navigation bar size and style customisation
+- **Swap menu bar positions** for left- or right-handed reach
+
+### 🟣 Purple by default
+
+The accent is the theme. Pick a swatch and the whole app follows — buttons, selected chips, unread badges, progress bars, the top ambient glow, the navigation capsule, and the filled surfaces behind them.
+
+- **Purple** is the default; **Blue**, **Green**, **Rose** and **Cyan** are one tap away
+- **Dark**, **Light** and **System Default** — Dark is the true-black AMOLED scheme, Light is generated from the same swatch rather than a fixed palette
+- Bright swatches are darkened slightly in Light so the accent stays readable as text on white, while Dark keeps the raw colour
+- Gradient behaviour is identical in both modes, so switching modes never changes which pair of colours you are looking at
+- Optional **Material 3** mode replaces the NexText AMOLED surfaces with Material You while keeping your accent
 
 ### ☁️ Backup that behaves
 
@@ -298,8 +313,9 @@ Get the latest build from the **[Releases page](https://github.com/Sayan201/NexT
 
 | APK | What it is |
 |---|---|
-| 🟢 `app-release.apk` | Signed, minified release build — **recommended** |
-| 🔵 `app-debug.apk` | Debug build with logging, for testing and bug reports |
+| 🟢 `app-github-release.apk` | Signed, minified release build — **the only asset on every release** |
+
+Every release carries exactly one APK. Debug builds stay in the Actions tab as workflow artifacts and are never attached to a release: a debug APK is signed with a different key, so an in-app update that landed on it would fail to install.
 
 </div>
 
@@ -356,7 +372,7 @@ gradle assembleRelease
 ```
 
 > [!IMPORTANT]
-> The updater downloads the asset named `app-release.apk`. Keep that filename in the workflow, and keep every release signed with the same keystore — otherwise installed copies will refuse the update.
+> The updater accepts `app-github-release.apk` (preferred) or `app-release.apk`, and ignores any other `.apk` on the release. Keep every release signed with the same keystore — otherwise installed copies will refuse the update.
 
 ---
 
@@ -435,6 +451,12 @@ Yes. Leave Drive unlinked and use <b>Export Local</b> / <b>Restore Local</b> wit
 </details>
 
 <details>
+<summary><b>Can I change the purple theme?</b></summary>
+<br/>
+Yes. <b>Settings → Theme</b> has Dark, Light and System Default, plus five accents — Purple (default), Blue, Green, Rose and Cyan. The accent drives both modes: buttons, chips, badges, progress bars, the top glow and the navigation capsule. Material 3 mode is a separate optional toggle.
+</details>
+
+<details>
 <summary><b>Is NexText free?</b></summary>
 <br/>
 Yes — MIT licensed, source included. See <a href="LICENSE">LICENSE</a>.
@@ -448,14 +470,16 @@ Full history in **[CHANGELOG.md](CHANGELOG.md)**.
 
 **Latest — v1.6.9**
 
-- 🫧 **Liquid Glass droplet** under the selected tab — a clear inset pane that appears on press, drag and travel, bends with the jelly physics, and refracts the capsule and its labels through it
-- 🪟 **3D slab pop-out** — the indicator lifts out of the capsule as a flat glass slab with a hairline rim, then settles back when the tab lands
-- 🌈 **Morphing lens** — the icon under the droplet lerps colour and scale as it passes instead of snapping
-- 🟣 **Purple is the default accent**; Light and Dark are both generated from the selected swatch, and every surface reads `onSurface` so text stays legible either way
+- 🟣 **Purple is the default accent** — five swatches (Purple, Blue, Green, Rose, Cyan) drive both Dark and Light. Dark is the true-black AMOLED scheme, Light is generated from the same swatch instead of a fixed palette
+- 🎨 **Theme chips in Settings** — Dark, Light and System Default, plus the optional Material 3 surface mode
+- 🫧 **Liquid Glass indicator** — a flat glass slab that pops out of the capsule on every tab switch, refracts the capsule and its labels, and settles back on landing with symmetrical height
+- 🌈 **Morphing lens** — the tab icon lerps colour and scale as the droplet travels instead of snapping
+- 🧊 **Glass bar defaults** — 100 % height, 100 % width, 5 dp spacing, 50 % frost, 0 % rim, all adjustable in Settings
 - 💰 **Finance reset & amount editing** — a passbook balance can be zeroed and individual entries corrected
 - 🧪 **Dev pre-release channel** — optional Settings toggle that points the updater at `-dev` pre-releases instead of stable
+- ✨ **New app logo and adaptive icon**
 - 🔄 In-app update checker against GitHub Releases, with release notes in a flyout, APK download with progress, and hand-off to Android's package installer
-- 🔐 Network story written down: `INTERNET` is declared, used only by `update/AppUpdater.kt`
+- 🐛 **Fixes** — dashed-divider moiré, droplet double-bounce, and a seam where the top ambient glow met the page
 
 ---
 
@@ -483,6 +507,6 @@ NexText is released under the **[MIT License](LICENSE)**.
 
 <br/>
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0A0F12,100:06B6D4&height=120&section=footer" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0A0F12,100:A855F7&height=120&section=footer" />
 
 </div>
