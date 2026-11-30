@@ -121,13 +121,19 @@ object NotificationHelper {
             .setContentIntent(openPendingIntent)
 
         if (otpCode != null) {
-            val copyIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+            // Targets an activity, not the receiver: Android 10+ refuses clipboard writes
+            // from a process without a focused window (setPrimaryClip -> clipboardAccessAllowed),
+            // and a BroadcastReceiver never has one. See CopyOtpActivity.
+            val copyIntent = Intent(context, CopyOtpActivity::class.java).apply {
                 action = ACTION_COPY_OTP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
                 putExtra(EXTRA_OTP_CODE, otpCode)
                 putExtra(EXTRA_THREAD_ID, threadId)
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
-            val copyPending = PendingIntent.getBroadcast(
+            val copyPending = PendingIntent.getActivity(
                 context,
                 notificationId + 1,
                 copyIntent,
@@ -164,19 +170,22 @@ object NotificationHelper {
                 .build()
         )
 
-        // Delete action
-        val deleteIntent = Intent(context, NotificationActionReceiver::class.java).apply {
-            action = ACTION_DELETE
-            putExtra(EXTRA_THREAD_ID, threadId)
-            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+        // Delete action — only added when the Copy action is absent. The platform caps a
+        // notification at three actions, and "Mark Read" was previously 4th, i.e. never shown.
+        if (otpCode == null) {
+            val deleteIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = ACTION_DELETE
+                putExtra(EXTRA_THREAD_ID, threadId)
+                putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            }
+            val deletePending = PendingIntent.getBroadcast(
+                context,
+                notificationId + 4,
+                deleteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, "Delete", deletePending)
         }
-        val deletePending = PendingIntent.getBroadcast(
-            context,
-            notificationId + 4,
-            deleteIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        builder.addAction(0, "Delete", deletePending)
 
         // Mark Read action
         val markReadIntent = Intent(context, NotificationActionReceiver::class.java).apply {

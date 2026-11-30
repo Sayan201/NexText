@@ -101,6 +101,19 @@
             android:name=".sms.NotificationActionReceiver"
             android:exported="false" />
 
+        <!-- Invisible window for the "Copy OTP" action: Android 10+ only lets an app write
+             the clipboard from a focused window, and a receiver never owns one. Keeps the
+             window over the keyguard so the copy also works from the lock screen. -->
+        <activity
+            android:name=".sms.CopyOtpActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:targetApi="27" />
+
         <!-- Boot Receiver to Reschedule Local Reminders / OTP Cleanup -->
         <receiver
             android:name=".worker.BootReceiver"

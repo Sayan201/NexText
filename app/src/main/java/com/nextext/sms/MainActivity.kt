@@ -395,6 +395,8 @@ private fun NexTextApp(
                     unreadOnly = unreadOnly,
                     useMaterial3Design = prefs.useMaterial3Design,
                     swapMenuBarPositions = prefs.swapMenuBarPositions,
+                    swipeLeftAction = prefs.swipeLeftAction,
+                    swipeRightAction = prefs.swipeRightAction,
                     onSelectFilter = viewModel::setFilter,
                     onOpenThread = { thread ->
                         val title = thread.contactName?.takeIf { it.isNotBlank() } ?: thread.address

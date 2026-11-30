@@ -5,13 +5,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,19 +85,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nextext.sms.data.local.MessageEntity
+import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.local.ThreadSummary
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.ui.components.TopAmbientGlow
@@ -100,7 +116,9 @@ import com.nextext.sms.ui.components.TopCategoryFilterTabs
 import com.nextext.sms.ui.components.TopNavDestinationTabs
 import com.nextext.sms.ui.util.Formatters
 import com.nextext.sms.ui.viewmodel.InboxFilter
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +133,8 @@ fun InboxScreen(
     unreadOnly: Boolean,
     useMaterial3Design: Boolean,
     swapMenuBarPositions: Boolean = false,
+    swipeLeftAction: SwipeAction = SwipeAction.ARCHIVE,
+    swipeRightAction: SwipeAction = SwipeAction.DELETE,
     onSelectFilter: (InboxFilter) -> Unit,
     onOpenThread: (ThreadSummary) -> Unit,
     onOpenSearch: () -> Unit,
@@ -371,9 +391,11 @@ fun InboxScreen(
                         contentPadding = PaddingValues(bottom = 112.dp)
                     ) {
                         items(threads, key = { it.threadId }) { thread ->
-                            Photo4ThreadListRow(
+                            SwipeableThreadRow(
                                 thread = thread,
                                 useMaterial3 = useMaterial3Design,
+                                swipeLeftAction = swipeLeftAction,
+                                swipeRightAction = swipeRightAction,
                                 onClick = { onOpenThread(thread) },
                                 onArchive = { onArchiveThread(thread.threadId, !thread.isArchived) },
                                 onDelete = { onDeleteThread(thread.threadId) },
@@ -844,6 +866,203 @@ private fun Photo4ThreadListRow(
                 }
             )
         }
+    }
+}
+
+/**
+ * Applies the "Swipe Left" / "Swipe Right" actions configured in Settings to a thread row.
+ *
+ * Direction contract, matching the settings labels:
+ *   startToEnd (finger left -> right) => swipeRightAction
+ *   endToStart (finger right -> left) => swipeLeftAction
+ *
+ * The detector waits for horizontal touch slop before it consumes anything, so the
+ * LazyColumn still scrolls vertically and the row's tap / long-press keeps working.
+ * The action fires on release, then the row springs back into place.
+ */
+@Composable
+private fun SwipeableThreadRow(
+    thread: ThreadSummary,
+    useMaterial3: Boolean,
+    swipeLeftAction: SwipeAction,
+    swipeRightAction: SwipeAction,
+    onClick: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
+    onMarkRead: () -> Unit
+) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val offsetX = remember { Animatable(0f) }
+    val maxReveal = with(density) { 132.dp.toPx() }
+    val triggerAt = with(density) { 64.dp.toPx() }
+
+    // Pointer input outlives recomposition: always call the freshest callbacks.
+    val archiveCallback = rememberUpdatedState(onArchive)
+    val deleteCallback = rememberUpdatedState(onDelete)
+    val markReadCallback = rememberUpdatedState(onMarkRead)
+
+    val leftTarget = swipeTarget(swipeLeftAction, thread.isArchived)
+    val rightTarget = swipeTarget(swipeRightAction, thread.isArchived)
+
+    val accent = MaterialTheme.colorScheme.primary
+    val danger = MaterialTheme.colorScheme.error
+    fun tintFor(action: SwipeAction): Color = when (action) {
+        SwipeAction.ARCHIVE -> accent
+        SwipeAction.DELETE -> danger
+        SwipeAction.MARK_READ -> Color(0xFF2E9E5B)
+        SwipeAction.NONE -> Color.Transparent
+    }
+
+    fun triggerSwipe(action: SwipeAction) {
+        when (action) {
+            SwipeAction.ARCHIVE -> archiveCallback.value()
+            SwipeAction.DELETE -> deleteCallback.value()
+            SwipeAction.MARK_READ -> markReadCallback.value()
+            SwipeAction.NONE -> Unit
+        }
+    }
+
+    val swipeGesture = Modifier.pointerInput(thread.threadId, swipeLeftAction, swipeRightAction) {
+        detectHorizontalDragGestures(
+            onDragEnd = {
+                val settled = offsetX.value
+                triggerSwipe(
+                    when {
+                        settled <= -triggerAt -> swipeLeftAction
+                        settled >= triggerAt -> swipeRightAction
+                        else -> SwipeAction.NONE
+                    }
+                )
+                scope.launch {
+                    offsetX.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+            },
+            onDragCancel = {
+                scope.launch { offsetX.animateTo(0f) }
+            },
+            onHorizontalDrag = { change, dragAmount ->
+                change.consume()
+                var next = offsetX.value + dragAmount
+                if (swipeRightAction == SwipeAction.NONE) next = next.coerceAtMost(0f)
+                if (swipeLeftAction == SwipeAction.NONE) next = next.coerceAtLeast(0f)
+                scope.launch { offsetX.snapTo(next.coerceIn(-maxReveal, maxReveal)) }
+            }
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(swipeGesture)
+    ) {
+        // Action panel, painted only in the strip the content has moved away from, so the
+        // row itself stays transparent and the top ambient glow still shows through.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    val drag = offsetX.value
+                    if (drag == 0f) return@drawBehind
+                    val target = if (drag < 0f) leftTarget else rightTarget
+                    if (target.action == SwipeAction.NONE) return@drawBehind
+                    val tint = tintFor(target.action)
+                    val revealed = abs(drag)
+                    val edge = if (drag > 0f) 0f else size.width - revealed
+                    drawRect(
+                        color = tint.copy(alpha = 0.18f),
+                        topLeft = Offset(edge, 0f),
+                        size = Size(revealed, size.height)
+                    )
+                    drawRect(
+                        color = tint.copy(alpha = 0.85f),
+                        topLeft = Offset(edge, 0f),
+                        size = Size(2.dp.toPx(), size.height)
+                    )
+                }
+        )
+
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(start = 20.dp)
+                .graphicsLayer { alpha = (offsetX.value / triggerAt).coerceIn(0f, 1f) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SwipeActionBadge(rightTarget, tintFor(rightTarget.action))
+        }
+
+        Row(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(end = 20.dp)
+                .graphicsLayer { alpha = (-offsetX.value / triggerAt).coerceIn(0f, 1f) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            SwipeActionBadge(leftTarget, tintFor(leftTarget.action))
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+        ) {
+            Photo4ThreadListRow(
+                thread = thread,
+                useMaterial3 = useMaterial3,
+                onClick = onClick,
+                onArchive = onArchive,
+                onDelete = onDelete,
+                onMarkRead = onMarkRead
+            )
+        }
+    }
+}
+
+private data class SwipeTarget(
+    val action: SwipeAction,
+    val label: String,
+    val icon: ImageVector
+)
+
+private fun swipeTarget(action: SwipeAction, archived: Boolean): SwipeTarget = when (action) {
+    SwipeAction.ARCHIVE -> SwipeTarget(
+        action = action,
+        label = if (archived) "Unarchive" else "Archive",
+        icon = if (archived) Icons.Default.Unarchive else Icons.Default.Archive
+    )
+    SwipeAction.DELETE -> SwipeTarget(action, "Delete", Icons.Default.Delete)
+    SwipeAction.MARK_READ -> SwipeTarget(action, "Read", Icons.Default.MarkEmailRead)
+    SwipeAction.NONE -> SwipeTarget(action, "", Icons.Default.Archive)
+}
+
+@Composable
+private fun SwipeActionBadge(target: SwipeTarget, tint: Color) {
+    if (target.action == SwipeAction.NONE) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = target.icon,
+            contentDescription = target.label,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = target.label,
+            color = tint,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
