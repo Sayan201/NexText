@@ -29,6 +29,7 @@ import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.data.local.ScheduledMessageEntity
 import com.nextext.sms.worker.ScheduledSmsWorker
 import com.nextext.sms.domain.parser.SenderIdUtils
+import com.nextext.sms.mms.MmsSender
 import com.nextext.sms.domain.parser.SmsParsingEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -315,6 +316,68 @@ class SmsRepository(
                 subId = subId,
                 isBlocked = false,
                 categoryOverride = overrides[normalized] ?: MessageCategory.PERSONAL
+            )
+            threadId
+        }
+    }
+
+    /**
+     * Sends an image (with optional text) as an MMS through the platform MmsService.
+     *
+     * The library writes the WAP PDU and persists the outbox row; this method owns the local
+     * side — the app-private copy the bubble renders from, and the conversation row itself.
+     * Body-blank is legal here, but a message with neither text nor image is rejected.
+     */
+    suspend fun sendMms(
+        address: String,
+        body: String,
+        attachmentPath: String?,
+        subId: Int = -1,
+        existingThreadId: Long? = null
+    ): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanAddress = address.trim()
+            require(cleanAddress.isNotEmpty()) { "Recipient address cannot be empty" }
+            require(body.isNotBlank() || attachmentPath != null) { "Add a message or a photo first" }
+
+            val bitmap = attachmentPath?.let { path ->
+                MmsSender.loadBitmapFromPath(path)
+                    ?: throw IllegalStateException("That photo could not be read")
+            }
+
+            MmsSender.send(
+                context = context,
+                address = cleanAddress,
+                text = body.trim(),
+                bitmap = bitmap,
+                subId = subId
+            ).getOrThrow()
+
+            bitmap?.recycle()
+
+            val storedPath = attachmentPath
+            val now = System.currentTimeMillis()
+            val normalized = normalizeAddress(cleanAddress)
+            val threadId = existingThreadId
+                ?: messageDao.findThreadIdByAddress(normalized)
+                ?: resolveOrCreateSystemThreadId(cleanAddress)
+                ?: messageDao.nextThreadId()
+
+            messageDao.insertMessage(
+                MessageEntity(
+                    threadId = threadId,
+                    address = cleanAddress,
+                    normalizedAddress = normalized,
+                    contactName = lookupContactName(cleanAddress),
+                    body = body.trim().ifBlank { "Photo" },
+                    timestamp = now,
+                    isIncoming = false,
+                    isRead = true,
+                    subId = subId,
+                    isMms = true,
+                    attachmentUri = storedPath,
+                    attachmentMime = storedPath?.let { "image/jpeg" }
+                )
             )
             threadId
         }

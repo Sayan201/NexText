@@ -634,6 +634,16 @@ private fun NexTextApp(
                             viewModel.sendSms(effectiveAddress, body, existingThreadId = threadId)
                         }
                     },
+                    onSendMms = { body, attachmentPath ->
+                        if (effectiveAddress.isNotBlank()) {
+                            viewModel.sendMms(
+                                address = effectiveAddress,
+                                body = body,
+                                attachmentPath = attachmentPath,
+                                existingThreadId = threadId
+                            )
+                        }
+                    },
                     onSchedule = { body, sendAt ->
                         if (effectiveAddress.isNotBlank()) {
                             viewModel.scheduleSms(effectiveAddress, body, sendAt)

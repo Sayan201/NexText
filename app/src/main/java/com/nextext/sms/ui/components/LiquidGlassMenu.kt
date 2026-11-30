@@ -4,11 +4,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -25,76 +29,75 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.nextext.sms.data.preferences.MenuHandedness
-
-/** Same corner language as the navigation capsule (30 dp capsule, 28 dp droplet). */
-private val MenuCornerRadius = 22.dp
-private val MenuShape = RoundedCornerShape(MenuCornerRadius)
+import kotlin.math.roundToInt
 
 /** Menus stay narrow: they are a flyout, not a sheet. */
 private val MenuMaxWidth = 300.dp
 
+/** Window inset the panel never crosses. */
+private val MenuEdgeInset = 10.dp
+
 /** Set once at the app root from the saved preference; menus read it, callers never pass it. */
 val LocalMenuHandedness = compositionLocalOf { MenuHandedness.RIGHT }
 
+/** Pins the popup window to the window origin so its canvas matches window coordinates. */
+private val FullWindowOrigin = object : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset = IntOffset.Zero
+}
+
 /**
- * The flyout every press-and-hold gesture opens, wearing the same neutral liquid glass as the
- * navigation capsule: a translucent frosted body, a milky film down the pane and a bevel rim.
- * No accent tint — the capsule has none, so the menu has none.
+ * The flyout every press-and-hold gesture opens, wearing the same liquid glass as the navigation
+ * capsule: a frozen, blurred capture of the window behind it, the capsule's milky film and the
+ * double-band bevel rim. No accent tint — the capsule has none.
  *
- * Behaviour matches the pre-1.6.10-dev.4 flyout: a plain Material-style pop (0.8 → 1 over 140 ms)
- * anchored to the pressed element, sized to its content instead of stretching across the screen.
- * The only change is the side: [LocalMenuHandedness] decides whether the pane aligns its right
- * edge (right-handed, the default) or its left edge to the anchor, so a left-handed thumb gets a
- * menu that opens toward the side it can reach.
- *
- * A [Popup] is used instead of Material3's DropdownMenu because the glass body is painted edge to
- * edge by this composable; DropdownMenu would put an 8 dp content-padding seam inside the pane.
+ * The pane is content sized (300 dp cap, window inset), pops 0.88 → 1 from the handedness edge, and
+ * aligns its right edge to [anchorBounds] for right-handed users and its left edge for left-handed
+ * ones. Tapping anywhere outside dismisses it, which is why the surface is a full-screen popup: a
+ * panel-sized popup window cannot blur what is behind it, and a separate window cannot sample the
+ * capsule's recorded layer.
  */
 @Composable
 fun LiquidGlassMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
+    anchorBounds: Rect = Rect.Zero,
     modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset(0.dp, 0.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val handedness = LocalMenuHandedness.current
     val alignEnd = handedness == MenuHandedness.RIGHT
 
-    // Keep the popup composed through its exit animation instead of vanishing on expand = false.
+    // Keep the surface composed through its exit animation instead of vanishing on expand = false.
     var visible by remember { mutableStateOf(expanded) }
     val progress = remember { Animatable(if (expanded) 0f else 1f) }
+
     LaunchedEffect(expanded) {
         if (expanded) {
             visible = true
             progress.snapTo(0f)
-            progress.animateTo(1f, tween(durationMillis = 140, easing = FastOutSlowInEasing))
+            progress.animateTo(1f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
         } else if (visible) {
             progress.animateTo(0f, tween(durationMillis = 90, easing = FastOutLinearInEasing))
             visible = false
@@ -102,99 +105,85 @@ fun LiquidGlassMenu(
     }
     if (!visible) return
 
-    val scheme = MaterialTheme.colorScheme
-    val onLight = scheme.background.luminance() > 0.5f
+    val backdrop = rememberGlassBackdrop(visible)
     val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val configuration = LocalConfiguration.current
-    val maxPanelHeight = (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(180.dp)
-    val maxPanelWidth = (configuration.screenWidthDp.dp - 32.dp)
-        .coerceAtMost(MenuMaxWidth)
-        .coerceAtLeast(140.dp)
-
-    val bodyTop = if (onLight) Color.White.copy(alpha = 0.95f) else Color(0xFF141821).copy(alpha = 0.88f)
-    val bodyBottom = if (onLight) Color.White.copy(alpha = 0.90f) else Color(0xFF0A0D14).copy(alpha = 0.92f)
-    val filmPeak = if (onLight) 0.32f else 0.10f
-    val rimAlpha = if (onLight) 0.55f else 0.26f
-    val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
 
     Popup(
-        popupPositionProvider = remember(offset, alignEnd, layoutDirection) {
-            GlassMenuPositionProvider(
-                offset = offset,
-                alignEnd = alignEnd,
-                density = density,
-                layoutDirection = layoutDirection
-            )
-        },
+        popupPositionProvider = FullWindowOrigin,
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true)
     ) {
-        Box(
-            modifier = modifier
-                .widthIn(max = maxPanelWidth)
-                .width(IntrinsicSize.Max)
-                .graphicsLayer {
-                    val p = progress.value
-                    val scale = 0.80f + 0.20f * p
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = p
-                    transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0f)
-                }
-                .clip(MenuShape)
-                .drawBehind {
-                    val corner = CornerRadius(MenuCornerRadius.toPx())
+        var panelSize by remember { mutableStateOf(IntSize.Zero) }
+        var windowSize by remember { mutableStateOf(IntSize.Zero) }
 
-                    // 1. Frosted body.
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            listOf(bodyTop, bodyBottom),
-                            startY = 0f,
-                            endY = size.height
-                        ),
-                        size = size,
-                        cornerRadius = corner
-                    )
-                    // 2. Milky film fading down the pane (the capsule's `uFrost` wash).
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = filmPeak),
-                            0.42f to Color.White.copy(alpha = filmPeak * 0.24f),
-                            1f to Color.Transparent,
-                            startY = 0f,
-                            endY = size.height
-                        ),
-                        size = size,
-                        cornerRadius = corner
-                    )
-                    // 3. Double-band bevel rim: hairline on top, reflection underneath.
-                    val inset = 0.5.dp.toPx()
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            listOf(
-                                rimInk.copy(alpha = rimAlpha),
-                                rimInk.copy(alpha = rimAlpha * 0.14f),
-                                rimInk.copy(alpha = rimAlpha * 0.58f)
-                            ),
-                            startY = 0f,
-                            endY = size.height
-                        ),
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                        cornerRadius = corner,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
+        val inset = with(density) { MenuEdgeInset.roundToPx() }
+        val gap = with(density) { 6.dp.roundToPx() }
+        val maxWidthPx = with(density) { MenuMaxWidth.roundToPx() }
+
+        // The anchor is captured in window coordinates at the call site. When a caller has not
+        // measured its trigger yet, fall back to the top-right corner instead of the top-left one.
+        val anchor = if (anchorBounds.width <= 0f || anchorBounds.height <= 0f) {
+            val right = (windowSize.width - inset).toFloat()
+            Rect(left = right, top = 64f, right = right, bottom = 64f)
+        } else {
+            anchorBounds
+        }
+
+        val panelLeft = if (panelSize.width > 0) {
+            val preferred = if (alignEnd) anchor.right - panelSize.width else anchor.left
+            preferred.roundToInt()
+                .coerceIn(inset, (windowSize.width - panelSize.width - inset).coerceAtLeast(inset))
+        } else {
+            if (alignEnd) (windowSize.width - maxWidthPx - inset).coerceAtLeast(inset) else inset
+        }
+
+        val panelTop = if (panelSize.height > 0) {
+            val below = anchor.bottom.roundToInt() + gap
+            val above = anchor.top.roundToInt() - gap - panelSize.height
+            val maxTop = (windowSize.height - panelSize.height - inset).coerceAtLeast(inset)
+            if (below + panelSize.height <= windowSize.height - inset || above < inset) {
+                below.coerceIn(inset, maxTop)
+            } else {
+                above.coerceIn(inset, maxTop)
+            }
+        } else {
+            (anchor.bottom.roundToInt() + gap).coerceAtLeast(inset)
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { windowSize = it }
+                .pointerInput(Unit) {
+                    detectTapGestures { onDismissRequest() }
                 }
         ) {
-            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
-                Column(
+            GlassBackdrop(backdrop = backdrop, scrim = 0.30f)
+
+            Box(
+                modifier = modifier
+                    .offset { IntOffset(panelLeft, panelTop) }
+                    .onSizeChanged { panelSize = it }
+                    .glassPop(
+                        progress = progress.value,
+                        origin = TransformOrigin(if (alignEnd) 1f else 0f, 0f)
+                    )
+            ) {
+                GlassPanel(
+                    backdrop = backdrop,
+                    panelOrigin = Offset(panelLeft.toFloat(), panelTop.toFloat()),
+                    shape = RoundedCornerShape(GlassOptics.PanelCornerRadius),
                     modifier = Modifier
-                        .heightIn(max = maxPanelHeight)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 6.dp)
+                        .widthIn(max = MenuMaxWidth)
+                        .width(IntrinsicSize.Max)
                 ) {
-                    content()
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                            content()
+                        }
+                    }
                 }
             }
         }
@@ -202,49 +191,79 @@ fun LiquidGlassMenu(
 }
 
 /**
- * Places the pane under the pressed element, aligned to the handedness edge, flipping above the
- * anchor when there is no room below and clamping to an 8 dp window inset. The popup is content
- * sized, so no overshoot margin is needed: the entry scale only ever grows toward its final size.
+ * The same glass sheet for a modal settings surface. Centered, dismissable by tapping outside — the
+ * platform `AlertDialog` cannot wear this material because it is a separate window with no access
+ * to the frozen backdrop.
  */
-private class GlassMenuPositionProvider(
-    private val offset: DpOffset,
-    private val alignEnd: Boolean,
-    private val density: Density,
-    private val layoutDirection: LayoutDirection
-) : PopupPositionProvider {
+@Composable
+fun LiquidGlassDialog(
+    visible: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (!visible) return
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween(durationMillis = 160, easing = FastOutSlowInEasing))
+    }
+    val backdrop = rememberGlassBackdrop(true)
 
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize
-    ): IntOffset {
-        val gap = with(density) { 4.dp.roundToPx() }
-        val edgeInset = with(density) { 8.dp.roundToPx() }
-        val offsetX = with(density) {
-            (if (layoutDirection == LayoutDirection.Ltr) offset.x else -offset.x).roundToPx()
+    Popup(
+        popupPositionProvider = FullWindowOrigin,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true)
+    ) {
+        var windowSize by remember { mutableStateOf(IntSize.Zero) }
+        var panelSize by remember { mutableStateOf(IntSize.Zero) }
+
+        // The panel is centred, so its window origin follows from both sizes once they are known.
+        val panelOrigin = Offset(
+            ((windowSize.width - panelSize.width) / 2f).coerceAtLeast(0f),
+            ((windowSize.height - panelSize.height) / 2f).coerceAtLeast(0f)
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { windowSize = it }
+                .pointerInput(Unit) {
+                    detectTapGestures { onDismissRequest() }
+                }
+        ) {
+            GlassBackdrop(backdrop = backdrop, scrim = 0.38f)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 380.dp)
+                        .onSizeChanged { panelSize = it }
+                        .glassPop(progress = progress.value, origin = TransformOrigin(0.5f, 0.5f), from = 0.94f)
+                ) {
+                    GlassPanel(
+                        backdrop = backdrop,
+                        panelOrigin = panelOrigin,
+                        shape = RoundedCornerShape(DialogCornerRadius)
+                    ) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides MaterialTheme.colorScheme.onSurface
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .heightIn(max = 560.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                content()
+                            }
+                        }
+                    }
+                }
+            }
         }
-        val offsetY = with(density) { offset.y.roundToPx() }
-
-        val panelWidth = popupContentSize.width
-        val panelHeight = popupContentSize.height
-
-        // Horizontal: right-handed pins the pane's right edge to the anchor's right edge,
-        // left-handed pins its left edge to the anchor's left edge.
-        val anchorEdgeX = if (alignEnd) anchorBounds.right else anchorBounds.left
-        val preferredLeft = if (alignEnd) anchorEdgeX - panelWidth else anchorEdgeX
-        val minLeft = edgeInset
-        val maxLeft = (windowSize.width - panelWidth - edgeInset).coerceAtLeast(minLeft)
-        val panelLeft = (preferredLeft + offsetX).coerceIn(minLeft, maxLeft)
-
-        // Vertical: under the anchor when it fits, above it otherwise.
-        val below = anchorBounds.bottom + gap
-        val above = anchorBounds.top - gap - panelHeight
-        val fitsBelow = below + panelHeight <= windowSize.height - edgeInset
-        val preferredTop = if (fitsBelow || above < edgeInset) below else above
-        val maxTop = (windowSize.height - panelHeight - edgeInset).coerceAtLeast(edgeInset)
-        val panelTop = (preferredTop + offsetY).coerceIn(edgeInset, maxTop)
-
-        return IntOffset(panelLeft, panelTop)
     }
 }

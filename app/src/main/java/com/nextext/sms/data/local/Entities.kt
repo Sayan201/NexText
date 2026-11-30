@@ -37,7 +37,12 @@ data class MessageEntity(
     val isDeleted: Boolean = false,
     val otpCode: String? = null,
     val otpService: String? = null,
-    val smartBadge: String? = null
+    val smartBadge: String? = null,
+    /** True when the row came from the MMS path rather than a text SMS. */
+    val isMms: Boolean = false,
+    /** Absolute path to the app-private copy of the attachment, if the message carried one. */
+    val attachmentUri: String? = null,
+    val attachmentMime: String? = null
 )
 
 @Fts4(contentEntity = MessageEntity::class)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -73,9 +75,7 @@ import com.nextext.sms.ui.components.LiquidGlassMenu
 import com.nextext.sms.ui.components.SmartSmsCardParser
 import com.nextext.sms.ui.util.Formatters
 import com.nextext.sms.ui.util.Haptics
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,6 +83,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -95,9 +96,18 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.core.content.FileProvider
-import com.nextext.sms.MainActivity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.nextext.sms.mms.MmsSender
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
@@ -119,6 +129,7 @@ fun ThreadScreen(
     onSelectSim: (Int) -> Unit,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
+    onSendMms: (String, String) -> Unit,
     onSchedule: (String, Long) -> Unit,
     onMarkRead: () -> Unit,
     onToggleStar: (Long, Boolean) -> Unit,
@@ -139,22 +150,36 @@ fun ThreadScreen(
     val view = LocalView.current
 
     // --- Attachment sources -------------------------------------------------
-    // NexText's send path is SMS only: there is no MMSC/PDU stack, so a photo
-    // is captured or picked here and then handed to whichever installed app can
-    // actually send an MMS (the chooser excludes NexText itself, which would
-    // otherwise resolve its own smsto handler and loop).
+    // A pick is copied into app-private storage the moment it lands, so the
+    // draft keeps its thumbnail, the send path never depends on a transient
+    // picker grant, and the bubble renders exactly the file that was sent.
+    var pendingAttachmentPath by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun attach(source: Uri) {
+        scope.launch {
+            val path = MmsSender.persistAttachment(context, source)
+            if (path != null) {
+                pendingAttachmentPath = path
+                Haptics.tick(view)
+            } else {
+                onShowMessage("Couldn't read that photo")
+            }
+        }
+    }
+
     var pendingCapture by remember { mutableStateOf<Uri?>(null) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val uri = pendingCapture
         pendingCapture = null
         if (saved && uri != null) {
-            handOffPhoto(context, uri, draft)
+            attach(uri)
         } else if (uri != null) {
             runCatching { context.contentResolver.delete(uri, null, null) }
         }
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) handOffPhoto(context, uri, draft)
+        if (uri != null) attach(uri)
     }
     val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
         if (uri != null) {
@@ -347,6 +372,12 @@ fun ThreadScreen(
                 Photo3SendBar(
                     draft = draft,
                     onDraftChange = { draft = it },
+                    attachmentPath = pendingAttachmentPath,
+                    onClearAttachment = {
+                        MmsSender.deleteAttachment(pendingAttachmentPath)
+                        pendingAttachmentPath = null
+                        Haptics.tick(view)
+                    },
                     activeSims = activeSims,
                     selectedSubId = selectedSubId,
                     showSimMenu = showSimMenu,
@@ -374,10 +405,21 @@ fun ThreadScreen(
                         runCatching { pickContact.launch(null) }
                             .onFailure { onShowMessage("No contact picker available") }
                     },
-                    onScheduleClick = { showScheduleDialog = true },
+                    onScheduleClick = {
+                        if (pendingAttachmentPath != null) {
+                            onShowMessage("Photos can't be scheduled yet")
+                        } else {
+                            showScheduleDialog = true
+                        }
+                    },
                     onSend = {
                         val text = draft.trim()
-                        if (text.isNotEmpty()) {
+                        val photo = pendingAttachmentPath
+                        if (photo != null) {
+                            onSendMms(text, photo)
+                            draft = ""
+                            pendingAttachmentPath = null
+                        } else if (text.isNotEmpty()) {
                             onSend(text)
                             draft = ""
                         }
@@ -429,6 +471,8 @@ fun ThreadScreen(
 private fun Photo3SendBar(
     draft: String,
     onDraftChange: (String) -> Unit,
+    attachmentPath: String?,
+    onClearAttachment: () -> Unit,
     activeSims: List<SimInfo>,
     selectedSubId: Int,
     showSimMenu: Boolean,
@@ -454,6 +498,43 @@ private fun Photo3SendBar(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
+            if (attachmentPath != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AttachmentImage(
+                        path = attachmentPath,
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Photo attached",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Sends as MMS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onClearAttachment, modifier = Modifier.size(30.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Remove attachment",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
             // Row 1: "Message..." text field
             BasicTextField(
                 value = draft,
@@ -634,13 +715,13 @@ private fun Photo3SendBar(
                         Haptics.confirm(view)
                         onSend()
                     },
-                    enabled = draft.isNotBlank(),
+                    enabled = draft.isNotBlank() || attachmentPath != null,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
-                        tint = if (draft.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        tint = if (draft.isNotBlank() || attachmentPath != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -687,6 +768,18 @@ private fun Photo4MessageBubble(
                     )
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
+                    val attachment = message.attachmentUri
+                    if (!attachment.isNullOrBlank()) {
+                        AttachmentImage(
+                            path = attachment,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 240.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+
                     if (!message.smartBadge.isNullOrBlank()) {
                         Text(
                             text = message.smartBadge,
@@ -975,25 +1068,47 @@ private fun ScheduleMessageDialog(
 }
 
 /**
- * NexText has no MMS stack (no PDU builder, no MMSC lookup), so a captured or picked photo is
- * handed to any installed app that can send one. The chooser excludes this app: its own
- * `smsto`/`mmsto` handler would otherwise resolve and bounce the photo into a screen that cannot
- * carry it.
+ * Renders an app-private attachment copy. Decoding is sampled to the bubble's real size instead of
+ * the camera's, and a missing file (deleted by the user, cleared cache) simply draws nothing.
  */
-private fun handOffPhoto(context: Context, uri: Uri, draft: String) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "image/*"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        if (draft.isNotBlank()) putExtra(Intent.EXTRA_TEXT, draft)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        putExtra(
-            Intent.EXTRA_EXCLUDE_COMPONENTS,
-            arrayOf(ComponentName(context, MainActivity::class.java))
-        )
+@Composable
+private fun AttachmentImage(path: String, modifier: Modifier = Modifier) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, path) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(path)
+                if (!file.exists()) return@withContext null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(path, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= 700) sample *= 2
+                BitmapFactory.decodeFile(
+                    path,
+                    BitmapFactory.Options().apply { inSampleSize = sample }
+                )
+            }.getOrNull()
+        }
     }
-    val chooser = Intent.createChooser(send, "Send photo")
-    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(chooser) }
+    val image = bitmap
+    if (image != null) {
+        Image(
+            bitmap = image.asImageBitmap(),
+            contentDescription = "Photo message",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surface),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.PhotoLibrary,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 private fun createCaptureTarget(context: Context): Pair<File, Uri> {

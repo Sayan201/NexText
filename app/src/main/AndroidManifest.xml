@@ -70,6 +70,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- MMS send result. The library sets action + package (not an explicit component), so the
+             filter is enough; without it the outbox row would stay in "sending" for ever. -->
+        <receiver
+            android:name="com.klinker.android.send_message.MmsSentReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.klinker.android.messaging.MMS_SENT" />
+            </intent-filter>
+        </receiver>
+
         <!-- Required Default SMS BroadcastReceiver for incoming MMS (WAP_PUSH_DELIVER) -->
         <receiver
             android:name=".sms.MmsReceiver"

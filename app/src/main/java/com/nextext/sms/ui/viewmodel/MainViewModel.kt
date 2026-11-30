@@ -341,6 +341,26 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Sends an image (plus optional text) as an MMS through the platform MMS service. */
+    fun sendMms(
+        address: String,
+        body: String,
+        attachmentPath: String,
+        existingThreadId: Long? = null
+    ) {
+        viewModelScope.launch {
+            repo.sendMms(
+                address = address,
+                body = body,
+                attachmentPath = attachmentPath,
+                subId = _selectedSubId.value,
+                existingThreadId = existingThreadId
+            ).onFailure { err ->
+                _snackbarMessage.value = err.localizedMessage ?: "Could not send that MMS"
+            }
+        }
+    }
+
     /** Queues a message for a later send; WorkManager owns the timing. */
     fun scheduleSms(address: String, body: String, sendAt: Long) {
         viewModelScope.launch {

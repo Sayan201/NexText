@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CategoryOverrideEntity::class,
         ScheduledMessageEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -42,7 +42,7 @@ abstract class NexTextDatabase : RoomDatabase() {
                     NexTextDatabase::class.java,
                     "nextext.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
@@ -52,6 +52,18 @@ abstract class NexTextDatabase : RoomDatabase() {
          * Adds the scheduled-send queue. The column order, types and NOT NULL flags mirror what
          * Room would generate for [ScheduledMessageEntity], so the schema identity check passes.
          */
+        /**
+         * Adds the MMS columns. Nullable TEXT columns and a NOT NULL booleans-with-default are the
+         * shapes Room itself generates, so the schema identity check stays clean without a rebuild.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `isMms` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `attachmentUri` TEXT")
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `attachmentMime` TEXT")
+            }
+        }
+
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
