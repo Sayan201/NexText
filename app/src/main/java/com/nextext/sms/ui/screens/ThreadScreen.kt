@@ -177,6 +177,80 @@ fun ThreadScreen(
             runCatching { context.contentResolver.delete(uri, null, null) }
         }
     }
+    var showAttachMenu by remember { mutableStateOf(false) }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) {
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    val file = File(context.cacheDir, "cam_${System.currentTimeMillis()}.jpg")
+                    file.outputStream().use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                    }
+                    withContext(Dispatchers.Main) {
+                        pendingAttachmentPath = file.absolutePath
+                    }
+                }.onFailure {
+                    withContext(Dispatchers.Main) {
+                        onShowMessage("Failed to save camera photo")
+                    }
+                }
+            }
+        }
+    }
+    val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val contactText = runCatching {
+                    var name = ""
+                    var phone = ""
+                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val idIdx = cursor.getColumnIndex(android.provider.ContactsContract.Contacts._ID)
+                            val nameIdx = cursor.getColumnIndex(android.provider.ContactsContract.Contacts.DISPLAY_NAME)
+                            if (nameIdx >= 0) name = cursor.getString(nameIdx) ?: ""
+                            if (idIdx >= 0) {
+                                val id = cursor.getString(idIdx)
+                                context.contentResolver.query(
+                                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                                    null,
+                                    "${android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                                    arrayOf(id),
+                                    null
+                                )?.use { phoneCursor ->
+                                    if (phoneCursor.moveToFirst()) {
+                                        val numIdx = phoneCursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER)
+                                        if (numIdx >= 0) phone = phoneCursor.getString(numIdx) ?: ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    listOf(name, phone).filter { it.isNotBlank() }.joinToString(": ")
+                }.getOrNull()
+                withContext(Dispatchers.Main) {
+                    if (!contactText.isNullOrBlank()) {
+                        draft = if (draft.isBlank()) contactText else "$draft\n$contactText"
+                    } else {
+                        onShowMessage("Could not read contact")
+                    }
+                }
+            }
+        }
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.IO) {
+                val savedPath = MmsSender.copyUriToPrivateFile(context, uri)
+                withContext(Dispatchers.Main) {
+                    if (savedPath != null) {
+                        pendingAttachmentPath = savedPath
+                    } else {
+                        onShowMessage("Could not attach file")
+                    }
+                }
+            }
+        }
+    }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) attach(uri)
     }
@@ -370,16 +444,12 @@ fun ThreadScreen(
                     showSimMenu = showSimMenu,
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
-                    onAttachClick = {
-                        runCatching {
-                            pickPhoto.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }.onFailure { onShowMessage("No photo picker available") }
-                    },
+                    onAttachClick = { showAttachMenu = true },
                     onScheduleClick = {
                         if (pendingAttachmentPath != null) {
                             onShowMessage("Photos can't be scheduled yet")
+                        } else if (draft.isBlank()) {
+                            onShowMessage("Type a message to schedule")
                         } else {
                             showScheduleDialog = true
                         }
@@ -413,6 +483,71 @@ fun ThreadScreen(
                 }
             }
         }
+    }
+
+    if (showScheduleDialog) {
+        ScheduleMessageDialog(
+            onDismiss = { showScheduleDialog = false },
+            onSchedule = { scheduledAtMillis ->
+                val text = draft.trim()
+                val delayMs = (scheduledAtMillis - System.currentTimeMillis()).coerceAtLeast(1000L)
+                val work = androidx.work.OneTimeWorkRequestBuilder<com.nextext.sms.sms.ScheduledSmsWorker>()
+                    .setInitialDelay(delayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    .setInputData(
+                        androidx.work.workDataOf(
+                            com.nextext.sms.sms.ScheduledSmsWorker.KEY_ADDRESS to address,
+                            com.nextext.sms.sms.ScheduledSmsWorker.KEY_BODY to text,
+                            com.nextext.sms.sms.ScheduledSmsWorker.KEY_SUB_ID to selectedSubId
+                        )
+                    )
+                    .build()
+                androidx.work.WorkManager.getInstance(context).enqueue(work)
+                draft = ""
+                showScheduleDialog = false
+                onShowMessage("Message scheduled")
+            }
+        )
+    }
+
+    LiquidGlassMenu(
+        expanded = showAttachMenu,
+        onDismissRequest = { showAttachMenu = false }
+    ) {
+        DropdownMenuItem(
+            text = { Text("Camera") },
+            onClick = {
+                showAttachMenu = false
+                runCatching { takePhoto.launch(null) }
+                    .onFailure { onShowMessage("No camera available") }
+            }
+        )
+        DropdownMenuItem(
+            text = { Text("Photos") },
+            onClick = {
+                showAttachMenu = false
+                runCatching {
+                    pickPhoto.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }.onFailure { onShowMessage("No photo picker available") }
+            }
+        )
+        DropdownMenuItem(
+            text = { Text("Contacts") },
+            onClick = {
+                showAttachMenu = false
+                runCatching { pickContact.launch(null) }
+                    .onFailure { onShowMessage("No contacts app available") }
+            }
+        )
+        DropdownMenuItem(
+            text = { Text("Files") },
+            onClick = {
+                showAttachMenu = false
+                runCatching { pickFile.launch(arrayOf("*/*")) }
+                    .onFailure { onShowMessage("No file picker available") }
+            }
+        )
     }
 }
 

@@ -88,8 +88,8 @@ fun LiquidGlassMenu(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
 
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.72f) else Color(0xFF0E1117).copy(alpha = 0.68f)
-    val rimAlpha = if (onLight) 0.28f else 0.18f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.62f) else Color(0xFF1A1625).copy(alpha = 0.56f)
+    val rimAlpha = if (onLight) 0.32f else 0.22f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
 
     // One clock drives the whole pop so the axes can never desynchronise.
@@ -138,9 +138,20 @@ fun LiquidGlassMenu(
                     .drawBehind {
                         val corner = CornerRadius(MenuCornerRadius.toPx())
 
-                        // Clear liquid glass body (matches lower capsule without black/white tint).
+                        // Translucent liquid glass body matching the lower capsule.
                         drawRoundRect(
                             color = bodyColor,
+                            size = size,
+                            cornerRadius = corner
+                        )
+                        // Subtle top specular highlight.
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = if (onLight) 0.25f else 0.12f),
+                                0.38f to Color.Transparent,
+                                startY = 0f,
+                                endY = size.height
+                            ),
                             size = size,
                             cornerRadius = corner
                         )
