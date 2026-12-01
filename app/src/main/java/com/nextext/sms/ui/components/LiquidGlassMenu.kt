@@ -88,7 +88,7 @@ fun LiquidGlassMenu(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
 
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.18f)
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.72f) else Color(0xFF0E1117).copy(alpha = 0.68f)
     val rimAlpha = if (onLight) 0.28f else 0.18f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
 
@@ -235,7 +235,7 @@ fun LiquidGlassDialog(
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.18f)
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.72f) else Color(0xFF0E1117).copy(alpha = 0.68f)
     val rimAlpha = if (onLight) 0.28f else 0.18f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
     val dialogShape = RoundedCornerShape(28.dp)
