@@ -143,6 +143,7 @@ fun ThreadScreen(
     var draft by remember { mutableStateOf("") }
     var showTopMenu by remember { mutableStateOf(false) }
     var showSimMenu by remember { mutableStateOf(false) }
+    var showScheduleDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val view = LocalView.current
