@@ -117,13 +117,50 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.nextext.sms.ui.components.LocalMenuHandedness provides prefs.menuHandedness
                 ) {
-                    NexTextApp(
-                        viewModel = viewModel,
-                        initialSendTarget = initialSendTarget,
-                        notificationTargetFlow = pendingNotificationTarget,
-                        onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
-                        onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
-                    )
+                    var showSplash by remember { mutableStateOf(true) }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        NexTextApp(
+                            viewModel = viewModel,
+                            initialSendTarget = initialSendTarget,
+                            notificationTargetFlow = pendingNotificationTarget,
+                            onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
+                            onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
+                        )
+                        if (showSplash) {
+                            val splashProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+                            LaunchedEffect(Unit) {
+                                kotlinx.coroutines.delay(220)
+                                splashProgress.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = androidx.compose.animation.core.tween(
+                                        durationMillis = 340,
+                                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                                    )
+                                )
+                                showSplash = false
+                            }
+                            val p = splashProgress.value
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 1f - p))
+                                    .graphicsLayer {
+                                        val s = 1f + 1.6f * p
+                                        scaleX = s
+                                        scaleY = s
+                                        alpha = 1f - p
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "NexText",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
