@@ -369,34 +369,12 @@ fun ThreadScreen(
                     showSimMenu = showSimMenu,
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
-                    showAttachMenu = showAttachMenu,
-                    onShowAttachMenu = { showAttachMenu = it },
-                    onCameraClick = {
-                        val (file, uri) = createCaptureTarget(context)
-                        pendingCapture = uri
-                        runCatching { takePicture.launch(uri) }.onFailure {
-                            pendingCapture = null
-                            if (file.exists()) file.delete()
-                            onShowMessage("No camera app available")
-                        }
-                    },
-                    onGalleryClick = {
+                    onAttachClick = {
                         runCatching {
                             pickPhoto.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         }.onFailure { onShowMessage("No photo picker available") }
-                    },
-                    onContactClick = {
-                        runCatching { pickContact.launch(null) }
-                            .onFailure { onShowMessage("No contact picker available") }
-                    },
-                    onScheduleClick = {
-                        if (pendingAttachmentPath != null) {
-                            onShowMessage("Photos can't be scheduled yet")
-                        } else {
-                            showScheduleDialog = true
-                        }
                     },
                     onSend = {
                         val text = draft.trim()
