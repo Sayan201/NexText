@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BlockedSenderEntity::class,
         CategoryOverrideEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -40,20 +40,12 @@ abstract class NexTextDatabase : RoomDatabase() {
                     NexTextDatabase::class.java,
                     "nextext.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }
         }
 
-        /**
-         * Adds the scheduled-send queue. The column order, types and NOT NULL flags mirror what
-         * Room would generate for [ScheduledMessageEntity], so the schema identity check passes.
-         */
-        /**
-         * Adds the MMS columns. Nullable TEXT columns and a NOT NULL booleans-with-default are the
-         * shapes Room itself generates, so the schema identity check stays clean without a rebuild.
-         */
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `messages` ADD COLUMN `isMms` INTEGER NOT NULL DEFAULT 0")
@@ -62,24 +54,15 @@ abstract class NexTextDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `scheduled_messages`")
+            }
+        }
+
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `scheduled_messages` (
-                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        `address` TEXT NOT NULL,
-                        `body` TEXT NOT NULL,
-                        `subId` INTEGER NOT NULL,
-                        `sendAt` INTEGER NOT NULL,
-                        `createdAt` INTEGER NOT NULL
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS `index_scheduled_messages_sendAt` " +
-                        "ON `scheduled_messages` (`sendAt`)"
-                )
+                // No-op: scheduled_messages was removed in v4.
             }
         }
     }
