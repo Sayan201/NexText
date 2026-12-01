@@ -114,13 +114,17 @@ class MainActivity : ComponentActivity() {
                 useMaterial3Design = prefs.useMaterial3Design,
                 dynamicColor = prefs.dynamicColor
             ) {
-                NexTextApp(
-                    viewModel = viewModel,
-                    initialSendTarget = initialSendTarget,
-                    notificationTargetFlow = pendingNotificationTarget,
-                    onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
-                    onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.nextext.sms.ui.components.LocalMenuHandedness provides prefs.menuHandedness
+                ) {
+                    NexTextApp(
+                        viewModel = viewModel,
+                        initialSendTarget = initialSendTarget,
+                        notificationTargetFlow = pendingNotificationTarget,
+                        onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
+                        onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
+                    )
+                }
             }
         }
     }
@@ -532,6 +536,7 @@ private fun NexTextApp(
                     onSetShowOtpNotification = viewModel::setShowOtpNotification,
                     onSetShowQuickReplies = viewModel::setShowQuickReplies,
                     onSetSwapMenuBarPositions = viewModel::setSwapMenuBarPositions,
+                    onSetMenuHandedness = viewModel::setMenuHandedness,
                     onSetGlassNavStyle = viewModel::setGlassNavStyle,
                     onSetGroupMessagingMode = viewModel::setGroupMessagingMode,
                     onSetSwipeLeftAction = viewModel::setSwipeLeftAction,

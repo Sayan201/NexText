@@ -53,18 +53,18 @@ private val MenuOvershoot = 18.dp
 /** Which edge of the pane the bubble grows out of — the side the press landed on. */
 enum class MenuOrigin { Start, End }
 
+val LocalMenuHandedness = androidx.compose.runtime.compositionLocalOf {
+    com.nextext.sms.data.preferences.MenuHandedness.RIGHT
+}
+
 /**
  * The flyout every press-and-hold gesture opens, wearing the bottom capsule's glass: a
- * translucent frosted body, a milky white film, an accent bloom at the top edge and a bevel rim.
+ * translucent frosted body, a milky white film, and a bevel rim (neutral glass slab).
  *
  * The pop is a stretchy bubble: the pane's growing edge races out along the axis of the pop,
  * squashes a hair across it, and the spring settles both with a little overshoot. The transform
  * origin sits on the pressed edge (left for a received/left-aligned anchor, right for a sent one),
  * so the menu visibly grows *out of* the side that was held rather than out of its centre.
- *
- * A plain [Popup] is used instead of Material3's DropdownMenu because that one clips its content
- * to the surface and runs a fixed 0.8→1 scale, which would eat the overshoot. Owning the popup
- * also means the pane is painted edge to edge with no 8 dp content-padding seam.
  */
 @Composable
 fun LiquidGlassMenu(
@@ -73,7 +73,7 @@ fun LiquidGlassMenu(
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    origin: MenuOrigin = MenuOrigin.Start,
+    origin: MenuOrigin = if (LocalMenuHandedness.current == com.nextext.sms.data.preferences.MenuHandedness.RIGHT) MenuOrigin.End else MenuOrigin.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (!expanded) return
@@ -146,20 +146,7 @@ fun LiquidGlassMenu(
                             size = size,
                             cornerRadius = corner
                         )
-                        // 2. Accent light pooling at the top edge, like the capsule's droplet.
-                        drawRoundRect(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    accentColor.copy(alpha = glowAlpha),
-                                    Color.Transparent
-                                ),
-                                center = Offset(size.width * 0.5f, 0f),
-                                radius = maxOf(size.width, size.height) * 0.9f
-                            ),
-                            size = size,
-                            cornerRadius = corner
-                        )
-                        // 3. Milky film fading down the pane (the capsule's `uFrost` wash).
+                        // 2. Milky film fading down the pane (the capsule's `uFrost` wash).
                         drawRoundRect(
                             brush = Brush.verticalGradient(
                                 0f to Color.White.copy(alpha = filmPeak),

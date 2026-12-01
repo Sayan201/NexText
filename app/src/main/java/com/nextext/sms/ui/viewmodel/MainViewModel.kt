@@ -19,6 +19,7 @@ import com.nextext.sms.data.local.ThreadSummary
 import com.nextext.sms.data.local.TransactionEntity
 import com.nextext.sms.data.local.TransitOrderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
+import com.nextext.sms.data.preferences.MenuHandedness
 import com.nextext.sms.data.preferences.GroupMessagingMode
 import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
@@ -456,6 +457,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setGroupMessagingMode(mode: GroupMessagingMode) {
         viewModelScope.launch { prefsRepo.setGroupMessagingMode(mode) }
+    }
+
+    fun setMenuHandedness(handedness: MenuHandedness) {
+        viewModelScope.launch { prefsRepo.setMenuHandedness(handedness) }
     }
 
     fun setSwipeLeftAction(action: SwipeAction) {

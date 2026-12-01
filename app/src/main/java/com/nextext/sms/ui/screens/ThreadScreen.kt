@@ -376,6 +376,13 @@ fun ThreadScreen(
                             )
                         }.onFailure { onShowMessage("No photo picker available") }
                     },
+                    onScheduleClick = {
+                        if (pendingAttachmentPath != null) {
+                            onShowMessage("Photos can't be scheduled yet")
+                        } else {
+                            showScheduleDialog = true
+                        }
+                    },
                     onSend = {
                         val text = draft.trim()
                         val photo = pendingAttachmentPath
@@ -425,6 +432,7 @@ private fun Photo3SendBar(
     onShowSimMenu: (Boolean) -> Unit,
     onSelectSim: (Int) -> Unit,
     onAttachClick: () -> Unit,
+    onScheduleClick: () -> Unit,
     onSend: () -> Unit
 ) {
     val view = LocalView.current
@@ -532,8 +540,8 @@ private fun Photo3SendBar(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = "Schedule / SIM",
+                                imageVector = Icons.Default.SimCard,
+                                contentDescription = "Select SIM",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -542,8 +550,7 @@ private fun Photo3SendBar(
                         if (activeSims.isNotEmpty()) {
                             LiquidGlassMenu(
                                 expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) },
-                                origin = MenuOrigin.End
+                                onDismissRequest = { onShowSimMenu(false) }
                             ) {
                                 activeSims.forEach { sim ->
                                     val isSelected = sim.subId == selectedSubId
@@ -562,6 +569,18 @@ private fun Photo3SendBar(
                                 }
                             }
                         }
+                    }
+
+                    IconButton(
+                        onClick = onScheduleClick,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Schedule,
+                            contentDescription = "Schedule message",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
 
                     if (activeSims.size > 1) {

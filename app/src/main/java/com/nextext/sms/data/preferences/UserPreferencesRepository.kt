@@ -54,9 +54,15 @@ enum class AutoBackupFrequency(val label: String, val intervalDays: Long) {
     MONTHLY("Monthly", 30L)
 }
 
+enum class MenuHandedness(val label: String) {
+    RIGHT("Right side"),
+    LEFT("Left side")
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.PURPLE,
+    val menuHandedness: MenuHandedness = MenuHandedness.RIGHT,
     val useMaterial3Design: Boolean = false,
     val dynamicColor: Boolean = false,
     val autoDeleteOldOtps: Boolean = false,
@@ -86,6 +92,7 @@ class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PITCH_BLACK_ACCENT = stringPreferencesKey("pitch_black_accent")
+        val MENU_HANDEDNESS = stringPreferencesKey("menu_handedness")
         val USE_MATERIAL3 = booleanPreferencesKey("use_material3")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val AUTO_DELETE_OTPS = booleanPreferencesKey("auto_delete_otps")
@@ -150,7 +157,10 @@ class UserPreferencesRepository(private val context: Context) {
             glassBarFrostPercent = (prefs[Keys.GLASS_FROST_PCT] ?: 50).coerceIn(0, 100),
             glassBarRimBrightnessPercent = (prefs[Keys.GLASS_RIM_BRIGHTNESS_PCT] ?: 0).coerceIn(0, 100),
             dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION],
-            receiveDevUpdates = prefs[Keys.RECEIVE_DEV_UPDATES] ?: false
+            receiveDevUpdates = prefs[Keys.RECEIVE_DEV_UPDATES] ?: false,
+            menuHandedness = prefs[Keys.MENU_HANDEDNESS]?.let {
+                runCatching { MenuHandedness.valueOf(it) }.getOrDefault(MenuHandedness.RIGHT)
+            } ?: MenuHandedness.RIGHT
         )
     }
 
@@ -160,6 +170,10 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setPitchBlackAccent(accent: PitchBlackAccent) {
         context.dataStore.edit { it[Keys.PITCH_BLACK_ACCENT] = accent.name }
+    }
+
+    suspend fun setMenuHandedness(handedness: MenuHandedness) {
+        context.dataStore.edit { it[Keys.MENU_HANDEDNESS] = handedness.name }
     }
 
     suspend fun setUseMaterial3Design(enabled: Boolean) {

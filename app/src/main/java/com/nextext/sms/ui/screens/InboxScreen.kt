@@ -405,7 +405,10 @@ fun InboxScreen(
                                 useMaterial3 = useMaterial3Design,
                                 swipeLeftAction = swipeLeftAction,
                                 swipeRightAction = swipeRightAction,
-                                onClick = { onOpenThread(thread) },
+                                onClick = {
+                                    Haptics.tick(view)
+                                    onOpenThread(thread)
+                                },
                                 onArchive = { onArchiveThread(thread.threadId, !thread.isArchived) },
                                 onDelete = { onDeleteThread(thread.threadId) },
                                 onMarkRead = { onMarkRead(thread.threadId) }

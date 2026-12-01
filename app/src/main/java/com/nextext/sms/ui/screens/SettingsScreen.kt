@@ -118,6 +118,7 @@ fun SettingsScreen(
     onSetShowOtpNotification: (Boolean) -> Unit,
     onSetShowQuickReplies: (Boolean) -> Unit = {},
     onSetSwapMenuBarPositions: (Boolean) -> Unit = {},
+    onSetMenuHandedness: (com.nextext.sms.data.preferences.MenuHandedness) -> Unit = {},
     onSetGlassNavStyle: (Int, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onSetGroupMessagingMode: (GroupMessagingMode) -> Unit = {},
     onSetSwipeLeftAction: (SwipeAction) -> Unit = {},
@@ -141,6 +142,7 @@ fun SettingsScreen(
     var showSwipeDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
+    var showMenuHandednessDialog by remember { mutableStateOf(false) }
 
     // Everything below follows the active scheme, so Light actually reaches
     // this screen and Dark stays AMOLED black through the theme itself.
@@ -256,6 +258,19 @@ fun SettingsScreen(
                         onCheckedChange = onSetSwapMenuBarPositions
                     )
                 }
+                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+            }
+
+            // 2b. Menu side (left- or right-handed flyouts)
+            item {
+                SettingsRowItem(
+                    icon = Icons.Default.SwapHoriz,
+                    title = "Menu side",
+                    trailingText = preferences.menuHandedness.label,
+                    textColor = textColor,
+                    subTextColor = subTextColor,
+                    onClick = { showMenuHandednessDialog = true }
+                )
                 HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
             }
 
@@ -722,6 +737,55 @@ fun SettingsScreen(
         )
     }
 
+    if (showMenuHandednessDialog) {
+        AlertDialog(
+            onDismissRequest = { showMenuHandednessDialog = false },
+            title = { Text("Menu side") },
+            text = {
+                Column {
+                    com.nextext.sms.data.preferences.MenuHandedness.entries.forEach { side ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSetMenuHandedness(side)
+                                    showMenuHandednessDialog = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = preferences.menuHandedness == side,
+                                onClick = {
+                                    onSetMenuHandedness(side)
+                                    showMenuHandednessDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(side.label, fontWeight = FontWeight.Medium)
+                                Text(
+                                    text = if (side == com.nextext.sms.data.preferences.MenuHandedness.RIGHT) {
+                                        "Flyout menus open from the right edge"
+                                    } else {
+                                        "Flyout menus open from the left edge"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = subTextColor
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMenuHandednessDialog = false }) {
+                    Text("Done")
+                }
+            }
+        )
+    }
+
     if (showGroupDialog) {
         AlertDialog(
             onDismissRequest = { showGroupDialog = false },
@@ -1157,10 +1221,14 @@ private fun SettingsRowItem(
     subTextColor: Color,
     onClick: () -> Unit
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable {
+                com.nextext.sms.ui.util.Haptics.tick(view)
+                onClick()
+            }
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
