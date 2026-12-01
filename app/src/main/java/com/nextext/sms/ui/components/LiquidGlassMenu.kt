@@ -8,8 +8,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -85,12 +88,9 @@ fun LiquidGlassMenu(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
 
-    val bodyTop = if (onLight) Color.White.copy(alpha = 0.95f) else Color(0xFF141821).copy(alpha = 0.90f)
-    val bodyBottom = if (onLight) Color.White.copy(alpha = 0.90f) else Color(0xFF0A0D14).copy(alpha = 0.94f)
-    val filmPeak = if (onLight) 0.32f else 0.10f
-    val rimAlpha = if (onLight) 0.55f else 0.26f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.18f)
+    val rimAlpha = if (onLight) 0.28f else 0.18f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
-    val glowAlpha = if (onLight) 0.16f else 0.22f
 
     // One clock drives the whole pop so the axes can never desynchronise.
     val stretch = remember { Animatable(0f) }
@@ -120,6 +120,8 @@ fun LiquidGlassMenu(
         Box(modifier = Modifier.padding(MenuOvershoot)) {
             Box(
                 modifier = modifier
+                    .widthIn(min = 196.dp, max = 280.dp)
+                    .width(IntrinsicSize.Max)
                     .graphicsLayer {
                         val p = stretch.value
                         transformOrigin = TransformOrigin(
@@ -136,36 +138,20 @@ fun LiquidGlassMenu(
                     .drawBehind {
                         val corner = CornerRadius(MenuCornerRadius.toPx())
 
-                        // 1. Frosted body.
+                        // Clear liquid glass body (matches lower capsule without black/white tint).
                         drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                listOf(bodyTop, bodyBottom),
-                                startY = 0f,
-                                endY = size.height
-                            ),
+                            color = bodyColor,
                             size = size,
                             cornerRadius = corner
                         )
-                        // 2. Milky film fading down the pane (the capsule's `uFrost` wash).
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = filmPeak),
-                                0.42f to Color.White.copy(alpha = filmPeak * 0.24f),
-                                1f to Color.Transparent,
-                                startY = 0f,
-                                endY = size.height
-                            ),
-                            size = size,
-                            cornerRadius = corner
-                        )
-                        // 4. Double-band bevel rim: hairline on top, reflection underneath.
+                        // Subtle bevel rim.
                         val inset = 0.5.dp.toPx()
                         drawRoundRect(
                             brush = Brush.verticalGradient(
                                 listOf(
                                     rimInk.copy(alpha = rimAlpha),
-                                    rimInk.copy(alpha = rimAlpha * 0.14f),
-                                    rimInk.copy(alpha = rimAlpha * 0.58f)
+                                    rimInk.copy(alpha = rimAlpha * 0.25f),
+                                    rimInk.copy(alpha = rimAlpha * 0.65f)
                                 ),
                                 startY = 0f,
                                 endY = size.height
@@ -236,5 +222,83 @@ private class GlassMenuPositionProvider(
         val panelTop = (preferredTop + offsetY).coerceIn(edgeInset, maxTop)
 
         return IntOffset(panelLeft - overshootPx, panelTop - overshootPx)
+    }
+}
+
+@Composable
+fun LiquidGlassDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable (() -> Unit)? = null
+) {
+    val scheme = MaterialTheme.colorScheme
+    val onLight = scheme.background.luminance() > 0.5f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.18f)
+    val rimAlpha = if (onLight) 0.28f else 0.18f
+    val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
+    val dialogShape = RoundedCornerShape(28.dp)
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest) {
+        Box(
+            modifier = Modifier
+                .clip(dialogShape)
+                .drawBehind {
+                    val corner = CornerRadius(28.dp.toPx())
+                    drawRoundRect(
+                        color = bodyColor,
+                        size = size,
+                        cornerRadius = corner
+                    )
+                    val inset = 0.5.dp.toPx()
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            listOf(
+                                rimInk.copy(alpha = rimAlpha),
+                                rimInk.copy(alpha = rimAlpha * 0.25f),
+                                rimInk.copy(alpha = rimAlpha * 0.65f)
+                            ),
+                            startY = 0f,
+                            endY = size.height
+                        ),
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                        cornerRadius = corner,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                }
+                .padding(24.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+                Column {
+                    if (title != null) {
+                        androidx.compose.material3.ProvideTextStyle(
+                            value = MaterialTheme.typography.headlineSmall
+                        ) {
+                            title()
+                        }
+                    }
+                    if (text != null) {
+                        Box(modifier = Modifier.padding(top = if (title != null) 16.dp else 0.dp)) {
+                            androidx.compose.material3.ProvideTextStyle(
+                                value = MaterialTheme.typography.bodyMedium
+                            ) {
+                                text()
+                            }
+                        }
+                    }
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier
+                            .padding(top = 24.dp)
+                            .align(androidx.compose.ui.Alignment.End),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (dismissButton != null) dismissButton()
+                        confirmButton()
+                    }
+                }
+            }
+        }
     }
 }

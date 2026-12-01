@@ -102,14 +102,19 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = if (otpCode != null) "OTP: $otpCode • $senderTitle" else senderTitle
-        val content = if (!smartBadge.isNullOrBlank() && otpCode == null) "$smartBadge\n$body" else body
+        val title = otpCode ?: senderTitle
+        val contentText = if (otpCode != null) "OTP from $senderTitle" else body
+        val bigText = when {
+            otpCode != null -> "OTP from $senderTitle\n$body"
+            !smartBadge.isNullOrBlank() -> "$smartBadge\n$body"
+            else -> body
+        }
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.sym_action_chat)
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setContentText(contentText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setPriority(
                 if (otpCode != null || category == MessageCategory.PERSONAL) {
                     NotificationCompat.PRIORITY_HIGH
@@ -139,7 +144,7 @@ object NotificationHelper {
                 copyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, "Copy $otpCode", copyPending)
+            builder.addAction(0, "Copy", copyPending)
         }
 
         // Inline Reply action (RemoteInput requires FLAG_MUTABLE on Android 12+)

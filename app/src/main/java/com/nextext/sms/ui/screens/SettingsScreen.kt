@@ -95,6 +95,7 @@ import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
 import com.nextext.sms.data.preferences.UserPreferences
+import com.nextext.sms.ui.components.LiquidGlassDialog
 import com.nextext.sms.ui.components.LiquidGlassNavBottomBar
 import com.nextext.sms.ui.components.LiquidGlassTabItem
 import dev.chrisbanes.haze.HazeState
@@ -738,7 +739,7 @@ fun SettingsScreen(
     }
 
     if (showMenuHandednessDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showMenuHandednessDialog = false },
             title = { Text("Menu side") },
             text = {
