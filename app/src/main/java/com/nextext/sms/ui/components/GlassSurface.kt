@@ -193,10 +193,10 @@ internal fun GlassPanel(
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
-    val bodyTop = if (onLight) Color.White.copy(alpha = 0.55f) else Color(0xFF151A23).copy(alpha = 0.35f)
-    val bodyBottom = if (onLight) Color.White.copy(alpha = 0.42f) else Color(0xFF080B11).copy(alpha = 0.45f)
-    val filmPeak = if (onLight) 0.40f else 0.12f
-    val rimAlpha = if (onLight) 0.55f else 0.32f
+    val bodyTop = if (onLight) Color.White.copy(alpha = 0.90f) else Color(0xFF141821).copy(alpha = 0.86f)
+    val bodyBottom = if (onLight) Color.White.copy(alpha = 0.84f) else Color(0xFF090C12).copy(alpha = 0.92f)
+    val filmPeak = if (onLight) 0.35f else 0.14f
+    val rimAlpha = if (onLight) 0.55f else 0.36f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
     val cornerPx = with(LocalDensity.current) { cornerRadius.toPx() }
 
@@ -214,11 +214,11 @@ internal fun GlassPanel(
                             -panelOrigin.x.toInt(),
                             -panelOrigin.y.toInt()
                         ),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt())
+                        dstSize = IntSize(backdrop.width, backdrop.height)
                     )
                 }
 
-                // 2. A faint body tint so text stays legible over a busy capture.
+                // 2. Frosted body tint so menu/dialog text stays crisp and legible.
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         listOf(bodyTop, bodyBottom),
@@ -265,14 +265,17 @@ internal fun GlassPanel(
     }
 }
 
-/** Shared pop motion for any glass surface: grow out of one edge, fade in. */
+/** Shared pop motion for any glass surface: grow out of one edge with a subtle bounce. */
 @Composable
 internal fun rememberGlassPop(visible: Boolean): Animatable<Float, *> {
     val progress = remember { Animatable(if (visible) 0f else 1f) }
     LaunchedEffect(visible) {
         if (visible) {
             progress.snapTo(0f)
-            progress.animateTo(1f, tween(durationMillis = 150, easing = FastOutSlowInEasing))
+            progress.animateTo(
+                1f,
+                spring(dampingRatio = 0.68f, stiffness = 480f)
+            )
         } else {
             progress.animateTo(0f, tween(durationMillis = 90, easing = FastOutLinearInEasing))
         }
@@ -280,16 +283,16 @@ internal fun rememberGlassPop(visible: Boolean): Animatable<Float, *> {
     return progress
 }
 
-/** Applies the pop: scale from [from] to 1, fade 0 → 1, anchored at [origin]. */
+/** Applies the pop: scale from [from] to 1 (with spring overshoot), fade 0 → 1, anchored at [origin]. */
 internal fun Modifier.glassPop(
     progress: Float,
     origin: TransformOrigin,
-    from: Float = 0.88f
+    from: Float = 0.86f
 ): Modifier = graphicsLayer {
     val scale = from + (1f - from) * progress
     scaleX = scale
     scaleY = scale
-    alpha = progress
+    alpha = progress.coerceIn(0f, 1f)
     transformOrigin = origin
 }
 
