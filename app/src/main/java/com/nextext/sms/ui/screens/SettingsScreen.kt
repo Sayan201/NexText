@@ -1272,7 +1272,7 @@ private fun SettingsRowItem(
                 }
             }
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = subTextColor,
                 modifier = Modifier.size(18.dp)
