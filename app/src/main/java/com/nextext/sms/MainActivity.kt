@@ -42,7 +42,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +68,6 @@ import androidx.navigation.navArgument
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.sms.NotificationHelper
 import com.nextext.sms.ui.components.LiquidGlassNavBottomBar
-import com.nextext.sms.ui.components.LocalMenuHandedness
 import com.nextext.sms.ui.components.LiquidGlassTabItem
 import com.nextext.sms.ui.components.UpdateFlyoutDialog
 import com.nextext.sms.ui.screens.ComposeScreen
@@ -116,15 +114,13 @@ class MainActivity : ComponentActivity() {
                 useMaterial3Design = prefs.useMaterial3Design,
                 dynamicColor = prefs.dynamicColor
             ) {
-                CompositionLocalProvider(LocalMenuHandedness provides prefs.menuHandedness) {
-                    NexTextApp(
-                        viewModel = viewModel,
-                        initialSendTarget = initialSendTarget,
-                        notificationTargetFlow = pendingNotificationTarget,
-                        onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
-                        onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
-                    )
-                }
+                NexTextApp(
+                    viewModel = viewModel,
+                    initialSendTarget = initialSendTarget,
+                    notificationTargetFlow = pendingNotificationTarget,
+                    onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
+                    onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
+                )
             }
         }
     }
@@ -536,7 +532,6 @@ private fun NexTextApp(
                     onSetShowOtpNotification = viewModel::setShowOtpNotification,
                     onSetShowQuickReplies = viewModel::setShowQuickReplies,
                     onSetSwapMenuBarPositions = viewModel::setSwapMenuBarPositions,
-                    onSetMenuHandedness = viewModel::setMenuHandedness,
                     onSetGlassNavStyle = viewModel::setGlassNavStyle,
                     onSetGroupMessagingMode = viewModel::setGroupMessagingMode,
                     onSetSwipeLeftAction = viewModel::setSwipeLeftAction,
@@ -642,11 +637,6 @@ private fun NexTextApp(
                                 attachmentPath = attachmentPath,
                                 existingThreadId = threadId
                             )
-                        }
-                    },
-                    onSchedule = { body, sendAt ->
-                        if (effectiveAddress.isNotBlank()) {
-                            viewModel.scheduleSms(effectiveAddress, body, sendAt)
                         }
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },

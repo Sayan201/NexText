@@ -72,6 +72,7 @@ import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
 import com.nextext.sms.ui.components.LiquidGlassMenu
+import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.components.SmartSmsCardParser
 import com.nextext.sms.ui.util.Formatters
 import com.nextext.sms.ui.util.Haptics
@@ -130,7 +131,6 @@ fun ThreadScreen(
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onSendMms: (String, String) -> Unit,
-    onSchedule: (String, Long) -> Unit,
     onMarkRead: () -> Unit,
     onToggleStar: (Long, Boolean) -> Unit,
     onDeleteMessage: (Long, Long?) -> Unit,
@@ -143,8 +143,6 @@ fun ThreadScreen(
     var draft by remember { mutableStateOf("") }
     var showTopMenu by remember { mutableStateOf(false) }
     var showSimMenu by remember { mutableStateOf(false) }
-    var showAttachMenu by remember { mutableStateOf(false) }
-    var showScheduleDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val view = LocalView.current
@@ -223,12 +221,7 @@ fun ThreadScreen(
                     actionIconContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            Haptics.tap(view)
-                            onBack()
-                        }
-                    ) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -263,13 +256,13 @@ fun ThreadScreen(
                         }
                         LiquidGlassMenu(
                             expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false }
+                            onDismissRequest = { showTopMenu = false },
+                            origin = MenuOrigin.End
                         ) {
                             MessageCategory.entries.forEach { cat ->
                                 DropdownMenuItem(
                                     text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
                                     onClick = {
-                                        Haptics.tap(view)
                                         showTopMenu = false
                                         onOverrideCategory(cat)
                                     }
@@ -279,7 +272,6 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
                                 onClick = {
-                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onArchiveThread()
                                     onBack()
@@ -289,7 +281,6 @@ fun ThreadScreen(
                                 text = { Text(if (isBlocked) "Unblock Sender" else "Block Sender", color = MaterialTheme.colorScheme.onSurface) },
                                 leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
                                 onClick = {
-                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onToggleBlock()
                                 }
@@ -298,7 +289,6 @@ fun ThreadScreen(
                                 text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
                                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
                                 onClick = {
-                                    Haptics.tap(view)
                                     showTopMenu = false
                                     onDeleteThread()
                                     onBack()
@@ -332,13 +322,11 @@ fun ThreadScreen(
                             message = msg,
                             card = smartCard,
                             onCopyOtp = { otp ->
-                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
                                 onShowMessage("OTP $otp copied")
                             },
                             onCopyCode = { code, label ->
-                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
                                 onShowMessage("$label $code copied")
@@ -349,13 +337,11 @@ fun ThreadScreen(
                         Photo4MessageBubble(
                             message = msg,
                             onCopyOtp = { otp ->
-                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
                                 onShowMessage("OTP $otp copied")
                             },
                             onCopyBody = {
-                                Haptics.tap(view)
                                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                                 clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
                                 onShowMessage("Message copied")
@@ -442,30 +428,12 @@ fun ThreadScreen(
             }
         }
     }
-
-    if (showScheduleDialog) {
-        ScheduleMessageDialog(
-            draftPreview = draft.trim(),
-            onDismiss = { showScheduleDialog = false },
-            onSchedule = { sendAt ->
-                val text = draft.trim()
-                if (text.isNotEmpty()) {
-                    onSchedule(text, sendAt)
-                    draft = ""
-                }
-                showScheduleDialog = false
-            }
-        )
-    }
 }
 
 /**
  * Message input bar matching Photo 3:
  * Top: "Message..."
- * Bottom: Paperclip attachment (Camera / Gallery / Contact), schedule, SIM selector and the
- * send paper airplane. Each control has its own menu so the schedule icon no longer doubles as
- * the SIM picker, and every press routes through [Haptics] because the input bar sits inside the
- * conversation, not in a system chrome surface.
+ * Bottom: Paperclip attachment (left), Calendar/Clock schedule & SIM (left), Send paper airplane (right).
  */
 @Composable
 private fun Photo3SendBar(
@@ -478,12 +446,7 @@ private fun Photo3SendBar(
     showSimMenu: Boolean,
     onShowSimMenu: (Boolean) -> Unit,
     onSelectSim: (Int) -> Unit,
-    showAttachMenu: Boolean,
-    onShowAttachMenu: (Boolean) -> Unit,
-    onCameraClick: () -> Unit,
-    onGalleryClick: () -> Unit,
-    onContactClick: () -> Unit,
-    onScheduleClick: () -> Unit,
+    onAttachClick: () -> Unit,
     onSend: () -> Unit
 ) {
     val view = LocalView.current
@@ -561,7 +524,7 @@ private fun Photo3SendBar(
                 }
             )
 
-            // Row 2: Attachment, Schedule, SIM (left) — Send Arrow (right)
+            // Row 2: Attachment (left), Schedule/SIM (left), Send Arrow (right)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -570,105 +533,29 @@ private fun Photo3SendBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Paperclip -> Camera / Gallery / Contact pickers
-                    Box {
-                        IconButton(
-                            onClick = {
-                                Haptics.tap(view)
-                                onShowAttachMenu(true)
-                            },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AttachFile,
-                                contentDescription = "Attach",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        LiquidGlassMenu(
-                            expanded = showAttachMenu,
-                            onDismissRequest = { onShowAttachMenu(false) }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Camera", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.PhotoCamera,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    onShowAttachMenu(false)
-                                    onCameraClick()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Gallery", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.PhotoLibrary,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    onShowAttachMenu(false)
-                                    onGalleryClick()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Contact", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    onShowAttachMenu(false)
-                                    onContactClick()
-                                }
-                            )
-                        }
-                    }
-
-                    // Schedule the send for a later time
                     IconButton(
-                        onClick = {
-                            Haptics.tap(view)
-                            onScheduleClick()
-                        },
+                        onClick = onAttachClick,
                         modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = "Schedule message",
+                            imageVector = Icons.Default.AttachFile,
+                            contentDescription = "Attach",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
 
-                    // SIM selector has its own icon now
                     Box {
                         IconButton(
-                            onClick = {
-                                Haptics.tap(view)
-                                onShowSimMenu(true)
-                            },
+                            onClick = { onShowSimMenu(true) },
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.SimCard,
-                                contentDescription = "SIM selector",
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = "Schedule / SIM",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -677,7 +564,8 @@ private fun Photo3SendBar(
                         if (activeSims.isNotEmpty()) {
                             LiquidGlassMenu(
                                 expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) }
+                                onDismissRequest = { onShowSimMenu(false) },
+                                origin = MenuOrigin.End
                             ) {
                                 activeSims.forEach { sim ->
                                     val isSelected = sim.subId == selectedSubId
@@ -689,7 +577,6 @@ private fun Photo3SendBar(
                                             )
                                         },
                                         onClick = {
-                                            Haptics.tap(view)
                                             onSelectSim(sim.subId)
                                             onShowSimMenu(false)
                                         }
@@ -712,7 +599,7 @@ private fun Photo3SendBar(
 
                 IconButton(
                     onClick = {
-                        Haptics.confirm(view)
+                        Haptics.tap(view)
                         onSend()
                     },
                     enabled = draft.isNotBlank() || attachmentPath != null,
@@ -798,12 +685,7 @@ private fun Photo4MessageBubble(
 
                     if (!message.otpCode.isNullOrBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = {
-                                Haptics.tap(view)
-                                onCopyOtp(message.otpCode)
-                            }
-                        ) {
+                        OutlinedButton(onClick = { onCopyOtp(message.otpCode) }) {
                             Icon(
                                 Icons.Default.ContentCopy,
                                 contentDescription = null,
@@ -839,13 +721,15 @@ private fun Photo4MessageBubble(
 
             LiquidGlassMenu(
                 expanded = showMenu,
-                onDismissRequest = { showMenu = false }
+                onDismissRequest = { showMenu = false },
+                // Received bubbles sit on the left, sent ones on the right: the pane grows out
+                // of whichever side was actually held.
+                origin = if (message.isIncoming) MenuOrigin.Start else MenuOrigin.End
             ) {
                 DropdownMenuItem(
                     text = { Text("Copy Text", color = MaterialTheme.colorScheme.onSurface) },
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
-                        Haptics.tap(view)
                         showMenu = false
                         onCopyBody()
                     }
@@ -860,7 +744,6 @@ private fun Photo4MessageBubble(
                         )
                     },
                     onClick = {
-                        Haptics.tap(view)
                         showMenu = false
                         onToggleStar()
                     }
@@ -869,7 +752,6 @@ private fun Photo4MessageBubble(
                     text = { Text("Delete", color = Color(0xFFFF5252)) },
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
                     onClick = {
-                        Haptics.tap(view)
                         showMenu = false
                         onDelete()
                     }

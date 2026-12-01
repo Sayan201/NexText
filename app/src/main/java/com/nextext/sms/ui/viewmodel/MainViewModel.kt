@@ -20,7 +20,6 @@ import com.nextext.sms.data.local.TransactionEntity
 import com.nextext.sms.data.local.TransitOrderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
 import com.nextext.sms.data.preferences.GroupMessagingMode
-import com.nextext.sms.data.preferences.MenuHandedness
 import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
@@ -360,26 +359,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             }
         }
     }
-
-    /** Queues a message for a later send; WorkManager owns the timing. */
-    fun scheduleSms(address: String, body: String, sendAt: Long) {
-        viewModelScope.launch {
-            repo.scheduleSms(
-                address = address,
-                body = body,
-                sendAt = sendAt,
-                subId = _selectedSubId.value
-            ).onSuccess {
-                val whenText = android.text.format.DateFormat
-                    .format("d MMM, h:mm a", sendAt)
-                    .toString()
-                _snackbarMessage.value = "Message scheduled for $whenText"
-            }.onFailure { err ->
-                _snackbarMessage.value = err.localizedMessage ?: "Could not schedule that message"
-            }
-        }
-    }
-
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
         viewModelScope.launch {
@@ -455,10 +434,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setSwapMenuBarPositions(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setSwapMenuBarPositions(enabled) }
-    }
-
-    fun setMenuHandedness(handedness: MenuHandedness) {
-        viewModelScope.launch { prefsRepo.setMenuHandedness(handedness) }
     }
 
     fun setGlassNavStyle(
