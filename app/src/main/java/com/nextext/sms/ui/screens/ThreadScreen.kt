@@ -394,6 +394,48 @@ fun ThreadScreen(
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
                     onAttachClick = { showAttachMenu = true },
+                    attachMenuContent = {
+                        LiquidGlassMenu(
+                            expanded = showAttachMenu,
+                            onDismissRequest = { showAttachMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Camera") },
+                                onClick = {
+                                    showAttachMenu = false
+                                    runCatching { takePhoto.launch(null) }
+                                        .onFailure { onShowMessage("No camera available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Photos") },
+                                onClick = {
+                                    showAttachMenu = false
+                                    runCatching {
+                                        pickPhoto.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    }.onFailure { onShowMessage("No photo picker available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Contacts") },
+                                onClick = {
+                                    showAttachMenu = false
+                                    runCatching { pickContact.launch(null) }
+                                        .onFailure { onShowMessage("No contacts app available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Files") },
+                                onClick = {
+                                    showAttachMenu = false
+                                    runCatching { pickFile.launch(arrayOf("*/*")) }
+                                        .onFailure { onShowMessage("No file picker available") }
+                                }
+                            )
+                        }
+                    },
                     onScheduleClick = {
                         if (pendingAttachmentPath != null) {
                             onShowMessage("Photos can't be scheduled yet")
@@ -458,47 +500,6 @@ fun ThreadScreen(
             }
         )
     }
-
-    LiquidGlassMenu(
-        expanded = showAttachMenu,
-        onDismissRequest = { showAttachMenu = false }
-    ) {
-        DropdownMenuItem(
-            text = { Text("Camera") },
-            onClick = {
-                showAttachMenu = false
-                runCatching { takePhoto.launch(null) }
-                    .onFailure { onShowMessage("No camera available") }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text("Photos") },
-            onClick = {
-                showAttachMenu = false
-                runCatching {
-                    pickPhoto.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                }.onFailure { onShowMessage("No photo picker available") }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text("Contacts") },
-            onClick = {
-                showAttachMenu = false
-                runCatching { pickContact.launch(null) }
-                    .onFailure { onShowMessage("No contacts app available") }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text("Files") },
-            onClick = {
-                showAttachMenu = false
-                runCatching { pickFile.launch(arrayOf("*/*")) }
-                    .onFailure { onShowMessage("No file picker available") }
-            }
-        )
-    }
 }
 
 /**
@@ -518,6 +519,7 @@ private fun Photo3SendBar(
     onShowSimMenu: (Boolean) -> Unit,
     onSelectSim: (Int) -> Unit,
     onAttachClick: () -> Unit,
+    attachMenuContent: @Composable () -> Unit = {},
     onScheduleClick: () -> Unit,
     onSend: () -> Unit
 ) {
@@ -608,16 +610,19 @@ private fun Photo3SendBar(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onAttachClick,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AttachFile,
-                            contentDescription = "Attach",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
+                    Box {
+                        IconButton(
+                            onClick = onAttachClick,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AttachFile,
+                                contentDescription = "Attach",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        attachMenuContent()
                     }
 
                     Box {
@@ -880,7 +885,7 @@ private fun ScheduleMessageDialog(
     }
     val canSchedule = selectedMillis > System.currentTimeMillis()
 
-    AlertDialog(
+    com.nextext.sms.ui.components.LiquidGlassDialog(
         onDismissRequest = onDismiss,
         title = { Text("Schedule message") },
         text = {

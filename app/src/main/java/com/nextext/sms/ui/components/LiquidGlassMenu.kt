@@ -88,9 +88,11 @@ fun LiquidGlassMenu(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
 
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.62f) else Color(0xFF1A1625).copy(alpha = 0.56f)
-    val rimAlpha = if (onLight) 0.32f else 0.22f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.94f) else Color(0xFF10131A).copy(alpha = 0.86f)
+    val filmPeak = if (onLight) 0.34f else 0.10f
+    val rimAlpha = if (onLight) 0.55f else 0.26f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
+    val glowAlpha = if (onLight) 0.16f else 0.22f
 
     // One clock drives the whole pop so the axes can never desynchronise.
     val stretch = remember { Animatable(0f) }
@@ -138,17 +140,20 @@ fun LiquidGlassMenu(
                     .drawBehind {
                         val corner = CornerRadius(MenuCornerRadius.toPx())
 
-                        // Translucent liquid glass body matching the lower capsule.
+                        // v1.6.10-dev.2 translucent body.
                         drawRoundRect(
                             color = bodyColor,
                             size = size,
                             cornerRadius = corner
                         )
-                        // Subtle top specular highlight.
+                        // Accent bloom at the top edge + frost film.
                         drawRoundRect(
                             brush = Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = if (onLight) 0.25f else 0.12f),
-                                0.38f to Color.Transparent,
+                                0f to Color.Transparent,
+                                0.09f to accentColor.copy(alpha = glowAlpha),
+                                0.26f to Color.White.copy(alpha = filmPeak * 0.85f),
+                                0.58f to Color.White.copy(alpha = filmPeak * 0.20f),
+                                1f to Color.Transparent,
                                 startY = 0f,
                                 endY = size.height
                             ),
@@ -246,8 +251,8 @@ fun LiquidGlassDialog(
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.72f) else Color(0xFF0E1117).copy(alpha = 0.68f)
-    val rimAlpha = if (onLight) 0.28f else 0.18f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.94f) else Color(0xFF10131A).copy(alpha = 0.86f)
+    val rimAlpha = if (onLight) 0.55f else 0.26f
     val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
     val dialogShape = RoundedCornerShape(28.dp)
 
