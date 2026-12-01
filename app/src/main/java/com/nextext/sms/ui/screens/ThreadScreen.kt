@@ -269,6 +269,22 @@ fun ThreadScreen(
                     }
                 },
                 actions = {
+                    if (canReply && address.isNotBlank()) {
+                        IconButton(onClick = {
+                            Haptics.tap(view)
+                            runCatching {
+                                val dialIntent = android.content.Intent(
+                                    android.content.Intent.ACTION_DIAL,
+                                    android.net.Uri.parse("tel:$address")
+                                )
+                                context.startActivity(dialIntent)
+                            }.onFailure {
+                                onShowMessage("No phone app available")
+                            }
+                        }) {
+                            Icon(Icons.Default.Call, contentDescription = "Call")
+                        }
+                    }
                     Box {
                         IconButton(
                             onClick = {
