@@ -3,10 +3,6 @@
     <cache-path
         name="updates"
         path="updates/" />
-    <!-- Camera captures waiting to be handed to an MMS-capable app. -->
-    <cache-path
-        name="captures"
-        path="captures/" />
     <external-cache-path
         name="ext_updates"
         path="updates/" />

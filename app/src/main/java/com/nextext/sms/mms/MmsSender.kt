@@ -51,8 +51,7 @@ object MmsSender {
             val decoded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val source = ImageDecoder.createSource(context.contentResolver, uri)
                 ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    // ImageInfo exposes a Size, not width/height fields.
-                    val longest = max(info.size.width, info.size.height)
+                    val longest = max(info.width, info.height)
                     if (longest > MAX_EDGE_PX) {
                         decoder.setTargetSampleSize(
                             max(1, longest / MAX_EDGE_PX)

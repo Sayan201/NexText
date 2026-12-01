@@ -14,8 +14,8 @@ android {
         applicationId = "com.nextext.sms"
         minSdk = 26
         targetSdk = 35
-        versionCode = 31
-        versionName = "1.6.10-dev.7"
+        versionCode = 32
+        versionName = "1.6.10-dev.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -98,11 +98,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     implementation("androidx.navigation:navigation-compose:2.8.5")
-
-    // MMS send stack: WAP PDU composer, MmsFileProvider and the outbox persist path.
-    // Gotcha: Transaction() inserts into content://mms/outbox through PduPersister, which only
-    // works while NexText holds the default-SMS role; the send path reports that precondition
-    // instead of failing silently.
     implementation("com.klinkerapps:android-smsmms:5.2.6")
     implementation("dev.chrisbanes.haze:haze:1.1.1")
 

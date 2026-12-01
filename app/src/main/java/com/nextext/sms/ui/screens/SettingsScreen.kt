@@ -7,11 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +43,7 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,8 +82,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import com.nextext.sms.ui.util.Haptics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,12 +91,10 @@ import com.nextext.sms.BuildConfig
 import com.nextext.sms.data.local.BlockedSenderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
 import com.nextext.sms.data.preferences.GroupMessagingMode
-import com.nextext.sms.data.preferences.MenuHandedness
 import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
 import com.nextext.sms.data.preferences.UserPreferences
-import com.nextext.sms.ui.components.LiquidGlassDialog
 import com.nextext.sms.ui.components.LiquidGlassNavBottomBar
 import com.nextext.sms.ui.components.LiquidGlassTabItem
 import dev.chrisbanes.haze.HazeState
@@ -123,7 +118,6 @@ fun SettingsScreen(
     onSetShowOtpNotification: (Boolean) -> Unit,
     onSetShowQuickReplies: (Boolean) -> Unit = {},
     onSetSwapMenuBarPositions: (Boolean) -> Unit = {},
-    onSetMenuHandedness: (MenuHandedness) -> Unit = {},
     onSetGlassNavStyle: (Int, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onSetGroupMessagingMode: (GroupMessagingMode) -> Unit = {},
     onSetSwipeLeftAction: (SwipeAction) -> Unit = {},
@@ -142,11 +136,9 @@ fun SettingsScreen(
     onSetReceiveDevUpdates: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     var expandedSection by remember { mutableStateOf<String?>("theme") }
     var showGroupDialog by remember { mutableStateOf(false) }
     var showSwipeDialog by remember { mutableStateOf(false) }
-    var showHandednessDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
 
@@ -167,12 +159,7 @@ fun SettingsScreen(
                     navigationIconContentColor = textColor
                 ),
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            Haptics.tap(view)
-                            onBack()
-                        }
-                    ) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -247,10 +234,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            Haptics.tap(view)
-                            onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions)
-                        }
+                        .clickable { onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -269,25 +253,9 @@ fun SettingsScreen(
                     )
                     Switch(
                         checked = preferences.swapMenuBarPositions,
-                        onCheckedChange = {
-                            Haptics.tap(view)
-                            onSetSwapMenuBarPositions(it)
-                        }
+                        onCheckedChange = onSetSwapMenuBarPositions
                     )
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
-            }
-
-            // 2b. Menu side (left- or right-handed flyouts)
-            item {
-                SettingsRowItem(
-                    icon = Icons.Default.SwapHoriz,
-                    title = "Menu side",
-                    trailingText = preferences.menuHandedness.label,
-                    textColor = textColor,
-                    subTextColor = subTextColor,
-                    onClick = { showHandednessDialog = true }
-                )
                 HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
             }
 
@@ -323,10 +291,7 @@ fun SettingsScreen(
                             AutoBackupFrequency.entries.forEach { freq ->
                                 FilterChip(
                                     selected = preferences.autoBackupFrequency == freq,
-                                    onClick = {
-                                        Haptics.tick(view)
-                                        onSetAutoBackupFrequency(freq)
-                                    },
+                                    onClick = { onSetAutoBackupFrequency(freq) },
                                     label = { Text(freq.label) }
                                 )
                             }
@@ -538,10 +503,7 @@ fun SettingsScreen(
                             ThemeMode.entries.forEach { mode ->
                                 FilterChip(
                                     selected = preferences.themeMode == mode,
-                                    onClick = {
-                                        Haptics.tick(view)
-                                        onSetThemeMode(mode)
-                                    },
+                                    onClick = { onSetThemeMode(mode) },
                                     label = { Text(mode.label) }
                                 )
                             }
@@ -573,10 +535,7 @@ fun SettingsScreen(
                                     val swatchColor = Color(accent.primaryHex)
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = {
-                                            Haptics.tick(view)
-                                            onSetPitchBlackAccent(accent)
-                                        },
+                                        onClick = { onSetPitchBlackAccent(accent) },
                                         leadingIcon = {
                                             Box(
                                                 modifier = Modifier
@@ -605,10 +564,7 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .clickable {
-                                        Haptics.tap(view)
-                                        showGlassStyleDialog = true
-                                    }
+                                    .clickable { showGlassStyleDialog = true }
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -651,10 +607,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            Haptics.tap(view)
-                            onSetShowQuickReplies(!preferences.showQuickReplies)
-                        }
+                        .clickable { onSetShowQuickReplies(!preferences.showQuickReplies) }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -696,10 +649,7 @@ fun SettingsScreen(
                 Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                Haptics.tap(view)
-                                onSetReceiveDevUpdates(!preferences.receiveDevUpdates)
-                            }
+                            .clickable { onSetReceiveDevUpdates(!preferences.receiveDevUpdates) }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -758,152 +708,94 @@ fun SettingsScreen(
     }
 
     if (showAboutDialog) {
-        LiquidGlassDialog(visible = true, onDismissRequest = { showAboutDialog = false }) {
-            GlassDialogTitle("About NexText")
-            Text(
-                text = "NexText is a 100% on-device smart SMS organizer with AMOLED & Liquid Glass styling, automatic OTP detection, Finance passbook tracking, and Reminders. Your messages are parsed on your phone. The only network request the app makes is an update check against GitHub Releases — it carries no message data, no identifiers, and no analytics.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            GlassDialogActionRow {
-                TextButton(onClick = {
-                    Haptics.tap(view)
-                    showAboutDialog = false
-                }) { Text("OK") }
+        AlertDialog(
+            onDismissRequest = { showAboutDialog = false },
+            title = { Text("About NexText") },
+            text = {
+                Text(
+                    "NexText is a 100% on-device smart SMS organizer with AMOLED & Liquid Glass styling, automatic OTP detection, Finance passbook tracking, and Reminders. Your messages are parsed on your phone. The only network request the app makes is an update check against GitHub Releases — it carries no message data, no identifiers, and no analytics."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDialog = false }) { Text("OK") }
             }
-        }
+        )
     }
 
     if (showGroupDialog) {
-        LiquidGlassDialog(visible = true, onDismissRequest = { showGroupDialog = false }) {
-            GlassDialogTitle("Group Messaging")
-            GroupMessagingMode.entries.forEach { mode ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            Haptics.tap(view)
-                            onSetGroupMessagingMode(mode)
-                            showGroupDialog = false
+        AlertDialog(
+            onDismissRequest = { showGroupDialog = false },
+            title = { Text("Group Messaging") },
+            text = {
+                Column {
+                    GroupMessagingMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSetGroupMessagingMode(mode)
+                                    showGroupDialog = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = preferences.groupMessagingMode == mode,
+                                onClick = {
+                                    onSetGroupMessagingMode(mode)
+                                    showGroupDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(mode.label)
                         }
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = preferences.groupMessagingMode == mode,
-                        onClick = {
-                            Haptics.tap(view)
-                            onSetGroupMessagingMode(mode)
-                            showGroupDialog = false
-                        }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(mode.label, color = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGroupDialog = false }) { Text("Close") }
             }
-            GlassDialogActionRow {
-                TextButton(onClick = {
-                    Haptics.tap(view)
-                    showGroupDialog = false
-                }) { Text("Close") }
-            }
-        }
+        )
     }
 
     if (showSwipeDialog) {
-        LiquidGlassDialog(visible = true, onDismissRequest = { showSwipeDialog = false }) {
-            GlassDialogTitle("Swipe Actions")
-            Text("Swipe Left", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SwipeAction.entries.forEach { action ->
-                    FilterChip(
-                        selected = preferences.swipeLeftAction == action,
-                        onClick = {
-                            Haptics.tick(view)
-                            onSetSwipeLeftAction(action)
-                        },
-                        label = { Text(action.label) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("Swipe Right", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SwipeAction.entries.forEach { action ->
-                    FilterChip(
-                        selected = preferences.swipeRightAction == action,
-                        onClick = {
-                            Haptics.tick(view)
-                            onSetSwipeRightAction(action)
-                        },
-                        label = { Text(action.label) }
-                    )
-                }
-            }
-            GlassDialogActionRow {
-                TextButton(onClick = {
-                    Haptics.tap(view)
-                    showSwipeDialog = false
-                }) { Text("Done") }
-            }
-        }
-    }
-
-    if (showHandednessDialog) {
-        LiquidGlassDialog(visible = true, onDismissRequest = { showHandednessDialog = false }) {
-            GlassDialogTitle("Menu side")
-            MenuHandedness.entries.forEach { option ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            Haptics.tick(view)
-                            onSetMenuHandedness(option)
-                            showHandednessDialog = false
+        AlertDialog(
+            onDismissRequest = { showSwipeDialog = false },
+            title = { Text("Swipe Actions") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Swipe Left", fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SwipeAction.entries.forEach { action ->
+                            FilterChip(
+                                selected = preferences.swipeLeftAction == action,
+                                onClick = { onSetSwipeLeftAction(action) },
+                                label = { Text(action.label) }
+                            )
                         }
-                        .padding(horizontal = 4.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = preferences.menuHandedness == option,
-                        onClick = {
-                            Haptics.tick(view)
-                            onSetMenuHandedness(option)
-                            showHandednessDialog = false
+                    }
+                    Text("Swipe Right", fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SwipeAction.entries.forEach { action ->
+                            FilterChip(
+                                selected = preferences.swipeRightAction == action,
+                                onClick = { onSetSwipeRightAction(action) },
+                                label = { Text(action.label) }
+                            )
                         }
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(option.label, color = MaterialTheme.colorScheme.onSurface)
-                        Text(
-                            option.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = subTextColor
-                        )
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSwipeDialog = false }) { Text("Done") }
             }
-            GlassDialogActionRow {
-                TextButton(onClick = {
-                    Haptics.tap(view)
-                    showHandednessDialog = false
-                }) { Text("Done") }
-            }
-        }
+        )
     }
 
     if (showGlassStyleDialog) {
@@ -921,29 +813,6 @@ fun SettingsScreen(
             }
         )
     }
-}
-
-@Composable
-private fun GlassDialogTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 2.dp, top = 6.dp, bottom = 10.dp)
-    )
-}
-
-@Composable
-private fun ColumnScope.GlassDialogActionRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
 }
 
 @Composable
@@ -1288,14 +1157,10 @@ private fun SettingsRowItem(
     subTextColor: Color,
     onClick: () -> Unit
 ) {
-    val view = LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                Haptics.tap(view)
-                onClick()
-            }
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1329,7 +1194,6 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val view = LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1341,12 +1205,6 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = {
-                Haptics.tap(view)
-                onCheckedChange(it)
-            }
-        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

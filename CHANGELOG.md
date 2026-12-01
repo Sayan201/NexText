@@ -2,40 +2,6 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
-## [1.6.10-dev.6] — 2026-11-30
-
-### Added
-- **In-app MMS sending.** Camera and Gallery picks no longer bounce out to another messenger. The photo is copied into app-private storage, shown as a thumbnail chip above the input, and sent as a real WAP MMS through the platform `MmsService`: the `android-smsmms` stack composes the `SendReq` PDU (text part, JPEG part, SMIL), writes it through `MmsFileProvider` into `content://mms/outbox`, and hands it to `SmsManager.sendMultimediaMessage` with the selected subscription. The image is decoded with `ImageDecoder` so EXIF orientation is applied, then capped at 1600 px / q88 to stay under carrier size limits.
-- **Photo bubbles.** A message now carries `isMms`, `attachmentUri` (the app-private copy) and `attachmentMime`; the conversation renders the image inside the bubble and the transcript survives the picker grant expiring. Room goes to schema v3 with a `Migration(2, 3)` that adds the three columns.
-- **MMS send results land in the outbox.** `MmsSentReceiver` flips `content://mms/outbox` to sent when the carrier answers, instead of leaving a phantom "sending" row after every photo.
-
-### Changed
-- **One glass recipe for every floating surface.** The flyout and the Settings dialogs now use the same optics as the navigation capsule — a real backdrop, not a painted gradient. Because a `Popup` is a separate window and cannot sample the capsule's recorded `GraphicsLayer`, the surface freezes the window behind it with `PixelCopy`, downscales it 7×, and draws that capture as the panel body under the capsule's milky film and double-band bevel rim. The capture happens once per opening; a failed grab degrades to the plain translucent body rather than a black rectangle.
-- **Settings dialogs are glass.** About, Group Messaging, Swipe Actions and Menu side moved off `AlertDialog` (its own opaque window can't show a backdrop) onto the shared `LiquidGlassDialog`, centered at 380 dp with the panel's 26 dp corner.
-- **Scheduling is text-only for now.** With a photo attached, the schedule icon says so instead of silently dropping the image from the queued row.
-
-### Fixed
-- The paperclip no longer hands the photo to a third-party app, so nothing leaves the phone to send a picture.
-
-### Known limits
-- **Incoming MMS still isn't downloaded.** `MmsReceiver` is the default-SMS-role component the platform requires but it does not fetch the notification PDU yet, so received picture messages are not shown. Sending is complete; receive needs the download/retrieve path wired to the same stack in a later build.
-
-## [1.6.10-dev.5] — 2026-11-30
-
-### Added
-- **Attachments that actually do something.** The paperclip now opens Camera, Gallery and Contact. A photo is captured through a `FileProvider` URI (`cache/captures/`) or picked with the system photo picker, then handed to an installed app that can send an MMS — the chooser explicitly excludes NexText, which has no MMSC/PDU send stack and would otherwise bounce the photo back into a screen that cannot carry it. The contact picker reads the display name and first number and drops them into the draft as text.
-- **Scheduled messages.** The calendar icon opens a real schedule sheet (date, then time) and the message is queued in a new `scheduled_messages` table. WorkManager fires it at the chosen minute through the same `SmsManager` path as a manual send, then posts a "sent"/"failed" notification and removes the row. The queue survives process death and reboot, and a failed send is never retried silently, so a message cannot be delivered twice.
-- **Menu side preference.** Settings → Interface → Menu side chooses whether press-and-hold flyouts open from the right edge (right-handed, the default) or the left. The choice is stored in DataStore and read by every menu through a composition local.
-
-### Changed
-- **The flyout is a flyout again.** Menus no longer stretch from edge to edge: the pane is content-sized with a 300 dp cap and an 8 dp window inset, so it reads as a popover attached to the control that opened it. The entry is the earlier simple pop (0.8 → 1 with a fade, 140 ms) instead of the stretchy bubble, and the pane aligns its right edge to the anchor for right-handed users and its left edge for left-handed ones.
-- **Flyout glass is neutral.** The accent glow that pooled at the top of the pane is gone; the menu now wears exactly the navigation capsule's recipe — translucent body, milky film, double-band bevel rim — with no theme-colour tint.
-- **The SIM picker has its own icon.** The schedule icon now schedules. The SIM selector moved to a dedicated card icon and keeps its own menu and the "SIM 1/2" label.
-- **Haptics reach the conversation and Settings.** Back, attach, schedule, SIM, every menu item, the OTP copy buttons and the smart-card copy actions now tick; sending confirms; the schedule sheet ticks on each picker and confirms on commit. In Settings every row, switch, radio choice and filter chip in the theme, glass, swipe, group-messaging and backup dialogs gives feedback.
-
-### Fixed
-- The paperclip no longer answers with a "coming soon" toast, and the schedule icon no longer opens the SIM menu. Each control now opens its own surface.
-
 ## [1.6.10-dev.4] — 2026-11-30
 
 ### Added

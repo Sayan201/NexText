@@ -39,13 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nextext.sms.domain.model.ContactOption
 import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.ui.components.LiquidGlassMenu
-import com.nextext.sms.ui.util.Haptics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +61,6 @@ fun ComposeScreen(
     var recipient by remember { mutableStateOf(initialAddress) }
     var message by remember { mutableStateOf(initialBody) }
     var showSimMenu by remember { mutableStateOf(false) }
-    val view = LocalView.current
 
     LaunchedEffect(recipient) {
         if (recipient.isEmpty()) {
@@ -77,12 +74,7 @@ fun ComposeScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            Haptics.tap(view)
-                            onBack()
-                        }
-                    ) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -112,7 +104,6 @@ fun ComposeScreen(
                         supportingContent = { Text(contact.phoneNumber) },
                         leadingContent = { Icon(Icons.Default.Person, contentDescription = null) },
                         modifier = Modifier.clickable {
-                            Haptics.tick(view)
                             recipient = contact.phoneNumber
                         }
                     )
@@ -129,10 +120,7 @@ fun ComposeScreen(
                     val currentSim = activeSims.firstOrNull { it.subId == selectedSubId } ?: activeSims.first()
                     Box {
                         AssistChip(
-                            onClick = {
-                                Haptics.tap(view)
-                                showSimMenu = true
-                            },
+                            onClick = { showSimMenu = true },
                             label = { Text("SIM ${currentSim.slotIndex + 1}: ${currentSim.displayName}") },
                             leadingIcon = {
                                 Icon(Icons.Default.SimCard, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -143,7 +131,6 @@ fun ComposeScreen(
                                 DropdownMenuItem(
                                     text = { Text("SIM ${sim.slotIndex + 1} (${sim.displayName})") },
                                     onClick = {
-                                        Haptics.tap(view)
                                         onSelectSim(sim.subId)
                                         showSimMenu = false
                                     }
@@ -168,7 +155,6 @@ fun ComposeScreen(
                     Spacer(Modifier.width(8.dp))
                     FilledIconButton(
                         onClick = {
-                            Haptics.confirm(view)
                             if (recipient.isNotBlank() && message.isNotBlank()) {
                                 onSend(recipient.trim(), message.trim())
                             }
