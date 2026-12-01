@@ -229,37 +229,62 @@ fun SettingsScreen(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 2. Swap menu bar positions
             item {
-                Row(
+                val view = androidx.compose.ui.platform.LocalView.current
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF0E0E11),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    onClick = {
+                        com.nextext.sms.ui.util.Haptics.tick(view)
+                        onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions)
+                    }
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.SwapVert,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        text = "Swap menu bar positions",
-                        color = textColor,
-                        fontSize = 16.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = preferences.swapMenuBarPositions,
-                        onCheckedChange = onSetSwapMenuBarPositions
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SwapVert,
+                                contentDescription = null,
+                                tint = textColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            text = "Swap menu bar positions",
+                            color = textColor,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = preferences.swapMenuBarPositions,
+                            onCheckedChange = {
+                                com.nextext.sms.ui.util.Haptics.tick(view)
+                                onSetSwapMenuBarPositions(it)
+                            }
+                        )
+                    }
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 2b. Menu side (left- or right-handed flyouts)
@@ -272,7 +297,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = { showMenuHandednessDialog = true }
                 )
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 3. Backup & restore
@@ -369,7 +394,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
 
             // 4. Message rules
@@ -423,7 +448,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 5. Notifications
@@ -458,7 +483,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 6. Group Messaging
@@ -471,7 +496,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = { showGroupDialog = true }
                 )
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 7. Swipe actions
@@ -484,7 +509,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = { showSwipeDialog = true }
                 )
-                HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
+
             }
 
             // 8. Theme
@@ -615,37 +640,62 @@ fun SettingsScreen(
                         }
                     }
                 }
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
 
             // 9. Show quick replies
             item {
-                Row(
+                val view = androidx.compose.ui.platform.LocalView.current
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSetShowQuickReplies(!preferences.showQuickReplies) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF0E0E11),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                    onClick = {
+                        com.nextext.sms.ui.util.Haptics.tick(view)
+                        onSetShowQuickReplies(!preferences.showQuickReplies)
+                    }
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Quickreply,
-                        contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        text = "Show quick replies",
-                        color = textColor,
-                        fontSize = 16.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = preferences.showQuickReplies,
-                        onCheckedChange = onSetShowQuickReplies
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Quickreply,
+                                contentDescription = null,
+                                tint = textColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            text = "Show quick replies",
+                            color = textColor,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = preferences.showQuickReplies,
+                            onCheckedChange = {
+                                com.nextext.sms.ui.util.Haptics.tick(view)
+                                onSetShowQuickReplies(it)
+                            }
+                        )
+                    }
                 }
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
 
             // 10. Check for updates
@@ -658,7 +708,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = onCheckForUpdates
                 )
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
 
             item {
@@ -693,7 +743,7 @@ fun SettingsScreen(
                             onCheckedChange = onSetReceiveDevUpdates
                         )
                     }
-                    HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+    
             }
 
             // 11. About
@@ -705,7 +755,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = { showAboutDialog = true }
                 )
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
 
             // 12. Version
@@ -718,7 +768,7 @@ fun SettingsScreen(
                     subTextColor = subTextColor,
                     onClick = {}
                 )
-                HorizontalDivider(thickness = 0.6.dp, color = dividerColor)
+
             }
         }
     }
@@ -743,12 +793,14 @@ fun SettingsScreen(
             onDismissRequest = { showMenuHandednessDialog = false },
             title = { Text("Menu side") },
             text = {
+                val view = androidx.compose.ui.platform.LocalView.current
                 Column {
                     com.nextext.sms.data.preferences.MenuHandedness.entries.forEach { side ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
                                     onSetMenuHandedness(side)
                                     showMenuHandednessDialog = false
                                 }
@@ -758,6 +810,7 @@ fun SettingsScreen(
                             RadioButton(
                                 selected = preferences.menuHandedness == side,
                                 onClick = {
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
                                     onSetMenuHandedness(side)
                                     showMenuHandednessDialog = false
                                 }
