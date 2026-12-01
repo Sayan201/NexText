@@ -16,8 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReminderEntity::class,
         TransitOrderEntity::class,
         BlockedSenderEntity::class,
-        CategoryOverrideEntity::class,
-        ScheduledMessageEntity::class
+        CategoryOverrideEntity::class
     ],
     version = 3,
     exportSchema = false
@@ -29,7 +28,6 @@ abstract class NexTextDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun transitOrderDao(): TransitOrderDao
     abstract fun senderRuleDao(): SenderRuleDao
-    abstract fun scheduledMessageDao(): ScheduledMessageDao
 
     companion object {
         @Volatile
