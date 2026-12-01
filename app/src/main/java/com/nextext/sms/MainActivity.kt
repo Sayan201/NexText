@@ -131,52 +131,13 @@ class MainActivity : ComponentActivity() {
                             onConsumeNotificationTarget = { pendingNotificationTarget.value = null },
                             onRequestDefaultSms = { launchDefaultSmsPrompt(it) }
                         )
-                        if (showSplash) {
-                            val splashProgress = remember { androidx.compose.animation.core.Animatable(0f) }
-                            LaunchedEffect(Unit) {
-                                kotlinx.coroutines.delay(220)
-                                splashProgress.animateTo(
-                                    targetValue = 1f,
-                                    animationSpec = androidx.compose.animation.core.tween(
-                                        durationMillis = 340,
-                                        easing = androidx.compose.animation.core.FastOutSlowInEasing
-                                    )
-                                )
-                                showSplash = false
-                            }
-                            val p = splashProgress.value
-                            val iconDrawable = remember {
-                                packageManager.getApplicationIcon(applicationInfo)
-                            }
-                            val iconBitmap = remember(iconDrawable) {
-                                val size = 192
-                                val bmp = android.graphics.Bitmap.createBitmap(
-                                    size, size, android.graphics.Bitmap.Config.ARGB_8888
-                                )
-                                val canvas = android.graphics.Canvas(bmp)
-                                iconDrawable.setBounds(0, 0, size, size)
-                                iconDrawable.draw(canvas)
-                                bmp.asImageBitmap()
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 1f - p))
-                                    .graphicsLayer {
-                                        val s = 1f + 1.8f * p
-                                        scaleX = s
-                                        scaleY = s
-                                        alpha = 1f - p
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                androidx.compose.foundation.Image(
-                                    bitmap = iconBitmap,
-                                    contentDescription = "NexText",
-                                    modifier = Modifier.size(96.dp)
-                                )
-                            }
-                        }
+                        com.nextext.sms.ui.components.NexTextSplashOverlay(
+                            visible = showSplash,
+                            onFinished = { showSplash = false },
+                            style = com.nextext.sms.ui.components.SplashAnimationStyle.TYPING_PULSE,
+                            accentPrimary = Color(0xFF9D4EDD),
+                            accentSecondary = Color(0xFF00A8FF)
+                        )
                     }
                 }
             }
