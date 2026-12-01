@@ -1271,11 +1271,10 @@ private fun SettingsRowItem(
                     )
                 }
             }
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = subTextColor,
-                modifier = Modifier.size(18.dp)
+            Text(
+                text = "›",
+                color = subTextColor,
+                fontSize = 20.sp
             )
         }
     }
