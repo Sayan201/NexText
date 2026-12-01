@@ -197,59 +197,8 @@ fun ThreadScreen(
             }
         }
     }
-    val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        if (uri != null) {
-            scope.launch(Dispatchers.IO) {
-                val contactText = runCatching {
-                    var name = ""
-                    var phone = ""
-                    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val idIdx = cursor.getColumnIndex(android.provider.ContactsContract.Contacts._ID)
-                            val nameIdx = cursor.getColumnIndex(android.provider.ContactsContract.Contacts.DISPLAY_NAME)
-                            if (nameIdx >= 0) name = cursor.getString(nameIdx) ?: ""
-                            if (idIdx >= 0) {
-                                val id = cursor.getString(idIdx)
-                                context.contentResolver.query(
-                                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                                    null,
-                                    "${android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-                                    arrayOf(id),
-                                    null
-                                )?.use { phoneCursor ->
-                                    if (phoneCursor.moveToFirst()) {
-                                        val numIdx = phoneCursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER)
-                                        if (numIdx >= 0) phone = phoneCursor.getString(numIdx) ?: ""
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    listOf(name, phone).filter { it.isNotBlank() }.joinToString(": ")
-                }.getOrNull()
-                withContext(Dispatchers.Main) {
-                    if (!contactText.isNullOrBlank()) {
-                        draft = if (draft.isBlank()) contactText else "$draft\n$contactText"
-                    } else {
-                        onShowMessage("Could not read contact")
-                    }
-                }
-            }
-        }
-    }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch(Dispatchers.IO) {
-                val savedPath = MmsSender.copyUriToPrivateFile(context, uri)
-                withContext(Dispatchers.Main) {
-                    if (savedPath != null) {
-                        pendingAttachmentPath = savedPath
-                    } else {
-                        onShowMessage("Could not attach file")
-                    }
-                }
-            }
-        }
+        if (uri != null) attach(uri)
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) attach(uri)
@@ -487,6 +436,7 @@ fun ThreadScreen(
 
     if (showScheduleDialog) {
         ScheduleMessageDialog(
+            draftPreview = draft.trim(),
             onDismiss = { showScheduleDialog = false },
             onSchedule = { scheduledAtMillis ->
                 val text = draft.trim()

@@ -144,7 +144,33 @@ object NotificationHelper {
                 copyIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(0, "Copy", copyPending)
+
+            val deleteIntent = Intent(context, NotificationActionReceiver::class.java).apply {
+                action = ACTION_MARK_READ
+                putExtra(EXTRA_THREAD_ID, threadId)
+                putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            }
+            val deletePending = PendingIntent.getBroadcast(
+                context,
+                notificationId + 4,
+                deleteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val remoteViews = android.widget.RemoteViews(
+                context.packageName,
+                com.nextext.sms.R.layout.notification_otp
+            ).apply {
+                setTextViewText(com.nextext.sms.R.id.otp_code, otpCode)
+                setTextViewText(com.nextext.sms.R.id.otp_sender, "OTP from $senderTitle")
+                setOnClickPendingIntent(com.nextext.sms.R.id.btn_copy, copyPending)
+                setOnClickPendingIntent(com.nextext.sms.R.id.btn_delete, deletePending)
+            }
+
+            builder
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(remoteViews)
+                .setCustomBigContentView(remoteViews)
         }
 
         // Inline Reply action (RemoteInput requires FLAG_MUTABLE on Android 12+)
