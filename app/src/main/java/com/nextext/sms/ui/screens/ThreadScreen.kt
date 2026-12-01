@@ -410,7 +410,10 @@ fun ThreadScreen(
                     showSimMenu = showSimMenu,
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
-                    onAttachClick = { showAttachMenu = true },
+                    onAttachClick = {
+                        Haptics.tap(view)
+                        showAttachMenu = true
+                    },
                     attachMenuContent = {
                         LiquidGlassMenu(
                             expanded = showAttachMenu,
@@ -419,6 +422,7 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Camera") },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showAttachMenu = false
                                     runCatching { takePhoto.launch(null) }
                                         .onFailure { onShowMessage("No camera available") }
@@ -427,6 +431,7 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Photos") },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showAttachMenu = false
                                     runCatching {
                                         pickPhoto.launch(
@@ -438,6 +443,7 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Contacts") },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showAttachMenu = false
                                     runCatching { pickContact.launch(null) }
                                         .onFailure { onShowMessage("No contacts app available") }
@@ -446,6 +452,7 @@ fun ThreadScreen(
                             DropdownMenuItem(
                                 text = { Text("Files") },
                                 onClick = {
+                                    Haptics.tap(view)
                                     showAttachMenu = false
                                     runCatching { pickFile.launch(arrayOf("*/*")) }
                                         .onFailure { onShowMessage("No file picker available") }
@@ -454,6 +461,7 @@ fun ThreadScreen(
                         }
                     },
                     onScheduleClick = {
+                        Haptics.tap(view)
                         if (pendingAttachmentPath != null) {
                             onShowMessage("Photos can't be scheduled yet")
                         } else if (draft.isBlank()) {

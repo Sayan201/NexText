@@ -1223,34 +1223,59 @@ private fun SettingsRowItem(
     onClick: () -> Unit
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                com.nextext.sms.ui.util.Haptics.tick(view)
-                onClick()
-            }
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFF0E0E11),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        onClick = {
+            com.nextext.sms.ui.util.Haptics.tick(view)
+            onClick()
+        }
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = textColor,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = title,
-            color = textColor,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f)
-        )
-        if (!trailingText.isNullOrBlank()) {
-            Text(
-                text = trailingText,
-                color = subTextColor,
-                fontSize = 14.sp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = textColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (!trailingText.isNullOrBlank()) {
+                    Text(
+                        text = trailingText,
+                        color = subTextColor,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = subTextColor,
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -1263,6 +1288,7 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1274,6 +1300,12 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = {
+                com.nextext.sms.ui.util.Haptics.tick(view)
+                onCheckedChange(it)
+            }
+        )
     }
 }
