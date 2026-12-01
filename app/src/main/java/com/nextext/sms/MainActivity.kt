@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.enableEdgeToEdge
@@ -144,23 +145,35 @@ class MainActivity : ComponentActivity() {
                                 showSplash = false
                             }
                             val p = splashProgress.value
+                            val iconDrawable = remember {
+                                packageManager.getApplicationIcon(applicationInfo)
+                            }
+                            val iconBitmap = remember(iconDrawable) {
+                                val size = 192
+                                val bmp = android.graphics.Bitmap.createBitmap(
+                                    size, size, android.graphics.Bitmap.Config.ARGB_8888
+                                )
+                                val canvas = android.graphics.Canvas(bmp)
+                                iconDrawable.setBounds(0, 0, size, size)
+                                iconDrawable.draw(canvas)
+                                bmp.asImageBitmap()
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .background(Color.Black.copy(alpha = 1f - p))
                                     .graphicsLayer {
-                                        val s = 1f + 1.6f * p
+                                        val s = 1f + 1.8f * p
                                         scaleX = s
                                         scaleY = s
                                         alpha = 1f - p
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "NexText",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    fontWeight = FontWeight.Bold
+                                androidx.compose.foundation.Image(
+                                    bitmap = iconBitmap,
+                                    contentDescription = "NexText",
+                                    modifier = Modifier.size(96.dp)
                                 )
                             }
                         }
