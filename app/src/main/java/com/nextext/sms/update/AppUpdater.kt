@@ -31,32 +31,92 @@ object AppUpdater {
         "https://api.github.com/repos/Sayan201/NexText/releases/latest"
     private const val ALL_RELEASES_API =
         "https://api.github.com/repos/Sayan201/NexText/releases?per_page=10"
+    private const val RELEASE_BY_TAG_API =
+        "https://api.github.com/repos/Sayan201/NexText/releases/tags/"
+    private const val RELEASES_ATOM_URL =
+        "https://github.com/Sayan201/NexText/releases.atom"
+    private val ATOM_TAG_REGEX = Regex("""/releases/tag/([^"<\s/]+)""")
 
     suspend fun fetchLatestRelease(includeDev: Boolean = false): AppUpdateRelease? = withContext(Dispatchers.IO) {
-        val url = if (includeDev) ALL_RELEASES_API else LATEST_RELEASE_API
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+        val apiRelease = fetchLatestFromApi(includeDev)
+        // GitHub's /releases list & /releases/latest endpoints can lag several minutes behind
+        // newly published releases. Cross-check the Atom feed and resolve via /releases/tags/{tag}.
+        val atomTags = fetchAtomTags()
+        for (tag in atomTags.take(5)) {
+            if (!includeDev && tag.contains('-')) continue
+            if (apiRelease != null && !isNewerVersion(tag, apiRelease.tagName)) continue
+            val byTag = fetchReleaseByTag(tag) ?: continue
+            if (!includeDev && byTag.isPreRelease) continue
+            return@withContext byTag
+        }
+        apiRelease
+    }
+
+    private fun openNoCacheGet(url: String, accept: String): HttpURLConnection {
+        return (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            useCaches = false
             connectTimeout = 8000
             readTimeout = 8000
-            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("Accept", accept)
+            setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("User-Agent", "NexText-Android")
         }
-        try {
-            if (conn.responseCode !in 200..299) return@withContext null
+    }
+
+    private fun fetchLatestFromApi(includeDev: Boolean): AppUpdateRelease? {
+        val url = if (includeDev) ALL_RELEASES_API else LATEST_RELEASE_API
+        val conn = openNoCacheGet(url, "application/vnd.github+json")
+        return try {
+            if (conn.responseCode !in 200..299) return null
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             if (!includeDev) {
-                return@withContext parseReleaseJson(JSONObject(body))
+                parseReleaseJson(JSONObject(body))
+            } else {
+                val array = JSONArray(body)
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    if (obj.optBoolean("draft", false)) continue
+                    val parsed = parseReleaseJson(obj)
+                    if (parsed != null) return parsed
+                }
+                null
             }
-            val array = JSONArray(body)
-            for (i in 0 until array.length()) {
-                val obj = array.optJSONObject(i) ?: continue
-                if (obj.optBoolean("draft", false)) continue
-                val parsed = parseReleaseJson(obj)
-                if (parsed != null) return@withContext parsed
-            }
-            null
         } catch (_: Exception) {
             null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun fetchReleaseByTag(tag: String): AppUpdateRelease? {
+        val encoded = Uri.encode(tag)
+        val conn = openNoCacheGet("$RELEASE_BY_TAG_API$encoded", "application/vnd.github+json")
+        return try {
+            if (conn.responseCode !in 200..299) return null
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(body)
+            if (json.optBoolean("draft", false)) return null
+            parseReleaseJson(json)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun fetchAtomTags(): List<String> {
+        val conn = openNoCacheGet(RELEASES_ATOM_URL, "application/atom+xml,application/xml,text/xml")
+        return try {
+            if (conn.responseCode !in 200..299) return emptyList()
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            ATOM_TAG_REGEX.findAll(body)
+                .map { Uri.decode(it.groupValues[1]).trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .toList()
+        } catch (_: Exception) {
+            emptyList()
         } finally {
             conn.disconnect()
         }

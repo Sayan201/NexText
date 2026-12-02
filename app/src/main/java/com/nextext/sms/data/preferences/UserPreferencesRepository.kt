@@ -60,13 +60,14 @@ enum class MenuHandedness(val label: String) {
 }
 
 enum class WallpaperPreset(val label: String) {
-    NONE("None (Pitch Black)"),
-    LOW_ORBIT("Low Orbit"),
-    PLEIADES("Pleiades"),
-    ORION_NEBULA("Orion Nebula"),
-    ANDROMEDA("Andromeda"),
-    EDGE_OF_LIGHT("Edge of Light"),
-    CUSTOM("Custom Photo")
+    NONE("None"),
+    COSMIC_NEBULA("Cosmic"),
+    NIGHT_HORIZON("Horizon"),
+    METEOR_SHOWER("Meteors"),
+    MILKY_WAY("Milky Way"),
+    MIDNIGHT_STARS("Midnight"),
+    STARLIT_VALLEY("Valley"),
+    CUSTOM("Custom")
 }
 
 data class UserPreferences(

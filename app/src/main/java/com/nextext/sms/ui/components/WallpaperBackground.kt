@@ -1,8 +1,9 @@
 package com.nextext.sms.ui.components
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,125 +22,75 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nextext.sms.R
 import com.nextext.sms.data.preferences.WallpaperPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
-fun WallpaperPreset.gradientColors(): List<Color> = when (this) {
-    WallpaperPreset.LOW_ORBIT -> listOf(
-        Color(0xFF1C458E),
-        Color(0xFF11387D),
-        Color(0xFF102C6A),
-        Color(0xFF0E235E)
-    )
-    WallpaperPreset.PLEIADES -> listOf(
-        Color(0xFF443784),
-        Color(0xFF322B71),
-        Color(0xFF252266),
-        Color(0xFF1C1B5A)
-    )
-    WallpaperPreset.ORION_NEBULA -> listOf(
-        Color(0xFF5C3976),
-        Color(0xFF4E2F6A),
-        Color(0xFF2A1E56),
-        Color(0xFF1D164D)
-    )
-    WallpaperPreset.ANDROMEDA -> listOf(
-        Color(0xFF283167),
-        Color(0xFF19234F),
-        Color(0xFF0A1845),
-        Color(0xFF061242)
-    )
-    WallpaperPreset.EDGE_OF_LIGHT -> listOf(
-        Color(0xFF0D1D46),
-        Color(0xFF051333),
-        Color(0xFF02102F),
-        Color(0xFF000B29)
-    )
-    else -> listOf(Color.Black, Color.Black)
+@DrawableRes
+fun WallpaperPreset.drawableRes(): Int? = when (this) {
+    WallpaperPreset.COSMIC_NEBULA -> R.drawable.wallpaper_cosmic_nebula
+    WallpaperPreset.NIGHT_HORIZON -> R.drawable.wallpaper_night_horizon
+    WallpaperPreset.METEOR_SHOWER -> R.drawable.wallpaper_meteor_shower
+    WallpaperPreset.MILKY_WAY -> R.drawable.wallpaper_milky_way
+    WallpaperPreset.MIDNIGHT_STARS -> R.drawable.wallpaper_midnight_stars
+    WallpaperPreset.STARLIT_VALLEY -> R.drawable.wallpaper_starlit_valley
+    WallpaperPreset.NONE, WallpaperPreset.CUSTOM -> null
 }
+
+private fun decodeSampledPresetBitmap(
+    context: Context,
+    preset: WallpaperPreset,
+    customUri: String?,
+    sampleSize: Int
+): ImageBitmap? = runCatching {
+    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize.coerceAtLeast(1) }
+    if (preset == WallpaperPreset.CUSTOM) {
+        if (customUri.isNullOrBlank()) return null
+        context.contentResolver.openInputStream(Uri.parse(customUri))?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+        }
+    } else {
+        val resId = preset.drawableRes() ?: return null
+        BitmapFactory.decodeResource(context.resources, resId, opts)?.asImageBitmap()
+    }
+}.getOrNull()
 
 @Composable
 fun WallpaperBackground(
     preset: WallpaperPreset,
     customUri: String?,
     dimPercent: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sampleSize: Int = 1
 ) {
     if (preset == WallpaperPreset.NONE) return
 
     val context = LocalContext.current
-    var customBitmap by remember(preset, customUri) { mutableStateOf<ImageBitmap?>(null) }
+    var bitmap by remember(preset, customUri, sampleSize) { mutableStateOf<ImageBitmap?>(null) }
 
-    LaunchedEffect(preset, customUri) {
-        if (preset == WallpaperPreset.CUSTOM && !customUri.isNullOrBlank()) {
-            customBitmap = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(Uri.parse(customUri))?.use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                    }
-                }.getOrNull()
-            }
-        } else {
-            customBitmap = null
+    LaunchedEffect(preset, customUri, sampleSize) {
+        bitmap = withContext(Dispatchers.IO) {
+            decodeSampledPresetBitmap(context, preset, customUri, sampleSize)
         }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (preset == WallpaperPreset.CUSTOM && customBitmap != null) {
+        val loaded = bitmap
+        if (loaded != null) {
             Image(
-                bitmap = customBitmap!!,
+                bitmap = loaded,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (preset != WallpaperPreset.CUSTOM) {
-            val colors = remember(preset) { preset.gradientColors() }
-            val stars = remember(preset) {
-                val rng = Random(preset.ordinal * 997 + 42)
-                List(90) {
-                    Triple(
-                        rng.nextFloat(),
-                        rng.nextFloat(),
-                        rng.nextFloat() * 1.6f + 0.5f
-                    )
-                }
-            }
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRect(brush = Brush.verticalGradient(colors = colors))
-
-                // Subtle cosmic nebula glow
-                val glowColor = colors.first().copy(alpha = 0.28f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(glowColor, Color.Transparent),
-                        center = Offset(size.width * 0.55f, size.height * 0.42f),
-                        radius = size.minDimension * 0.65f
-                    ),
-                    center = Offset(size.width * 0.55f, size.height * 0.42f),
-                    radius = size.minDimension * 0.65f
-                )
-
-                // Procedural starfield
-                stars.forEachIndexed { idx, (nx, ny, radius) ->
-                    val alpha = if (idx % 5 == 0) 0.75f else 0.35f
-                    drawCircle(
-                        color = Color.White.copy(alpha = alpha),
-                        radius = radius,
-                        center = Offset(nx * size.width, ny * size.height)
-                    )
-                }
-            }
         }
 
         if (dimPercent > 0) {
@@ -184,7 +135,8 @@ fun WallpaperPreviewCard(
             WallpaperBackground(
                 preset = preset,
                 customUri = customUri,
-                dimPercent = 0
+                dimPercent = 0,
+                sampleSize = 4
             )
             if (preset == WallpaperPreset.CUSTOM && customUri.isNullOrBlank()) {
                 Text(
