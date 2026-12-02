@@ -394,6 +394,7 @@ private fun NexTextApp(
         val backdropLayer = rememberGraphicsLayer()
         var backdropOriginInRoot by remember { mutableStateOf(Offset.Zero) }
         val menuHostState = remember { com.nextext.sms.ui.components.GlassMenuHostState() }
+        val dialogHostState = remember { com.nextext.sms.ui.components.GlassDialogHostState() }
         val glassBackdropInfo = remember(
             hazeState,
             backdropLayer,
@@ -411,7 +412,8 @@ private fun NexTextApp(
         val context = LocalContext.current
         CompositionLocalProvider(
             com.nextext.sms.ui.components.LocalGlassBackdrop provides glassBackdropInfo,
-            com.nextext.sms.ui.components.LocalGlassMenuHost provides menuHostState
+            com.nextext.sms.ui.components.LocalGlassMenuHost provides menuHostState,
+            com.nextext.sms.ui.components.LocalGlassDialogHost provides dialogHostState
         ) {
         Box(
             modifier = Modifier
@@ -862,12 +864,6 @@ private fun NexTextApp(
             )
         }
 
-        com.nextext.sms.ui.components.GlassMenuHostOverlay(
-            state = menuHostState,
-            modifier = Modifier.matchParentSize()
-        )
-        }
-
         val pendingUpdate = updateState.availableUpdate
         if (updateState.showPopup && pendingUpdate != null) {
             UpdateFlyoutDialog(
@@ -877,6 +873,16 @@ private fun NexTextApp(
                 onCancel = viewModel::cancelUpdatePopup,
                 onDontShowAgain = viewModel::dontShowUpdateAgain
             )
+        }
+
+        com.nextext.sms.ui.components.GlassMenuHostOverlay(
+            state = menuHostState,
+            modifier = Modifier.matchParentSize()
+        )
+        com.nextext.sms.ui.components.GlassDialogHostOverlay(
+            state = dialogHostState,
+            modifier = Modifier.matchParentSize()
+        )
         }
         }
     }

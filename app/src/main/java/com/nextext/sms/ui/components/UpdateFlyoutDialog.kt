@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.nextext.sms.BuildConfig
 import com.nextext.sms.update.AppUpdateRelease
 import com.nextext.sms.ui.viewmodel.UpdateUiState
@@ -52,28 +49,15 @@ fun UpdateFlyoutDialog(
 ) {
     val accent = MaterialTheme.colorScheme.primary
 
-    Dialog(
+    LiquidGlassCustomDialog(
         onDismissRequest = { if (!state.isDownloading) onCancel() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        cornerRadius = 24.dp
     ) {
-        Surface(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 10.dp
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 0.8.dp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -236,7 +220,6 @@ fun UpdateFlyoutDialog(
                         fontSize = 13.sp
                     )
                 }
-            }
         }
     }
 }

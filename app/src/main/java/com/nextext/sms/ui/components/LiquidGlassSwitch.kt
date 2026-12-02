@@ -20,12 +20,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,32 +39,40 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.nextext.sms.ui.util.Haptics
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Apple iOS 26 Liquid Glass capsule toggle shader (API 33+).
- * Renders an elongated frosted-silver bevel ring surrounding a clear refracting glass lens
- * over the switch track, swelling gently on press/drag.
+ * Crystal Liquid Glass Drop Toggle Shader (API 33+).
+ * Mirrors PitchBlackChrome's lower capsule droplet physics: Snell's Law curved edge bending,
+ * subtle optical groove & directional Fresnel bevel, clear lens window during travel, and
+ * soft translucent glass sheen at rest.
  */
-private const val IOS_SWITCH_GLASS_AGSL = """
+private const val SWITCH_DROP_GLASS_AGSL = """
 uniform shader contents;
 uniform float2 uSize;
 uniform float uProgress;
-uniform float uPress;
+uniform float uPop;
 uniform float uLight;
+uniform float4 uAccent;
 
 float sdCapsule(float2 p, float2 halfSize, float r) {
     float2 q = abs(p) - halfSize + float2(r);
@@ -88,59 +98,64 @@ half4 main(float2 fragCoord) {
     float2 n = gLen > 1e-4 ? (grad / gLen) : float2(0.0, -1.0);
 
     float distIn = -d;
-    float ratio = clamp(distIn / max(r, 1.0), 0.0, 1.0);
+    float thickness = r * (0.68 + 0.14 * uPop);
+    float edgeRatio = clamp(distIn / max(thickness, 1.0), 0.0, 1.0);
 
-    // Snell's Law curved edge refraction pulling the track colors around the rim
-    float bend = pow(1.0 - ratio, 2.0) * (r * (0.42 + 0.34 * uPress));
+    // Snell's Law curved edge refraction wrapping the track seam & backdrop around the drop rim
+    float bend = pow(1.0 - edgeRatio, 2.2) * (r * (0.48 + 0.42 * uPop));
     float2 lo = float2(1.0);
     float2 hi = uSize - float2(1.0);
     float2 refractCoord = clamp(fragCoord - n * bend, lo, hi);
 
-    // Soft 4-tap anti-aliased track sample
-    half4 s0 = contents.eval(refractCoord);
-    half4 s1 = contents.eval(clamp(refractCoord + float2(1.0, 1.0), lo, hi));
-    half4 s2 = contents.eval(clamp(refractCoord + float2(-1.0, 1.0), lo, hi));
-    half4 s3 = contents.eval(clamp(refractCoord + float2(0.0, -1.2), lo, hi));
-    float3 trackRgb = ((s0 + s1 + s2 + s3) * 0.25).rgb;
+    // 4-tap sub-pixel AA + subtle rim softness
+    half4 c0 = contents.eval(refractCoord);
+    half4 c1 = contents.eval(clamp(refractCoord + float2(0.9, 0.9), lo, hi));
+    half4 c2 = contents.eval(clamp(refractCoord + float2(-0.9, 0.9), lo, hi));
+    half4 c3 = contents.eval(clamp(refractCoord + float2(0.0, -1.0), lo, hi));
+    float3 rgb = ((c0 + c1 + c2 + c3) * 0.25).rgb;
 
-    // Gentle vividness boost on refracted track color
-    float luma = dot(trackRgb, float3(0.299, 0.587, 0.114));
-    trackRgb = mix(float3(luma), trackRgb, 1.18);
+    // Gentle saturation boost for refracted theme accent & track highlights
+    float luma = dot(rgb, float3(0.299, 0.587, 0.114));
+    rgb = mix(float3(luma), rgb, 1.18);
 
-    // OFF state keeps a luminous pearl-ceramic inner fill so OFF vs ON is unmistakably clear;
-    // ON state opens into a clear glossy glass window revealing the rich green track underneath.
-    float pearlMix = mix(0.84, 0.14, uProgress) * (1.0 - 0.38 * uPress);
-    float3 coreRgb = mix(trackRgb, float3(0.97, 0.98, 1.0), clamp(pearlMix, 0.0, 0.92));
+    // Subtle frosted pearl bead lift at rest (clears smoothly into crystal lens when switching)
+    float restFrost = mix(0.62, 0.22, uProgress) * (1.0 - 0.72 * uPop);
+    rgb = mix(rgb, float3(0.97, 0.98, 1.0), clamp(restFrost, 0.0, 0.75));
 
-    // Signature iOS 26 outer frosted silver-white bevel ring framing the clear center window
-    float ringBand = smoothstep(0.06, 0.17, ratio) * (1.0 - smoothstep(0.28, 0.44, ratio));
-    float3 ringBase = mix(float3(0.86, 0.89, 0.91), float3(0.96, 0.97, 0.98), uLight);
-    float ringShade = smoothstep(-0.3, 1.0, p.y / max(r, 1.0)) * 0.10;
-    float3 ringColor = ringBase * (1.0 - ringShade);
-    float ringOpacity = ringBand * mix(0.88, 0.78, uPress);
+    // Subtle surface light lift + bottom 3D bead shading
+    rgb = mix(rgb, mix(float3(1.0), uAccent.rgb, 0.12 * uProgress), 0.08 * (1.0 - 0.4 * uPop));
+    float bodyShade = smoothstep(-0.15, 1.0, p.y / max(r, 1.0)) * 0.12;
+    rgb *= (1.0 - bodyShade);
 
-    float3 rgb = mix(coreRgb, ringColor, ringOpacity);
+    // Double-band crystal glass bevel (replaces opaque rubber ring)
+    float ratio = clamp(distIn / max(r, 1.0), 0.0, 1.0);
+    float outerHairline = smoothstep(0.11, 0.0, ratio);
+    float groove = smoothstep(0.05, 0.14, ratio) * (1.0 - smoothstep(0.14, 0.26, ratio));
+    rgb *= (1.0 - groove * (0.28 + 0.18 * uPop));
+    float innerBevelBand = smoothstep(0.12, 0.24, ratio) * (1.0 - smoothstep(0.24, 0.50, ratio));
 
-    // Outer dark/tinted refraction groove right along the capsule silhouette
-    float outerLip = 1.0 - smoothstep(0.02, 0.11, ratio);
-    rgb *= (1.0 - outerLip * mix(0.18, 0.12, uLight));
+    // Directional top-left key specular + secondary bottom rim bounce + dome highlight
+    float topLeftLight = clamp(dot(-n, normalize(float2(0.32, 0.95))), 0.0, 1.0);
+    float bottomLight = clamp(n.y, 0.0, 1.0);
+    float dirLight = pow(topLeftLight, 1.35) * 0.95 + pow(bottomLight, 1.7) * 0.52;
 
-    // Crisp inner shadow crease where the frosted bevel meets the clear green/glass window
-    float innerCrease = smoothstep(0.26, 0.33, ratio) * (1.0 - smoothstep(0.33, 0.43, ratio));
-    rgb *= (1.0 - innerCrease * mix(0.10, 0.14, uProgress));
+    float fresnelGlow = pow(1.0 - edgeRatio, 2.6) * (0.24 + 0.26 * uPop);
+    float spec = (outerHairline * (0.38 + 0.30 * uPop + 0.22 * dirLight) +
+                  innerBevelBand * dirLight * (0.24 + 0.34 * uPop) +
+                  fresnelGlow * 0.20) * mix(0.85, 0.65, uLight * 0.3);
 
-    // Curved specular gloss along the top inner dome & outer rim
-    float topDir = clamp(dot(-n, normalize(float2(0.25, 0.97))), 0.0, 1.0);
-    float topArc = smoothstep(0.28, 0.0, ratio) * pow(topDir, 1.6) * 0.32;
-    float innerGloss = smoothstep(0.40, 0.65, ratio) * smoothstep(0.15, -0.85, p.y / max(r, 1.0)) * 0.24;
-    rgb += float3(1.0) * (topArc + innerGloss);
+    // Curved specular dome reflection near top of drop
+    float domeGloss = smoothstep(0.20, 0.55, ratio) * smoothstep(0.10, -0.88, p.y / max(r, 1.0)) * 0.24;
+
+    rgb += float3(1.0) * (spec + domeGloss);
 
     return half4(clamp(rgb, 0.0, 1.0), 1.0);
 }
 """
 
 /**
- * Apple iOS 26 style Liquid Glass capsule toggle switch.
+ * Theme-following Crystal Liquid Glass Drop toggle switch with the lower capsule's
+ * jelly-velocity + outward droplet pop switching physics.
  */
 @Composable
 fun LiquidGlassSwitch(
@@ -152,47 +167,92 @@ fun LiquidGlassSwitch(
     val view = LocalView.current
     val density = LocalDensity.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val accentColor = MaterialTheme.colorScheme.primary
+    val backdrop = LocalGlassBackdrop.current
 
     val trackWidth = 60.dp
     val trackHeight = 30.dp
-    val baseThumbWidth = 36.dp
+    val baseThumbWidth = 34.dp
     val baseThumbHeight = 24.dp
     val thumbInset = 3.dp
     val maxTravelDp = trackWidth - baseThumbWidth - thumbInset * 2
     val maxTravelPx = with(density) { maxTravelDp.toPx() }
+    val thumbInsetPx = with(density) { thumbInset.toPx() }
+    val baseThumbWidthPx = with(density) { baseThumbWidth.toPx() }
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
 
+    // Latch press state briefly so there is zero dip between finger-up and target glide
+    var recentPressLatch by remember { mutableStateOf(false) }
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            recentPressLatch = true
+        } else if (recentPressLatch) {
+            delay(120)
+            recentPressLatch = false
+        }
+    }
+
     val latestChecked by rememberUpdatedState(checked)
     val latestOnCheckedChange by rememberUpdatedState(onCheckedChange)
+    val targetFraction = if (checked) 1f else 0f
 
-    val fraction by animateFloatAsState(
-        targetValue = if (isDragging) dragFraction else if (checked) 1f else 0f,
+    val animatedFraction by animateFloatAsState(
+        targetValue = if (isDragging) dragFraction else targetFraction,
         animationSpec = spring(
-            dampingRatio = 0.72f,
+            dampingRatio = 0.78f,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "iosSwitchFraction"
+        label = "glassSwitchSlide"
     )
 
-    val pressProgress by animateFloatAsState(
-        targetValue = if (enabled && (isPressed || isDragging)) 1f else 0f,
+    // Frame-accurate velocity tracker matching PitchBlackChrome's lower capsule jelly physics
+    val currentFraction by rememberUpdatedState(animatedFraction)
+    val dropVelocity = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        var prev = currentFraction
+        var prevNanos = withFrameNanos { it }
+        while (true) {
+            val nanos = withFrameNanos { it }
+            val dt = (nanos - prevNanos) / 1_000_000_000f
+            if (dt > 0.0001f) {
+                val instantaneous = (currentFraction - prev) / dt
+                val next = dropVelocity.floatValue * 0.55f + instantaneous * 0.45f
+                dropVelocity.floatValue = if (abs(next) < 0.06f) 0f else next
+            }
+            prev = currentFraction
+            prevNanos = nanos
+        }
+    }
+
+    val slideVelocity = dropVelocity.floatValue
+    val slidingSpeed = abs(slideVelocity)
+    val approaching = (targetFraction - animatedFraction) * slideVelocity > 0f
+    val jelly = (slidingSpeed / 6.5f).coerceIn(0f, 1f)
+    val lensWidthDelta = if (approaching) jelly * 0.22f else -jelly * 0.14f
+    val lensHeightDelta = if (approaching) -jelly * 0.10f else jelly * 0.11f
+
+    val isSwitching = enabled && (isDragging || isPressed || recentPressLatch || abs(animatedFraction - targetFraction) > 0.02f)
+
+    val popProgress by animateFloatAsState(
+        targetValue = if (isSwitching) 1f else 0f,
         animationSpec = spring(
-            dampingRatio = 0.62f,
+            dampingRatio = 0.78f,
             stiffness = Spring.StiffnessMediumLow
         ),
-        label = "iosSwitchPress"
+        label = "glassSwitchPop"
     )
 
-    val offTrackColor = if (isLight) Color(0xFFDCDCE2) else Color(0xFF39393D)
-    val onTrackColor = if (isLight) Color(0xFF34C759) else Color(0xFF30D158)
-    val currentTrackColor = lerp(offTrackColor, onTrackColor, fraction)
+    val offTrackColor = if (isLight) Color(0xFFD6D8DF) else Color(0xFF34353B)
+    val onTrackColor = accentColor
+    val currentTrackColor = lerp(offTrackColor, onTrackColor, animatedFraction)
 
     val trackShape = RoundedCornerShape(50)
     val trackLayer = rememberGraphicsLayer()
+    var trackOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
     val toggleModifier = if (onCheckedChange != null) {
         Modifier
@@ -235,9 +295,9 @@ fun LiquidGlassSwitch(
         Modifier
     }
 
-    val thumbScale = 1f + 0.14f * pressProgress
-    val thumbWidth = baseThumbWidth * thumbScale
-    val thumbHeight = baseThumbHeight * thumbScale
+    val pop = popProgress.coerceIn(0f, 1.3f)
+    val thumbWidth = baseThumbWidth * (1f + 0.08f * pop + lensWidthDelta).coerceIn(0.84f, 1.28f)
+    val thumbHeight = baseThumbHeight * (1f + 0.28f * pop + lensHeightDelta).coerceIn(0.86f, 1.36f)
 
     Box(
         modifier = modifier
@@ -246,10 +306,12 @@ fun LiquidGlassSwitch(
             .then(toggleModifier),
         contentAlignment = Alignment.CenterStart
     ) {
-        // Track recorded into a layer so the AGSL thumb lens refracts live track colors
+        // Track recorded into trackLayer; accent fill tracks right behind the gliding drop
+        // so the color seam bends & refracts inside the glass bead just like the lower capsule.
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .onGloballyPositioned { trackOriginInRoot = it.positionInRoot() }
                 .clip(trackShape)
                 .drawWithContent {
                     trackLayer.record {
@@ -261,29 +323,52 @@ fun LiquidGlassSwitch(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val r = size.height * 0.5f
                 drawRoundRect(
-                    color = currentTrackColor,
+                    color = offTrackColor,
                     cornerRadius = CornerRadius(r, r)
                 )
-                // Subtle top inner trough shadow for 3D depth
+
+                val thumbCenterX = thumbInsetPx + maxTravelPx * animatedFraction + baseThumbWidthPx * 0.5f
+                if (animatedFraction > 0.005f) {
+                    if (animatedFraction >= 0.96f) {
+                        drawRoundRect(
+                            color = onTrackColor,
+                            cornerRadius = CornerRadius(r, r)
+                        )
+                    } else {
+                        val feather = 8.dp.toPx()
+                        val stop1 = ((thumbCenterX - feather) / size.width).coerceIn(0f, 1f)
+                        val stop2 = ((thumbCenterX + feather) / size.width).coerceIn(stop1 + 0.001f, 1f)
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(
+                                0f to onTrackColor,
+                                stop1 to onTrackColor,
+                                stop2 to Color.Transparent,
+                                1f to Color.Transparent
+                            ),
+                            cornerRadius = CornerRadius(r, r)
+                        )
+                    }
+                }
+
+                // Trough depth shadow + crisp outer rim so curved lens refraction stays vivid
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = if (isLight) 0.10f else 0.22f),
+                        0f to Color.Black.copy(alpha = if (isLight) 0.12f else 0.24f),
                         0.45f to Color.Transparent,
-                        1f to Color.White.copy(alpha = if (isLight) 0.16f else 0.05f)
+                        1f to Color.White.copy(alpha = if (isLight) 0.16f else 0.06f)
                     ),
                     cornerRadius = CornerRadius(r, r)
                 )
             }
         }
 
-        // Thumb drop shadow ring (soft outer halo that keeps the center glass lens clear)
-        val thumbCenterXFraction = fraction
         val thumbOffsetX = with(density) {
-            val baseX = thumbInset.toPx() + maxTravelPx * thumbCenterXFraction
+            val baseX = thumbInsetPx + maxTravelPx * animatedFraction
             val extraWidthPx = (thumbWidth - baseThumbWidth).toPx()
             (baseX - extraWidthPx * 0.5f).roundToInt()
         }
 
+        // Subtle perimeter drop shadow beneath the crystal droplet
         Canvas(
             modifier = Modifier
                 .offset { IntOffset(x = thumbOffsetX, y = with(density) { 1.2.dp.roundToPx() }) }
@@ -291,33 +376,36 @@ fun LiquidGlassSwitch(
         ) {
             val r = size.height * 0.5f
             drawRoundRect(
-                color = Color.Black.copy(alpha = if (isLight) 0.14f else 0.30f),
+                color = Color.Black.copy(alpha = if (isLight) 0.12f else 0.26f),
                 cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = 2.5.dp.toPx())
+                style = Stroke(width = 2.dp.toPx())
             )
         }
 
-        // Liquid Glass Capsule Thumb
+        // Crystal Liquid Glass Droplet Thumb
         Box(
             modifier = Modifier
                 .offset { IntOffset(x = thumbOffsetX, y = 0) }
                 .requiredSize(thumbWidth, thumbHeight)
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                RealSwitchGlassThumb(
+                RealSwitchDropGlassLayer(
                     trackLayer = trackLayer,
-                    thumbOffsetX = thumbOffsetX.toFloat(),
-                    trackHeightPx = with(density) { trackHeight.toPx() },
-                    progress = fraction,
-                    pressProgress = pressProgress,
+                    trackOriginInRoot = trackOriginInRoot,
+                    backdropLayer = backdrop?.backdropLayer,
+                    backdropOriginInRoot = backdrop?.backdropOriginInRoot?.invoke() ?: Offset.Zero,
+                    accentColor = onTrackColor,
+                    progress = animatedFraction,
+                    popProgress = pop,
                     isLight = isLight,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                FallbackSwitchGlassThumb(
+                FallbackSwitchDropGlassThumb(
                     trackColor = currentTrackColor,
-                    progress = fraction,
-                    pressProgress = pressProgress,
+                    accentColor = onTrackColor,
+                    progress = animatedFraction,
+                    popProgress = pop,
                     isLight = isLight,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -328,48 +416,82 @@ fun LiquidGlassSwitch(
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-private fun RealSwitchGlassThumb(
-    trackLayer: androidx.compose.ui.graphics.layer.GraphicsLayer,
-    thumbOffsetX: Float,
-    trackHeightPx: Float,
+private fun RealSwitchDropGlassLayer(
+    trackLayer: GraphicsLayer,
+    trackOriginInRoot: Offset,
+    backdropLayer: GraphicsLayer?,
+    backdropOriginInRoot: Offset,
+    accentColor: Color,
     progress: Float,
-    pressProgress: Float,
+    popProgress: Float,
     isLight: Boolean,
     modifier: Modifier = Modifier
 ) {
+
     val shader = remember {
-        runCatching { RuntimeShader(IOS_SWITCH_GLASS_AGSL) }.getOrNull()
+        runCatching { RuntimeShader(SWITCH_DROP_GLASS_AGSL) }.getOrNull()
     }
-    val shape = RoundedCornerShape(50)
+    var thumbOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    var thumbSize by remember { mutableStateOf(Size.Zero) }
 
     Canvas(
         modifier = modifier
-            .clip(shape)
+            .onGloballyPositioned { coords ->
+                thumbOriginInRoot = coords.positionInRoot()
+                thumbSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
+            }
+            .clip(RoundedCornerShape(50))
             .graphicsLayer {
                 val sh = shader
-                if (sh != null && size.width > 1f && size.height > 1f) {
-                    sh.setFloatUniform("uSize", size.width, size.height)
+                if (sh != null && thumbSize.width > 1f && thumbSize.height > 1f) {
+                    sh.setFloatUniform("uSize", thumbSize.width, thumbSize.height)
                     sh.setFloatUniform("uProgress", progress.coerceIn(0f, 1f))
-                    sh.setFloatUniform("uPress", pressProgress.coerceIn(0f, 1f))
+                    sh.setFloatUniform("uPop", popProgress.coerceIn(0f, 1f))
                     sh.setFloatUniform("uLight", if (isLight) 1f else 0f)
+                    sh.setFloatUniform(
+                        "uAccent",
+                        accentColor.red,
+                        accentColor.green,
+                        accentColor.blue,
+                        accentColor.alpha
+                    )
                     renderEffect = RenderEffect
                         .createRuntimeShaderEffect(sh, "contents")
                         .asComposeRenderEffect()
                 }
             }
     ) {
-        val offsetY = (trackHeightPx - size.height) * 0.5f
-        translate(left = -thumbOffsetX, top = -offsetY) {
-            drawLayer(trackLayer)
+        if (backdropLayer != null) {
+            val bx = thumbOriginInRoot.x - backdropOriginInRoot.x
+            val by = thumbOriginInRoot.y - backdropOriginInRoot.y
+            translate(left = -bx, top = -by) {
+                drawLayer(backdropLayer)
+            }
+        }
+
+        // Composite trackLayer with optical demagnification when the drop swells on switch
+        val left = trackOriginInRoot.x - thumbOriginInRoot.x
+        val top = trackOriginInRoot.y - thumbOriginInRoot.y
+        val pivotY = size.height * 0.5f - top
+        val underlayScaleY = 1f - 0.16f * popProgress.coerceIn(0f, 1f)
+        translate(left = left, top = top) {
+            scale(
+                scaleX = 1f,
+                scaleY = underlayScaleY,
+                pivot = Offset(size.width * 0.5f - left, pivotY)
+            ) {
+                drawLayer(trackLayer)
+            }
         }
     }
 }
 
 @Composable
-private fun FallbackSwitchGlassThumb(
+private fun FallbackSwitchDropGlassThumb(
     trackColor: Color,
+    accentColor: Color,
     progress: Float,
-    pressProgress: Float,
+    popProgress: Float,
     isLight: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -377,49 +499,36 @@ private fun FallbackSwitchGlassThumb(
         val r = size.height * 0.5f
         val corner = CornerRadius(r, r)
 
-        // Core translucent lens over track
-        val pearlAlpha = ((1f - progress) * 0.85f + 0.15f) * (1f - 0.3f * pressProgress)
-        val coreFill = lerp(trackColor, Color(0xFFF7F9FC), pearlAlpha.coerceIn(0.12f, 0.90f))
+        val pearlAlpha = (0.76f + (0.24f - 0.76f) * progress) * (1f - 0.65f * popProgress)
+        val coreFill = lerp(trackColor, Color(0xFFF8FAFC), pearlAlpha.coerceIn(0.08f, 0.85f))
         drawRoundRect(
             color = coreFill,
             cornerRadius = corner
         )
 
-        // Outer frosted white-silver bezel ring
-        val ringStroke = (size.height * 0.16f).coerceAtLeast(3.dp.toPx())
+        // Subtle curved top gloss & bottom 3D bead shade
         drawRoundRect(
             brush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.92f),
-                0.55f to Color(0xFFE4E7EC).copy(alpha = 0.88f),
-                1f to Color(0xFFD1D6DD).copy(alpha = 0.90f)
-            ),
-            topLeft = Offset(ringStroke * 0.5f, ringStroke * 0.5f),
-            size = Size(size.width - ringStroke, size.height - ringStroke),
-            cornerRadius = CornerRadius(r - ringStroke * 0.5f, r - ringStroke * 0.5f),
-            style = Stroke(width = ringStroke)
-        )
-
-        // Top gloss highlight
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.42f),
-                0.45f to Color.Transparent,
-                1f to Color.Black.copy(alpha = if (isLight) 0.08f else 0.14f)
+                0f to Color.White.copy(alpha = 0.50f),
+                0.42f to Color.White.copy(alpha = 0.08f),
+                0.78f to Color.Transparent,
+                1f to Color.Black.copy(alpha = if (isLight) 0.10f else 0.18f)
             ),
             cornerRadius = corner
         )
 
-        // Crisp outer hairline
+        // Thin optical refraction bevel hairline
+        val inset = 0.75.dp.toPx()
         drawRoundRect(
-            color = if (progress > 0.5f) {
-                Color(0xFF1F7A38).copy(alpha = 0.35f)
-            } else {
-                Color.Black.copy(alpha = 0.12f)
-            },
-            topLeft = Offset(0.5.dp.toPx(), 0.5.dp.toPx()),
-            size = Size(size.width - 1.dp.toPx(), size.height - 1.dp.toPx()),
-            cornerRadius = corner,
-            style = Stroke(width = 0.9.dp.toPx())
+            brush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.85f),
+                0.5f to accentColor.copy(alpha = 0.20f * progress),
+                1f to Color.White.copy(alpha = 0.45f)
+            ),
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - inset * 2f, size.height - inset * 2f),
+            cornerRadius = CornerRadius(r - inset, r - inset),
+            style = Stroke(width = 1.25.dp.toPx())
         )
     }
 }

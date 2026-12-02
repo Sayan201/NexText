@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.Intent
@@ -43,7 +44,6 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,8 +86,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.nextext.sms.BuildConfig
 import com.nextext.sms.data.local.BlockedSenderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
@@ -96,6 +94,7 @@ import com.nextext.sms.data.preferences.PitchBlackAccent
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
 import com.nextext.sms.data.preferences.UserPreferences
+import com.nextext.sms.ui.components.LiquidGlassCustomDialog
 import com.nextext.sms.ui.components.LiquidGlassDialog
 import com.nextext.sms.ui.components.WallpaperPreviewCard
 import com.nextext.sms.ui.components.LiquidGlassNavBottomBar
@@ -382,7 +381,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 56.dp, end = 16.dp, bottom = 14.dp),
+                            .padding(start = 56.dp, end = 30.dp, bottom = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ToggleRow(
@@ -436,7 +435,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 56.dp, end = 16.dp, bottom = 14.dp)
+                            .padding(start = 56.dp, end = 30.dp, bottom = 14.dp)
                     ) {
                         ToggleRow(
                             title = "Show 1-Tap Copy OTP Notification",
@@ -514,7 +513,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 56.dp, end = 16.dp, bottom = 16.dp)
+                            .padding(start = 56.dp, end = 30.dp, bottom = 16.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -662,38 +661,15 @@ fun SettingsScreen(
             }
 
             item {
-                Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSetReceiveDevUpdates(!preferences.receiveDevUpdates) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.BugReport,
-                            contentDescription = null,
-                            tint = textColor,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Receive Dev updates",
-                                color = textColor,
-                                fontSize = 16.sp
-                            )
-                            Text(
-                                text = "Include pre-release Dev builds in update checks",
-                                color = subTextColor,
-                                fontSize = 12.sp
-                            )
-                        }
-                        LiquidGlassSwitch(
-                            checked = preferences.receiveDevUpdates,
-                            onCheckedChange = onSetReceiveDevUpdates
-                        )
-                    }
-    
+                SettingsToggleRowItem(
+                    icon = Icons.Default.BugReport,
+                    title = "Receive Dev updates",
+                    subtitle = "Include pre-release Dev builds in update checks",
+                    checked = preferences.receiveDevUpdates,
+                    textColor = textColor,
+                    subTextColor = subTextColor,
+                    onCheckedChange = onSetReceiveDevUpdates
+                )
             }
 
             // 11. About
@@ -948,7 +924,7 @@ fun SettingsScreen(
     }
 
     if (showSwipeDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showSwipeDialog = false },
             title = { Text("Swipe Actions") },
             text = {
@@ -1034,21 +1010,14 @@ private fun GlassNavStyleDialog(
         )
     }
 
-    Dialog(
+    LiquidGlassCustomDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        cornerRadius = 24.dp
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 8.dp
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -1258,7 +1227,6 @@ private fun GlassNavStyleDialog(
                     }
                 }
             }
-        }
     }
 }
 
@@ -1341,8 +1309,10 @@ private fun GlassStyleSliderRow(
 private fun SettingsToggleRowItem(
     icon: ImageVector,
     title: String,
+    subtitle: String? = null,
     checked: Boolean,
     textColor: Color,
+    subTextColor: Color = textColor.copy(alpha = 0.65f),
     onCheckedChange: (Boolean) -> Unit
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
@@ -1384,13 +1354,25 @@ private fun SettingsToggleRowItem(
                 )
             }
             Spacer(Modifier.width(14.dp))
-            Text(
-                text = title,
-                color = textColor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = textColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        color = subTextColor,
+                        fontSize = 12.sp
+                    )
+                }
+            }
             LiquidGlassSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange
