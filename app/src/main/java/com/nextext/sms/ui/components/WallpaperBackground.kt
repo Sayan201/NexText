@@ -5,10 +5,24 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -146,26 +160,26 @@ fun WallpaperPreviewCard(
     onClick: () -> Unit
 ) {
     val borderColor = if (selected) {
-        androidx.compose.material3.MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.primary
     } else {
         Color.White.copy(alpha = 0.14f)
     }
-    androidx.compose.foundation.layout.Column(
-        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(68.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(width = 68.dp, height = 96.dp)
-                .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(Color.Black)
-                .androidx.compose.foundation.border(
+                .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = borderColor,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
-                .androidx.compose.foundation.clickable(onClick = onClick),
-            contentAlignment = androidx.compose.ui.Alignment.Center
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
         ) {
             WallpaperBackground(
                 preset = preset,
@@ -173,22 +187,22 @@ fun WallpaperPreviewCard(
                 dimPercent = 0
             )
             if (preset == WallpaperPreset.CUSTOM && customUri.isNullOrBlank()) {
-                androidx.compose.material3.Text(
+                Text(
                     text = "+",
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 22.sp
                 )
             }
         }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-        androidx.compose.material3.Text(
+        Spacer(Modifier.height(4.dp))
+        Text(
             text = preset.label,
             fontSize = 11.sp,
             maxLines = 1,
             color = if (selected) {
-                androidx.compose.material3.MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.primary
             } else {
-                androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onSurfaceVariant
             }
         )
     }
