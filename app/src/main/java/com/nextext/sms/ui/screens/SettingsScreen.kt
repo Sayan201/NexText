@@ -77,6 +77,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -665,10 +666,11 @@ fun SettingsScreen(
 
             // 8b. Wallpaper
             item {
+                val isLightTheme = bgColor.luminance() > 0.5f
                 SettingsRowItem(
                     icon = Icons.Default.Palette,
                     title = "Wallpaper",
-                    trailingText = preferences.appWallpaper.label,
+                    trailingText = if (isLightTheme) "Dark theme only" else preferences.appWallpaper.label,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showWallpaperDialog = true }

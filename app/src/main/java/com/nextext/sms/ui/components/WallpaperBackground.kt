@@ -4,26 +4,34 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +41,72 @@ import com.nextext.sms.R
 import com.nextext.sms.data.preferences.WallpaperPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+val LocalGlassWallpaperActive = compositionLocalOf { false }
+
+/**
+ * Renders a see-through frosted glass slab when a dark-theme wallpaper is active,
+ * falling back to a standard Material Card otherwise (e.g., Light theme or no wallpaper).
+ */
+@Composable
+fun GlassSlabCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(20.dp),
+    tintColor: Color? = null,
+    defaultContainerColor: Color? = null,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val glassActive = LocalGlassWallpaperActive.current
+    val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+
+    if (!glassActive) {
+        val colors = if (defaultContainerColor != null) {
+            CardDefaults.cardColors(containerColor = defaultContainerColor)
+        } else {
+            CardDefaults.cardColors()
+        }
+        Card(
+            modifier = modifier.then(clickableModifier),
+            shape = shape,
+            colors = colors,
+            content = content
+        )
+        return
+    }
+
+    val topStop = tintColor?.copy(alpha = 0.24f) ?: Color.White.copy(alpha = 0.12f)
+    val midStop = tintColor?.copy(alpha = 0.12f) ?: Color(0xFF141824).copy(alpha = 0.34f)
+    val bottomStop = Color(0xFF07090F).copy(alpha = 0.44f)
+
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .then(clickableModifier),
+        shape = shape,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.30f),
+                    Color.White.copy(alpha = 0.11f),
+                    Color.White.copy(alpha = 0.04f)
+                )
+            )
+        )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Column(
+                modifier = Modifier.background(
+                    Brush.verticalGradient(listOf(topStop, midStop, bottomStop))
+                ),
+                content = content
+            )
+        }
+    }
+}
 
 @DrawableRes
 fun WallpaperPreset.drawableRes(): Int? = when (this) {

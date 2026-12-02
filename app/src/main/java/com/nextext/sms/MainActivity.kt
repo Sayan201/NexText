@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,6 +48,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,11 +72,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.nextext.sms.data.preferences.ThemeMode
+import com.nextext.sms.data.preferences.WallpaperPreset
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.sms.NotificationHelper
 import com.nextext.sms.ui.components.LiquidGlassNavBottomBar
 import com.nextext.sms.ui.components.LiquidGlassTabItem
+import com.nextext.sms.ui.components.LocalGlassWallpaperActive
 import com.nextext.sms.ui.components.UpdateFlyoutDialog
+import com.nextext.sms.ui.components.WallpaperBackground
 import com.nextext.sms.ui.screens.ComposeScreen
 import com.nextext.sms.ui.screens.FinanceScreen
 import com.nextext.sms.ui.screens.InboxScreen
@@ -326,7 +332,14 @@ private fun NexTextApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = prefs.useMaterial3Design && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)
+    val isDarkTheme = when (prefs.themeMode) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val glassWallpaperActive = isDarkTheme && prefs.appWallpaper != WallpaperPreset.NONE
 
+    CompositionLocalProvider(LocalGlassWallpaperActive provides glassWallpaperActive) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -380,24 +393,10 @@ private fun NexTextApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            if (currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
-                com.nextext.sms.ui.components.WallpaperBackground(
-                    preset = prefs.appWallpaper,
-                    customUri = prefs.appWallpaperUri,
-                    dimPercent = prefs.wallpaperDimPercent
-                )
-            }
-            NavHost(
-                navController = navController,
-                startDestination = Routes.INBOX,
-                enterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },
-                exitTransition = { fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) },
-                popEnterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },
-                popExitTransition = { fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) },
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .onGloballyPositioned { coords ->
@@ -411,6 +410,27 @@ private fun NexTextApp(
                     }
                     .haze(state = hazeState)
             ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                )
+                if (isDarkTheme && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
+                    WallpaperBackground(
+                        preset = prefs.appWallpaper,
+                        customUri = prefs.appWallpaperUri,
+                        dimPercent = prefs.wallpaperDimPercent
+                    )
+                }
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.INBOX,
+                    enterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },
+                    exitTransition = { fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) },
+                    modifier = Modifier.fillMaxSize()
+                ) {
             composable(Routes.INBOX) {
                 InboxScreen(
                     threads = threads,
@@ -684,8 +704,8 @@ private fun NexTextApp(
                         }
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },
-                    chatWallpaper = prefs.chatWallpaper,
-                    chatWallpaperUri = prefs.chatWallpaperUri,
+                    chatWallpaper = if (isDarkTheme) prefs.chatWallpaper else WallpaperPreset.NONE,
+                    chatWallpaperUri = if (isDarkTheme) prefs.chatWallpaperUri else null,
                     wallpaperDimPercent = prefs.wallpaperDimPercent,
                     onToggleStar = viewModel::toggleMessageStarred,
                     onDeleteMessage = viewModel::deleteMessage,
@@ -711,6 +731,7 @@ private fun NexTextApp(
                 )
             }
         }
+            }
 
         AnimatedVisibility(
             visible = !prefs.useMaterial3Design && (
@@ -824,5 +845,6 @@ private fun NexTextApp(
             )
         }
         }
+    }
     }
 }

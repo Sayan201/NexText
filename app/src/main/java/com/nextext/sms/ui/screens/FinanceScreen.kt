@@ -25,10 +25,9 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import com.nextext.sms.ui.components.GlassSlabCard
+import com.nextext.sms.ui.components.LocalGlassWallpaperActive
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nextext.sms.data.local.TransactionEntity
@@ -209,6 +210,7 @@ fun FinanceScreen(
                 }
 
                 item {
+                    val glassActive = LocalGlassWallpaperActive.current
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -219,7 +221,30 @@ fun FinanceScreen(
                             FilterChip(
                                 selected = selectedFilter == filter,
                                 onClick = { selectedFilter = filter },
-                                label = { Text(filter.label) }
+                                label = { Text(filter.label) },
+                                colors = if (glassActive) {
+                                    FilterChipDefaults.filterChipColors(
+                                        containerColor = Color(0xFF0A0D14).copy(alpha = 0.36f),
+                                        labelColor = Color.White.copy(alpha = 0.85f),
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                        selectedLabelColor = Color.White
+                                    )
+                                } else {
+                                    FilterChipDefaults.filterChipColors()
+                                },
+                                border = if (glassActive) {
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selectedFilter == filter,
+                                        borderColor = Color.White.copy(alpha = 0.20f),
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                    )
+                                } else {
+                                    FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selectedFilter == filter
+                                    )
+                                }
                             )
                         }
                     }
@@ -321,15 +346,22 @@ fun FinanceScreen(
 
 @Composable
 private fun MonthlyOverviewCard(state: FinanceDashboardState) {
-    Card(
+    val glassActive = LocalGlassWallpaperActive.current
+    val titleColor = if (glassActive) Color.White.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onPrimaryContainer
+    val subColor = if (glassActive) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+    val debitColor = if (glassActive) Color(0xFFF87171) else Color(0xFFB91C1C)
+    val creditColor = if (glassActive) Color(0xFF4ADE80) else Color(0xFF15803D)
+
+    GlassSlabCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        tintColor = MaterialTheme.colorScheme.primary,
+        defaultContainerColor = MaterialTheme.colorScheme.primaryContainer
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "This Month Overview",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = titleColor
             )
             Spacer(Modifier.height(10.dp))
             Row(
@@ -340,26 +372,26 @@ private fun MonthlyOverviewCard(state: FinanceDashboardState) {
                     Text(
                         text = "Spent",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = subColor
                     )
                     Text(
                         text = Formatters.formatCurrency(state.monthlyDebitTotal, state.primaryCurrency),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFB91C1C)
+                        color = debitColor
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "Credited",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = subColor
                     )
                     Text(
                         text = Formatters.formatCurrency(state.monthlyCreditTotal, state.primaryCurrency),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF15803D)
+                        color = creditColor
                     )
                 }
             }
@@ -369,9 +401,9 @@ private fun MonthlyOverviewCard(state: FinanceDashboardState) {
 
 @Composable
 private fun AccountSummaryCard(account: AccountCardSummary) {
-    Card(
+    GlassSlabCard(
         modifier = Modifier.width(196.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        defaultContainerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
@@ -408,7 +440,7 @@ private fun AccountSummaryCard(account: AccountCardSummary) {
 @Composable
 private fun SpendBreakdownCard(state: FinanceDashboardState) {
     val total = state.monthlyDebitTotal.coerceAtLeast(1.0)
-    Card(modifier = Modifier.fillMaxWidth()) {
+    GlassSlabCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = "Spend by Category",
@@ -448,14 +480,19 @@ private fun TransactionRowCard(
     onEditClick: () -> Unit,
     onClick: () -> Unit
 ) {
+    val glassActive = LocalGlassWallpaperActive.current
     val isOutflow = tx.type.isOutflow
-    val amountColor = if (isOutflow) Color(0xFFDC2626) else Color(0xFF15803D)
+    val amountColor = when {
+        isOutflow && glassActive -> Color(0xFFF87171)
+        isOutflow -> Color(0xFFDC2626)
+        glassActive -> Color(0xFF4ADE80)
+        else -> Color(0xFF15803D)
+    }
     val prefix = if (isOutflow) "-" else "+"
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
+    GlassSlabCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier

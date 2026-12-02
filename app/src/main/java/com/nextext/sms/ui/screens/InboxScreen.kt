@@ -61,9 +61,9 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import com.nextext.sms.ui.components.GlassSlabCard
+import com.nextext.sms.ui.components.LocalGlassWallpaperActive
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1209,11 +1209,12 @@ private fun OnboardingBanner(
     actionLabel: String,
     onClick: () -> Unit
 ) {
-    Card(
+    GlassSlabCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))
+        tintColor = MaterialTheme.colorScheme.primary,
+        defaultContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1249,11 +1250,13 @@ private fun RecentOtpCard(
     message: MessageEntity,
     onCopy: () -> Unit
 ) {
-    Card(
+    val glassActive = LocalGlassWallpaperActive.current
+    GlassSlabCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+        tintColor = MaterialTheme.colorScheme.primary,
+        defaultContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1269,7 +1272,7 @@ private fun RecentOtpCard(
                     text = message.otpCode.orEmpty(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = if (glassActive) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
             Button(

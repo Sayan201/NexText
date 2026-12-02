@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -48,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.nextext.sms.ui.components.GlassSlabCard
+import com.nextext.sms.ui.components.LocalGlassWallpaperActive
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -143,6 +144,19 @@ fun SmartHubScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            val glassActive = LocalGlassWallpaperActive.current
+            val segmentedColors = if (glassActive) {
+                SegmentedButtonDefaults.colors(
+                    activeContainerColor = accentColor.copy(alpha = 0.28f),
+                    activeContentColor = Color.White,
+                    activeBorderColor = accentColor.copy(alpha = 0.55f),
+                    inactiveContainerColor = Color(0xFF0A0D14).copy(alpha = 0.36f),
+                    inactiveContentColor = Color.White.copy(alpha = 0.78f),
+                    inactiveBorderColor = Color.White.copy(alpha = 0.22f)
+                )
+            } else {
+                SegmentedButtonDefaults.colors()
+            }
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -151,6 +165,7 @@ fun SmartHubScreen(
                 SegmentedButton(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
+                    colors = segmentedColors,
                     shape = SegmentedButtonDefaults.itemShape(0, 2)
                 ) {
                     Text("Bills & Reminders (${reminders.count { !it.isCompleted }})")
@@ -158,6 +173,7 @@ fun SmartHubScreen(
                 SegmentedButton(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
+                    colors = segmentedColors,
                     shape = SegmentedButtonDefaults.itemShape(1, 2)
                 ) {
                     Text("Trips & Orders (${transitOrders.size})")
@@ -267,10 +283,9 @@ private fun ReminderCard(
     onDelete: () -> Unit,
     onOpenSource: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = item.threadId != null, onClick = onOpenSource)
+    GlassSlabCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = if (item.threadId != null) onOpenSource else null
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -337,10 +352,9 @@ private fun TransitOrderCard(
         TransitOrderKind.DELIVERY -> Icons.Default.LocalShipping
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenSource)
+    GlassSlabCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onOpenSource
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
