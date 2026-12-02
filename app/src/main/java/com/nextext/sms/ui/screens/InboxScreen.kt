@@ -142,6 +142,7 @@ fun InboxScreen(
     onOpenThread: (ThreadSummary) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenBlocked: () -> Unit = {},
     onOpenCompose: () -> Unit,
     onSyncClick: () -> Unit,
     onToggleUnreadOnly: () -> Unit,
@@ -263,7 +264,7 @@ fun InboxScreen(
                                 },
                                 onBlocked = {
                                     showTopOverflowMenu = false
-                                    onOpenSettings()
+                                    onOpenBlocked()
                                 },
                                 onInviteFriends = {
                                     showTopOverflowMenu = false

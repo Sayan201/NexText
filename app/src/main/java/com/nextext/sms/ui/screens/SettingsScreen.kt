@@ -133,6 +133,7 @@ fun SettingsScreen(
     onLinkDriveFolder: () -> Unit = {},
     onUnlinkDriveFolder: () -> Unit = {},
     onUnblockSender: (String) -> Unit,
+    onOpenBlocked: () -> Unit = {},
     isCheckingUpdates: Boolean = false,
     onCheckForUpdates: () -> Unit = {},
     onSetReceiveDevUpdates: (Boolean) -> Unit = {}
@@ -144,7 +145,6 @@ fun SettingsScreen(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
     var showMenuHandednessDialog by remember { mutableStateOf(false) }
-    var showBlockedDialog by remember { mutableStateOf(false) }
 
     // Everything below follows the active scheme, so Light actually reaches
     // this screen and Dark stays AMOLED black through the theme itself.
@@ -495,7 +495,7 @@ fun SettingsScreen(
                     trailingText = if (blockedSenders.isEmpty()) "None" else "${blockedSenders.size} blocked",
                     textColor = textColor,
                     subTextColor = subTextColor,
-                    onClick = { showBlockedDialog = true }
+                    onClick = onOpenBlocked
                 )
             }
 
@@ -784,53 +784,6 @@ fun SettingsScreen(
 
             }
         }
-    }
-
-    if (showBlockedDialog) {
-        val view = androidx.compose.ui.platform.LocalView.current
-        LiquidGlassDialog(
-            onDismissRequest = { showBlockedDialog = false },
-            title = { Text("Blocked numbers") },
-            text = {
-                if (blockedSenders.isEmpty()) {
-                    Text(
-                        "No blocked numbers.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        blockedSenders.forEach { sender ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = sender.displayAddress,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1
-                                )
-                                TextButton(
-                                    onClick = {
-                                        com.nextext.sms.ui.util.Haptics.tap(view)
-                                        onUnblockSender(sender.normalizedAddress)
-                                    }
-                                ) {
-                                    Text("Unblock")
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showBlockedDialog = false }) { Text("Close") }
-            }
-        )
     }
 
     if (showAboutDialog) {

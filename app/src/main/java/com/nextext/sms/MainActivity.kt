@@ -205,6 +205,7 @@ private object Routes {
     const val SMART_HUB = "smarthub"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
+    const val BLOCKED_SENDERS = "blocked_senders"
     const val COMPOSE = "compose?address={address}&body={body}"
     const val THREAD = "thread/{threadId}?title={title}&address={address}"
 
@@ -425,6 +426,7 @@ private fun NexTextApp(
                     },
                     onOpenSearch = { navController.navigate(Routes.SEARCH) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenBlocked = { navController.navigate(Routes.BLOCKED_SENDERS) },
                     onOpenCompose = { navController.navigate(Routes.composeRoute()) },
                     onSyncClick = { viewModel.syncSms(showFeedback = true) },
                     onToggleUnreadOnly = viewModel::toggleUnreadOnly,
@@ -533,12 +535,21 @@ private fun NexTextApp(
                 )
             }
 
+            composable(Routes.BLOCKED_SENDERS) {
+                com.nextext.sms.ui.screens.BlockedSendersScreen(
+                    blockedSenders = blockedSenders,
+                    onBack = { navController.popBackStack() },
+                    onUnblockSender = viewModel::unblockSender
+                )
+            }
+
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     preferences = prefs,
                     isDefaultSmsApp = isDefaultSmsApp,
                     blockedSenders = blockedSenders,
                     onBack = { navController.popBackStack() },
+                    onOpenBlocked = { navController.navigate(Routes.BLOCKED_SENDERS) },
                     onRequestDefaultSms = {
                         onRequestDefaultSms { defaultSmsLauncher.launch(it) }
                     },
