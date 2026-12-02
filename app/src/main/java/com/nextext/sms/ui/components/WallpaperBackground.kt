@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -45,8 +46,8 @@ import kotlinx.coroutines.withContext
 val LocalGlassWallpaperActive = compositionLocalOf { false }
 
 /**
- * Renders a see-through frosted glass slab when a dark-theme wallpaper is active,
- * falling back to a standard Material Card otherwise (e.g., Light theme or no wallpaper).
+ * Renders a see-through frosted glass slab when a dark-theme wallpaper is active OR
+ * in Light theme (frosted light slab), falling back to a standard Card in plain dark mode.
  */
 @Composable
 fun GlassSlabCard(
@@ -58,9 +59,10 @@ fun GlassSlabCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val glassActive = LocalGlassWallpaperActive.current
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
 
-    if (!glassActive) {
+    if (!glassActive && !isLight) {
         val colors = if (defaultContainerColor != null) {
             CardDefaults.cardColors(containerColor = defaultContainerColor)
         } else {
@@ -75,9 +77,36 @@ fun GlassSlabCard(
         return
     }
 
-    val topStop = tintColor?.copy(alpha = 0.24f) ?: Color.White.copy(alpha = 0.12f)
-    val midStop = tintColor?.copy(alpha = 0.12f) ?: Color(0xFF141824).copy(alpha = 0.34f)
-    val bottomStop = Color(0xFF07090F).copy(alpha = 0.44f)
+    val gradientStops = if (glassActive) {
+        val topStop = tintColor?.copy(alpha = 0.24f) ?: Color.White.copy(alpha = 0.12f)
+        val midStop = tintColor?.copy(alpha = 0.12f) ?: Color(0xFF141824).copy(alpha = 0.34f)
+        val bottomStop = Color(0xFF07090F).copy(alpha = 0.44f)
+        listOf(topStop, midStop, bottomStop)
+    } else {
+        // Light theme frosted glass slab
+        val topStop = Color.White.copy(alpha = 0.88f)
+        val midStop = tintColor?.copy(alpha = 0.12f) ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.60f)
+        val bottomStop = Color.White.copy(alpha = 0.74f)
+        listOf(topStop, midStop, bottomStop)
+    }
+
+    val borderBrush = if (glassActive) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.30f),
+                Color.White.copy(alpha = 0.11f),
+                Color.White.copy(alpha = 0.04f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.95f),
+                Color(0xFF0F172A).copy(alpha = 0.10f),
+                Color(0xFF0F172A).copy(alpha = 0.06f)
+            )
+        )
+    }
 
     Surface(
         modifier = modifier
@@ -86,22 +115,11 @@ fun GlassSlabCard(
         shape = shape,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            brush = Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.30f),
-                    Color.White.copy(alpha = 0.11f),
-                    Color.White.copy(alpha = 0.04f)
-                )
-            )
-        )
+        border = BorderStroke(width = 1.dp, brush = borderBrush)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Column(
-                modifier = Modifier.background(
-                    Brush.verticalGradient(listOf(topStop, midStop, bottomStop))
-                ),
+                modifier = Modifier.background(Brush.verticalGradient(gradientStops)),
                 content = content
             )
         }

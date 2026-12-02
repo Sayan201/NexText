@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -88,10 +89,14 @@ fun BlockedSendersScreen(
                     items = blockedSenders,
                     key = { it.normalizedAddress }
                 ) { sender ->
+                    val isLight = bgColor.luminance() > 0.5f
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = Color(0xFF0E0E11),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                        color = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(

@@ -59,8 +59,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -237,6 +239,9 @@ fun ThreadScreen(
     val canReply = !SenderIdUtils.isShortCodeOrAlphanumericSender(effectiveAddress) ||
         effectiveAddress.any(Char::isDigit)
 
+    val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+
     Box(modifier = Modifier.fillMaxSize()) {
         com.nextext.sms.ui.components.WallpaperBackground(
             preset = chatWallpaper,
@@ -244,20 +249,47 @@ fun ThreadScreen(
             dimPercent = wallpaperDimPercent
         )
         Scaffold(
-            containerColor = if (chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE) {
+            containerColor = if (hasWallpaper) {
                 Color.Transparent
             } else {
                 MaterialTheme.colorScheme.background
             },
         modifier = Modifier.imePadding(),
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                ),
+            val topBarGlassModifier = when {
+                hasWallpaper -> Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF06080E).copy(alpha = 0.56f),
+                            Color(0xFF0B0F18).copy(alpha = 0.30f)
+                        )
+                    )
+                )
+                isLight -> Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.86f),
+                            Color.White.copy(alpha = 0.68f)
+                        )
+                    )
+                )
+                else -> Modifier.background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF06080E).copy(alpha = 0.72f),
+                            Color(0xFF0B0F18).copy(alpha = 0.45f)
+                        )
+                    )
+                )
+            }
+            Column(modifier = topBarGlassModifier) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -351,19 +383,33 @@ fun ThreadScreen(
                         }
                     }
                 }
-            )
+                )
+                HorizontalDivider(
+                    thickness = 0.7.dp,
+                    color = if (isLight) {
+                        Color(0xFF0F172A).copy(alpha = 0.08f)
+                    } else {
+                        Color.White.copy(alpha = 0.16f)
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding() + 10.dp,
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = 10.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(messages, key = { it.id }) { msg ->
@@ -562,17 +608,25 @@ private fun Photo3SendBar(
     onSend: () -> Unit
 ) {
     val view = LocalView.current
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
+        color = if (isLight) MaterialTheme.colorScheme.surfaceVariant else Color.Black,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .navigationBarsPadding()
         ) {
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
             if (attachmentPath != null) {
                 Row(
                     modifier = Modifier

@@ -243,57 +243,13 @@ fun SettingsScreen(
 
             // 2. Swap menu bar positions
             item {
-                val view = androidx.compose.ui.platform.LocalView.current
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF0E0E11),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                    onClick = {
-                        com.nextext.sms.ui.util.Haptics.tick(view)
-                        onSetSwapMenuBarPositions(!preferences.swapMenuBarPositions)
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SwapVert,
-                                contentDescription = null,
-                                tint = textColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Text(
-                            text = "Swap menu bar positions",
-                            color = textColor,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = preferences.swapMenuBarPositions,
-                            onCheckedChange = {
-                                com.nextext.sms.ui.util.Haptics.tick(view)
-                                onSetSwapMenuBarPositions(it)
-                            }
-                        )
-                    }
-                }
-
+                SettingsToggleRowItem(
+                    icon = Icons.Default.SwapVert,
+                    title = "Swap menu bar positions",
+                    checked = preferences.swapMenuBarPositions,
+                    textColor = textColor,
+                    onCheckedChange = onSetSwapMenuBarPositions
+                )
             }
 
             // 2b. Menu side (left- or right-handed flyouts)
@@ -679,57 +635,13 @@ fun SettingsScreen(
 
             // 9. Show quick replies
             item {
-                val view = androidx.compose.ui.platform.LocalView.current
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color(0xFF0E0E11),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                    onClick = {
-                        com.nextext.sms.ui.util.Haptics.tick(view)
-                        onSetShowQuickReplies(!preferences.showQuickReplies)
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Quickreply,
-                                contentDescription = null,
-                                tint = textColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Text(
-                            text = "Show quick replies",
-                            color = textColor,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Switch(
-                            checked = preferences.showQuickReplies,
-                            onCheckedChange = {
-                                com.nextext.sms.ui.util.Haptics.tick(view)
-                                onSetShowQuickReplies(it)
-                            }
-                        )
-                    }
-                }
-
+                SettingsToggleRowItem(
+                    icon = Icons.Default.Quickreply,
+                    title = "Show quick replies",
+                    checked = preferences.showQuickReplies,
+                    textColor = textColor,
+                    onCheckedChange = onSetShowQuickReplies
+                )
             }
 
             // 10. Check for updates
@@ -1400,6 +1312,71 @@ private fun GlassStyleSliderRow(
 }
 
 @Composable
+private fun SettingsToggleRowItem(
+    icon: ImageVector,
+    title: String,
+    checked: Boolean,
+    textColor: Color,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val containerColor = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11)
+    val borderColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
+    val iconCircleColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+        onClick = {
+            com.nextext.sms.ui.util.Haptics.tick(view)
+            onCheckedChange(!checked)
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(iconCircleColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Text(
+                text = title,
+                color = textColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = {
+                    com.nextext.sms.ui.util.Haptics.tick(view)
+                    onCheckedChange(it)
+                }
+            )
+        }
+    }
+}
+
+@Composable
 private fun SettingsRowItem(
     icon: ImageVector,
     title: String,
@@ -1409,13 +1386,18 @@ private fun SettingsRowItem(
     onClick: () -> Unit
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val containerColor = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11)
+    val borderColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
+    val iconCircleColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 5.dp),
         shape = RoundedCornerShape(20.dp),
-        color = Color(0xFF0E0E11),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        color = containerColor,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
         onClick = {
             com.nextext.sms.ui.util.Haptics.tick(view)
             onClick()
@@ -1431,7 +1413,7 @@ private fun SettingsRowItem(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(iconCircleColor),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

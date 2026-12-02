@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.nextext.sms.data.local.ReminderEntity
 import com.nextext.sms.data.local.TransitOrderEntity
 import com.nextext.sms.domain.model.ReminderKind
@@ -145,8 +146,9 @@ fun SmartHubScreen(
                 .padding(innerPadding)
         ) {
             val glassActive = LocalGlassWallpaperActive.current
-            val segmentedColors = if (glassActive) {
-                SegmentedButtonDefaults.colors(
+            val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+            val segmentedColors = when {
+                glassActive -> SegmentedButtonDefaults.colors(
                     activeContainerColor = accentColor.copy(alpha = 0.28f),
                     activeContentColor = Color.White,
                     activeBorderColor = accentColor.copy(alpha = 0.55f),
@@ -154,8 +156,15 @@ fun SmartHubScreen(
                     inactiveContentColor = Color.White.copy(alpha = 0.78f),
                     inactiveBorderColor = Color.White.copy(alpha = 0.22f)
                 )
-            } else {
-                SegmentedButtonDefaults.colors()
+                isLight -> SegmentedButtonDefaults.colors(
+                    activeContainerColor = accentColor.copy(alpha = 0.16f),
+                    activeContentColor = accentColor,
+                    activeBorderColor = accentColor.copy(alpha = 0.45f),
+                    inactiveContainerColor = Color.White.copy(alpha = 0.78f),
+                    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                    inactiveBorderColor = Color(0xFF0F172A).copy(alpha = 0.10f)
+                )
+                else -> SegmentedButtonDefaults.colors()
             }
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier

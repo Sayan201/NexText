@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import com.nextext.sms.ui.components.GlassSlabCard
@@ -211,6 +212,7 @@ fun FinanceScreen(
 
                 item {
                     val glassActive = LocalGlassWallpaperActive.current
+                    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -222,25 +224,35 @@ fun FinanceScreen(
                                 selected = selectedFilter == filter,
                                 onClick = { selectedFilter = filter },
                                 label = { Text(filter.label) },
-                                colors = if (glassActive) {
-                                    FilterChipDefaults.filterChipColors(
+                                colors = when {
+                                    glassActive -> FilterChipDefaults.filterChipColors(
                                         containerColor = Color(0xFF0A0D14).copy(alpha = 0.36f),
                                         labelColor = Color.White.copy(alpha = 0.85f),
                                         selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
                                         selectedLabelColor = Color.White
                                     )
-                                } else {
-                                    FilterChipDefaults.filterChipColors()
+                                    isLight -> FilterChipDefaults.filterChipColors(
+                                        containerColor = Color.White.copy(alpha = 0.78f),
+                                        labelColor = MaterialTheme.colorScheme.onSurface,
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                        selectedLabelColor = MaterialTheme.colorScheme.primary
+                                    )
+                                    else -> FilterChipDefaults.filterChipColors()
                                 },
-                                border = if (glassActive) {
-                                    FilterChipDefaults.filterChipBorder(
+                                border = when {
+                                    glassActive -> FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selectedFilter == filter,
                                         borderColor = Color.White.copy(alpha = 0.20f),
                                         selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
                                     )
-                                } else {
-                                    FilterChipDefaults.filterChipBorder(
+                                    isLight -> FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selectedFilter == filter,
+                                        borderColor = Color(0xFF0F172A).copy(alpha = 0.10f),
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                    )
+                                    else -> FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selectedFilter == filter
                                     )
