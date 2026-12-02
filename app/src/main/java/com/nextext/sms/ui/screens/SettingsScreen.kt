@@ -58,8 +58,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.nextext.sms.ui.components.LiquidGlassSwitch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -688,7 +688,7 @@ fun SettingsScreen(
                                 fontSize = 12.sp
                             )
                         }
-                        Switch(
+                        LiquidGlassSwitch(
                             checked = preferences.receiveDevUpdates,
                             onCheckedChange = onSetReceiveDevUpdates
                         )
@@ -1391,12 +1391,9 @@ private fun SettingsToggleRowItem(
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
             )
-            Switch(
+            LiquidGlassSwitch(
                 checked = checked,
-                onCheckedChange = {
-                    com.nextext.sms.ui.util.Haptics.tick(view)
-                    onCheckedChange(it)
-                }
+                onCheckedChange = onCheckedChange
             )
         }
     }
@@ -1481,7 +1478,6 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val view = androidx.compose.ui.platform.LocalView.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1493,12 +1489,9 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(
+        LiquidGlassSwitch(
             checked = checked,
-            onCheckedChange = {
-                com.nextext.sms.ui.util.Haptics.tick(view)
-                onCheckedChange(it)
-            }
+            onCheckedChange = onCheckedChange
         )
     }
 }

@@ -393,7 +393,26 @@ private fun NexTextApp(
         val hazeState = remember { HazeState() }
         val backdropLayer = rememberGraphicsLayer()
         var backdropOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+        val menuHostState = remember { com.nextext.sms.ui.components.GlassMenuHostState() }
+        val glassBackdropInfo = remember(
+            hazeState,
+            backdropLayer,
+            prefs.glassBarFrostPercent,
+            prefs.glassBarRimBrightnessPercent
+        ) {
+            com.nextext.sms.ui.components.GlassBackdropInfo(
+                hazeState = hazeState,
+                backdropLayer = backdropLayer,
+                backdropOriginInRoot = { backdropOriginInRoot },
+                frostPercent = prefs.glassBarFrostPercent,
+                rimBrightnessPercent = prefs.glassBarRimBrightnessPercent
+            )
+        }
         val context = LocalContext.current
+        CompositionLocalProvider(
+            com.nextext.sms.ui.components.LocalGlassBackdrop provides glassBackdropInfo,
+            com.nextext.sms.ui.components.LocalGlassMenuHost provides menuHostState
+        ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -841,6 +860,12 @@ private fun NexTextApp(
                 },
                 onComposeClick = { navController.navigate(Routes.composeRoute()) }
             )
+        }
+
+        com.nextext.sms.ui.components.GlassMenuHostOverlay(
+            state = menuHostState,
+            modifier = Modifier.matchParentSize()
+        )
         }
 
         val pendingUpdate = updateState.availableUpdate

@@ -339,7 +339,7 @@ fun TopCategoryFilterTabs(
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-private fun RealRefractionGlassLayer(
+internal fun RealRefractionGlassLayer(
     backdropLayer: GraphicsLayer,
     backdropOriginInRoot: Offset,
     shape: Shape,
