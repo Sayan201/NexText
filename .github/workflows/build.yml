@@ -3,17 +3,21 @@ name: Build & Test NexText APK
 on:
   push:
     branches: [main]
+    # Both spellings are accepted. A tag that never triggers CI can only ever be a tag:
+    # no workflow run, no release object, just an orphan on the Tags page. "1.6.13-dev.4"
+    # was created exactly that way and its release shipped with zero assets.
     tags:
       - "v*"
+      - "[0-9]*"
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
-      create_release:
-        description: "Build Release APK"
+      tag:
+        description: "Existing tag to rebuild and publish (blank = current branch, no release)"
         required: false
-        default: "true"
-        type: boolean
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -22,10 +26,37 @@ jobs:
   build:
     name: Test & Build Android APKs
     runs-on: ubuntu-latest
-
+    env:
+      # A push carries its own ref; a manual run can name an existing tag to recover an
+      # orphaned build (tag pushed, CI red or cancelled) without bumping the version.
+      BUILD_REF: ${{ github.event.inputs.tag || github.ref_name }}
+      IS_TAG: ${{ github.ref_type == 'tag' || github.event.inputs.tag != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      # Fail in seconds with a readable annotation instead of publishing nothing three
+      # minutes later: a tag that disagrees with versionName can only ever produce a
+      # release whose APK reports a different version, which loops the in-app updater.
+      - name: Verify tag matches the built version
+        if: env.IS_TAG == 'true'
+        run: |
+          set -euo pipefail
+          TAG="${BUILD_REF#v}"
+          VER=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          CODE=$(sed -n 's/.*versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts | head -1)
+          echo "tag=$BUILD_REF versionName=$VER versionCode=$CODE"
+          if [ -z "$VER" ]; then
+            echo "::error::Could not read versionName from app/build.gradle.kts."
+            exit 1
+          fi
+          if [ "$TAG" != "$VER" ]; then
+            echo "::error::Tag '$BUILD_REF' does not match versionName '$VER' at this commit. Bump the version, commit, then tag that commit — do not re-point the tag."
+            exit 1
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -46,6 +77,7 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
+      # Compiles main sources too (kspDebugKotlin), so this is the first real compile gate.
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
@@ -61,7 +93,7 @@ jobs:
           retention-days: 30
 
       - name: Build Release APK
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: env.IS_TAG == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -73,9 +105,10 @@ jobs:
             export KEYSTORE_FILE="${{ runner.temp }}/nextext-release.jks"
           fi
           gradle --no-daemon assembleRelease
+          ls -l app/build/outputs/apk/release/
 
       - name: Upload Release APK artifact
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: env.IS_TAG == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: NexText-Release-APK
@@ -83,26 +116,51 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # Release assets are the signed release APK only. A debug APK in the
-      # release breaks the in-app updater: it is a different signing key, so an
-      # update that lands on it fails to install, and on older builds the asset
-      # picker would choose it over the release APK. Debug builds stay available
-      # as workflow artifacts above, never as release assets.
-      - name: Determine release channel
-        id: release_meta
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          if [[ "${{ github.ref_name }}" == *"-dev"* ]] || [[ "${{ github.ref_name }}" == *"-alpha"* ]] || [[ "${{ github.ref_name }}" == *"-beta"* ]] || [[ "${{ github.ref_name }}" == *"-rc"* ]]; then
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
+  # Publishing is its own job on purpose. When it lived inside the build job, any red step
+  # skipped the release silently: the tag stayed on the Tags page with no release object and
+  # no visible reason. Now a failed build shows "Publish GitHub Release — skipped", which is
+  # the actual answer to "why is my tag not a release".
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: needs.build.result == 'success' && (github.ref_type == 'tag' || github.event.inputs.tag != '')
+    runs-on: ubuntu-latest
+    env:
+      BUILD_REF: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: NexText-Release-APK
+          path: dist
 
-      - name: Publish GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Confirm the artifact is a release APK
+        run: |
+          set -euo pipefail
+          ls -l dist
+          count=$(find dist -name '*.apk' | wc -l)
+          test "$count" -ge 1 || { echo "::error::No APK in the release artifact."; exit 1; }
+          unzip -l dist/*.apk | grep -q 'AndroidManifest.xml' \
+            || { echo "::error::Artifact is not a valid APK."; exit 1; }
+
+      # Release assets are the signed release APK only. A debug APK in the release breaks the
+      # in-app updater: different signing key, so the update fails to install.
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: ${{ steps.release_meta.outputs.prerelease }}
-          files: |
-            app/build/outputs/apk/release/*.apk
+          tag_name: ${{ env.BUILD_REF }}
+          name: ${{ env.BUILD_REF }}
+          prerelease: ${{ contains(env.BUILD_REF, '-dev') || contains(env.BUILD_REF, '-alpha') || contains(env.BUILD_REF, '-beta') || contains(env.BUILD_REF, '-rc') }}
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          files: dist/*.apk
+
+      - name: Verify the release carries an installable APK
+        run: |
+          set -euo pipefail
+          count=$(gh release view "$BUILD_REF" -R "$GITHUB_REPOSITORY" --json assets \
+            --jq '[.assets[] | select(.name | test("app-release\\.apk$"))] | length')
+          echo "app-release.apk assets on $BUILD_REF: $count"
+          test "$count" -ge 1
+          gh release view "$BUILD_REF" -R "$GITHUB_REPOSITORY" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"
