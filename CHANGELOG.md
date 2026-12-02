@@ -2,6 +2,34 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.13] — 2026-12-02
+
+First stable build of the 1.6.11–1.6.13 line; everything below was dev-only until now.
+
+### Added
+- **Photos go out over MMS.** A picked photo is copied into app-private storage, decoded, re-encoded to 1600 px at quality 88 — comfortably under the 600 KB–1 MB carrier ceiling — and handed to the platform as a multimedia message through `com.klinkerapps:android-smsmms`'s `Transaction.sendNewMessage`. The draft chip and the sent bubble render from that same copy, and `MmsSentReceiver` writes the outbox result back onto the message. Sending is gated on holding the default-SMS role.
+- **Scheduled SMS.** The composer's clock icon queues a text message as a `OneTimeWorkRequest`, so it goes out even if the app is killed. The thread shows the message only once it actually leaves the phone. Photos cannot be scheduled yet, and the composer says so instead of silently dropping the attachment.
+- **Blocked senders screen.** Reachable from the conversation list's overflow menu and from Settings.
+- **Cosmic space wallpapers and a custom photo background.** The app chrome and the message box take their background independently, and Settings offers visual preview cards instead of a filename picker.
+- **App-opening splash animation.** A vector overlay that runs from launch to first frame.
+- **Call button in the conversation top bar.**
+
+### Changed
+- **One glass recipe everywhere.** Flyout menus, press-and-hold menus, the attach sheet and every Settings dialog now share the navigation capsule's optics: milky body, a film highlight across the top, an accent glow pooling at the leading edge, and a double-band bevel rim (outer hairline plus inner reflection). Light and dark each get their own body shade so a panel stays readable over arbitrary content.
+- **Menus open out of the edge you pressed.** The pane's transform origin sits on the pressed edge and the whole pop is one spring — the leading edge races out along the pop axis while the pane thins across it, then overshoots and settles. The menu is a `Popup` rather than a Material3 `DropdownMenu`, so the overshoot is not clipped.
+- **Settings rows are cards.** Switches and rows sit on their own rounded boxes; the dashed dividers are gone.
+- **Lower capsule groups.** Personal / Transactions / Promotions, with the swap menu bar off by default.
+- **Haptics extended** to the overflow menu, switches and dialog actions.
+
+### Fixed
+- **Startup crash after the schema change.** Room is at version 4 with `MIGRATION_1_2`, `MIGRATION_2_3` and `MIGRATION_3_4`, so installs from 1.6.9 and earlier upgrade in place instead of crashing on first launch.
+- **The MMS role check** used the wrong `RoleManager` call and could refuse to send while the app already held the default-SMS role.
+- **Compile fixes across the 1.6.11–1.6.13 line:** a stray brace at the end of `ThreadScreen`, and missing imports in `MainActivity`, `WallpaperBackground`, `SettingsScreen` and `ThreadScreen`.
+
+### Known limits
+- **Incoming MMS is not downloaded.** `MmsReceiver` acknowledges the WAP push and drops it, so a received photo does not appear in the thread yet. Sending is implemented; receiving is the missing half.
+- **Scheduled sends are text-only.**
+
 ## [1.6.10-dev.4] — 2026-11-30
 
 ### Added
