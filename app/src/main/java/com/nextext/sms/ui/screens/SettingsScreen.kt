@@ -490,7 +490,7 @@ fun SettingsScreen(
             // 5b. Blocked numbers
             item {
                 SettingsRowItem(
-                    icon = Icons.Default.Close,
+                    icon = Icons.Default.Delete,
                     title = "Blocked numbers",
                     trailingText = if (blockedSenders.isEmpty()) "None" else "${blockedSenders.size} blocked",
                     textColor = textColor,
@@ -799,9 +799,7 @@ fun SettingsScreen(
                     )
                 } else {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         blockedSenders.forEach { sender ->
