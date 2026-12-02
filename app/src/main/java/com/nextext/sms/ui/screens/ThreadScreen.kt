@@ -794,6 +794,7 @@ private fun Photo3SendBar(
                 }
             }
         }
+        }
     }
 }
 
