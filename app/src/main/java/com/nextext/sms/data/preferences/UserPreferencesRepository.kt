@@ -69,7 +69,7 @@ data class UserPreferences(
     val mutePromotionsNotifications: Boolean = true,
     val showOtpCopyNotification: Boolean = true,
     val showQuickReplies: Boolean = true,
-    val swapMenuBarPositions: Boolean = false,
+    val swapMenuBarPositions: Boolean = true,
     val groupMessagingMode: GroupMessagingMode = GroupMessagingMode.BULK,
     val swipeLeftAction: SwipeAction = SwipeAction.ARCHIVE,
     val swipeRightAction: SwipeAction = SwipeAction.DELETE,
@@ -134,7 +134,7 @@ class UserPreferencesRepository(private val context: Context) {
             mutePromotionsNotifications = prefs[Keys.MUTE_PROMOS] ?: true,
             showOtpCopyNotification = prefs[Keys.OTP_NOTIFICATION] ?: true,
             showQuickReplies = prefs[Keys.SHOW_QUICK_REPLIES] ?: true,
-            swapMenuBarPositions = prefs[Keys.SWAP_MENU_BAR] ?: false,
+            swapMenuBarPositions = prefs[Keys.SWAP_MENU_BAR] ?: true,
             groupMessagingMode = prefs[Keys.GROUP_MESSAGING]?.let {
                 runCatching { GroupMessagingMode.valueOf(it) }.getOrDefault(GroupMessagingMode.BULK)
             } ?: GroupMessagingMode.BULK,

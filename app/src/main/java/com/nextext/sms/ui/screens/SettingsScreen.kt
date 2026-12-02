@@ -144,6 +144,7 @@ fun SettingsScreen(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
     var showMenuHandednessDialog by remember { mutableStateOf(false) }
+    var showBlockedDialog by remember { mutableStateOf(false) }
 
     // Everything below follows the active scheme, so Light actually reaches
     // this screen and Dark stays AMOLED black through the theme itself.
@@ -486,6 +487,16 @@ fun SettingsScreen(
 
             }
 
+            // 5b. Blocked numbers
+            item {
+                SettingsRowItem(
+                    icon = Icons.Default.Block,
+                    title = "Blocked numbers",
+                    subtitle = if (blockedSenders.isEmpty()) "None" else "${blockedSenders.size} blocked",
+                    onClick = { showBlockedDialog = true }
+                )
+            }
+
             // 6. Group Messaging
             item {
                 SettingsRowItem(
@@ -773,8 +784,58 @@ fun SettingsScreen(
         }
     }
 
+    if (showBlockedDialog) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        LiquidGlassDialog(
+            onDismissRequest = { showBlockedDialog = false },
+            title = { Text("Blocked numbers") },
+            text = {
+                if (blockedSenders.isEmpty()) {
+                    Text(
+                        "No blocked numbers.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        blockedSenders.forEach { sender ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = sender.displayAddress,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1
+                                )
+                                TextButton(
+                                    onClick = {
+                                        Haptics.tap(view)
+                                        onUnblockSender(sender.normalizedAddress)
+                                    }
+                                ) {
+                                    Text("Unblock")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBlockedDialog = false }) { Text("Close") }
+            }
+        )
+    }
+
     if (showAboutDialog) {
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { showAboutDialog = false },
             title = { Text("About NexText") },
             text = {
@@ -841,7 +902,8 @@ fun SettingsScreen(
     }
 
     if (showGroupDialog) {
-        AlertDialog(
+        val view = androidx.compose.ui.platform.LocalView.current
+        LiquidGlassDialog(
             onDismissRequest = { showGroupDialog = false },
             title = { Text("Group Messaging") },
             text = {
@@ -851,6 +913,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
+                                    Haptics.tick(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }
@@ -860,6 +923,7 @@ fun SettingsScreen(
                             RadioButton(
                                 selected = preferences.groupMessagingMode == mode,
                                 onClick = {
+                                    Haptics.tick(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }

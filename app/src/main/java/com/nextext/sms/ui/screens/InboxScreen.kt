@@ -482,6 +482,7 @@ private fun Photo5TopOverflowMenu(
         modifier = Modifier.width(225.dp),
         origin = MenuOrigin.End
     ) {
+        val view = androidx.compose.ui.platform.LocalView.current
         // 1. Unread only
         DropdownMenuItem(
             text = {
@@ -493,7 +494,10 @@ private fun Photo5TopOverflowMenu(
                     Text("Unread only", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
                     Checkbox(
                         checked = unreadOnly,
-                        onCheckedChange = { onToggleUnreadOnly() },
+                        onCheckedChange = {
+                            Haptics.tap(view)
+                            onToggleUnreadOnly()
+                        },
                         colors = CheckboxDefaults.colors(
                             checkedColor = MaterialTheme.colorScheme.primary,
                             uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -505,7 +509,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.MailOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onToggleUnreadOnly
+            onClick = {
+                Haptics.tap(view)
+                onToggleUnreadOnly()
+            }
         )
 
         // 2. Mark All As Read
@@ -514,7 +521,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onMarkAllAsRead
+            onClick = {
+                Haptics.tap(view)
+                onMarkAllAsRead()
+            }
         )
 
         // 3. Refresh Messages
@@ -523,7 +533,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onRefreshMessages
+            onClick = {
+                Haptics.tap(view)
+                onRefreshMessages()
+            }
         )
 
         // 4. Archive
@@ -532,7 +545,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Archive, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onArchive
+            onClick = {
+                Haptics.tap(view)
+                onArchive()
+            }
         )
 
         // 5. Starred
@@ -541,7 +557,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onStarred
+            onClick = {
+                Haptics.tap(view)
+                onStarred()
+            }
         )
 
         // 5. Blocked
@@ -550,7 +569,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onBlocked
+            onClick = {
+                Haptics.tap(view)
+                onBlocked()
+            }
         )
 
         // 6. Invite friends
@@ -559,7 +581,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onInviteFriends
+            onClick = {
+                Haptics.tap(view)
+                onInviteFriends()
+            }
         )
 
         // 7. Feedback
@@ -568,7 +593,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onFeedback
+            onClick = {
+                Haptics.tap(view)
+                onFeedback()
+            }
         )
 
         // 8. Settings
@@ -577,7 +605,10 @@ private fun Photo5TopOverflowMenu(
             leadingIcon = {
                 Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             },
-            onClick = onSettings
+            onClick = {
+                Haptics.tap(view)
+                onSettings()
+            }
         )
     }
 }
