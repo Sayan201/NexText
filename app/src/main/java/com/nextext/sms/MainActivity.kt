@@ -26,7 +26,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -410,6 +412,14 @@ private fun NexTextApp(
             )
         }
         val context = LocalContext.current
+        val bottomBarVisible = !prefs.useMaterial3Design && (
+            (prefs.swapMenuBarPositions && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) ||
+                (!prefs.swapMenuBarPositions && currentRoute == Routes.INBOX)
+            )
+        val needsMainBackdrop = bottomBarVisible ||
+            menuHostState.entries.isNotEmpty() ||
+            dialogHostState.entries.isNotEmpty()
+
         CompositionLocalProvider(
             com.nextext.sms.ui.components.LocalGlassBackdrop provides glassBackdropInfo,
             com.nextext.sms.ui.components.LocalGlassMenuHost provides menuHostState,
@@ -421,9 +431,8 @@ private fun NexTextApp(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
+            val backdropCaptureModifier = if (needsMainBackdrop) {
+                Modifier
                     .onGloballyPositioned { coords ->
                         backdropOriginInRoot = coords.positionInRoot()
                     }
@@ -434,6 +443,13 @@ private fun NexTextApp(
                         drawLayer(backdropLayer)
                     }
                     .haze(state = hazeState)
+            } else {
+                Modifier
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropCaptureModifier)
             ) {
                 Box(
                     modifier = Modifier
@@ -697,7 +713,17 @@ private fun NexTextApp(
                     navArgument("threadId") { type = NavType.LongType },
                     navArgument("title") { type = NavType.StringType; defaultValue = "Conversation" },
                     navArgument("address") { type = NavType.StringType; defaultValue = "" }
-                )
+                ),
+                enterTransition = {
+                    slideInHorizontally(
+                        animationSpec = tween(230, easing = FastOutSlowInEasing)
+                    ) { it / 6 } + fadeIn(tween(200, easing = FastOutSlowInEasing))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing)
+                    ) { it / 6 } + fadeOut(tween(180, easing = FastOutSlowInEasing))
+                }
             ) { entry ->
                 val threadId = entry.arguments?.getLong("threadId") ?: -1L
                 val title = entry.arguments?.getString("title") ?: "Conversation"
@@ -764,10 +790,7 @@ private fun NexTextApp(
             }
 
         AnimatedVisibility(
-            visible = !prefs.useMaterial3Design && (
-                (prefs.swapMenuBarPositions && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) ||
-                    (!prefs.swapMenuBarPositions && currentRoute == Routes.INBOX)
-                ),
+            visible = bottomBarVisible,
             enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 },
             exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)

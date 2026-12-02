@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -63,9 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
@@ -234,8 +234,10 @@ fun ThreadScreen(
         }
     }
 
-    LaunchedEffect(threadId, messages.size) {
+    LaunchedEffect(threadId) {
         onMarkRead()
+    }
+    LaunchedEffect(threadId, messages.size) {
         if (messages.isNotEmpty()) {
             listState.scrollToItem(messages.lastIndex)
         }
@@ -249,100 +251,31 @@ fun ThreadScreen(
     val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val threadHazeState = remember { HazeState() }
-    val density = LocalDensity.current
-    var topBarHeightPx by remember { mutableIntStateOf(0) }
-    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
-    val topBarPaddingDp = with(density) { topBarHeightPx.toDp() }
-    val bottomBarPaddingDp = with(density) { bottomBarHeightPx.toDp() }
 
-    Box(
+    val topBarGlassModifier = threadBarGlassModifier(
+        hazeState = threadHazeState,
+        isLight = isLight,
+        isTop = true
+    )
+    val bottomBarGlassModifier = threadBarGlassModifier(
+        hazeState = threadHazeState,
+        isLight = isLight,
+        isTop = false
+    )
+
+    Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .haze(state = threadHazeState)
-        ) {
-            Box(
+            .imePadding(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            // Upper frosted glass bar overlaying wallpaper + scrolled messages
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-            )
-            if (hasWallpaper) {
-                com.nextext.sms.ui.components.WallpaperBackground(
-                    preset = chatWallpaper,
-                    customUri = chatWallpaperUri,
-                    dimPercent = wallpaperDimPercent,
-                    lightScrim = isLight
-                )
-            }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = topBarPaddingDp + 10.dp,
-                    start = 12.dp,
-                    end = 12.dp,
-                    bottom = bottomBarPaddingDp + 10.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .fillMaxWidth()
+                    .then(topBarGlassModifier)
             ) {
-                items(messages, key = { it.id }) { msg ->
-                    val smartCard = remember(msg.id, msg.body, msg.otpCode) {
-                        SmartSmsCardParser.parse(msg)
-                    }
-                    if (smartCard != null) {
-                        HyperOsSmartSmsCard(
-                            message = msg,
-                            card = smartCard,
-                            onCopyOtp = { otp ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                onShowMessage("OTP $otp copied")
-                            },
-                            onCopyCode = { code, label ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
-                                onShowMessage("$label $code copied")
-                            },
-                            onLongClick = {}
-                        )
-                    } else {
-                        Photo4MessageBubble(
-                            message = msg,
-                            onCopyOtp = { otp ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                onShowMessage("OTP $otp copied")
-                            },
-                            onCopyBody = {
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
-                                onShowMessage("Message copied")
-                            },
-                            onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
-                            onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Upper frosted glass bar overlaying wallpaper + scrolled messages
-        val topBarGlassModifier = threadBarGlassModifier(
-            hazeState = threadHazeState,
-            isLight = isLight,
-            isTop = true
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .onGloballyPositioned { coords -> topBarHeightPx = coords.size.height }
-                .then(topBarGlassModifier)
-        ) {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
@@ -452,21 +385,15 @@ fun ThreadScreen(
                     Color.White.copy(alpha = 0.18f)
                 }
             )
-        }
-
-        // Lower frosted glass bar matching the upper bar across both Light and Dark themes
-        val bottomBarGlassModifier = threadBarGlassModifier(
-            hazeState = threadHazeState,
-            isLight = isLight,
-            isTop = false
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .onGloballyPositioned { coords -> bottomBarHeightPx = coords.size.height }
-                .then(bottomBarGlassModifier)
-        ) {
+            }
+        },
+        bottomBar = {
+            // Lower frosted glass bar matching the upper bar across both Light and Dark themes
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(bottomBarGlassModifier)
+            ) {
             if (canReply) {
                 Photo3SendBar(
                     draft = draft,
@@ -575,7 +502,79 @@ fun ThreadScreen(
                     )
                 }
             }
+            }
         }
+    ) { scaffoldPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .haze(state = threadHazeState)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            )
+            if (hasWallpaper) {
+                com.nextext.sms.ui.components.WallpaperBackground(
+                    preset = chatWallpaper,
+                    customUri = chatWallpaperUri,
+                    dimPercent = wallpaperDimPercent,
+                    lightScrim = isLight
+                )
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = scaffoldPadding.calculateTopPadding() + 10.dp,
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + 10.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(messages, key = { it.id }) { msg ->
+                    val smartCard = remember(msg.id, msg.body, msg.otpCode) {
+                        SmartSmsCardParser.parse(msg)
+                    }
+                    if (smartCard != null) {
+                        HyperOsSmartSmsCard(
+                            message = msg,
+                            card = smartCard,
+                            onCopyOtp = { otp ->
+                                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                onShowMessage("OTP $otp copied")
+                            },
+                            onCopyCode = { code, label ->
+                                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
+                                onShowMessage("$label $code copied")
+                            },
+                            onLongClick = {}
+                        )
+                    } else {
+                        Photo4MessageBubble(
+                            message = msg,
+                            onCopyOtp = { otp ->
+                                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                onShowMessage("OTP $otp copied")
+                            },
+                            onCopyBody = {
+                                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
+                                onShowMessage("Message copied")
+                            },
+                            onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
+                            onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     if (showScheduleDialog) {
         ScheduleMessageDialog(
@@ -600,7 +599,6 @@ fun ThreadScreen(
                 onShowMessage("Message scheduled")
             }
         )
-    }
     }
 }
 
@@ -631,13 +629,13 @@ private fun threadBarGlassModifier(
             style = if (isLight) {
                 HazeDefaults.style(
                     backgroundColor = Color(0xFFF8FAFC),
-                    blurRadius = 28.dp,
+                    blurRadius = 16.dp,
                     tint = HazeTint(Color(0xFFF8FAFC).copy(alpha = 0.56f))
                 )
             } else {
                 HazeDefaults.style(
                     backgroundColor = Color(0xFF101520),
-                    blurRadius = 28.dp,
+                    blurRadius = 16.dp,
                     tint = HazeTint(Color(0xFF141924).copy(alpha = 0.72f))
                 )
             }

@@ -3,6 +3,7 @@ package com.nextext.sms.ui.components
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -152,20 +153,68 @@ fun WallpaperPreset.drawableRes(): Int? = when (this) {
     WallpaperPreset.NONE, WallpaperPreset.CUSTOM -> null
 }
 
+private object WallpaperBitmapCache {
+    private val cache = LruCache<String, ImageBitmap>(8)
+
+    fun key(preset: WallpaperPreset, customUri: String?, sampleSize: Int): String =
+        "${preset.name}|${customUri.orEmpty()}|$sampleSize"
+
+    fun get(key: String): ImageBitmap? = synchronized(cache) { cache.get(key) }
+
+    fun put(key: String, bitmap: ImageBitmap) {
+        synchronized(cache) { cache.put(key, bitmap) }
+    }
+}
+
+private fun calculateAdaptiveSampleSize(
+    outWidth: Int,
+    outHeight: Int,
+    minSampleSize: Int,
+    maxDimensionPx: Int = 1600
+): Int {
+    var inSample = minSampleSize.coerceAtLeast(1)
+    if (outWidth <= 0 || outHeight <= 0) return inSample
+    while ((outWidth / inSample) > maxDimensionPx || (outHeight / inSample) > maxDimensionPx) {
+        inSample *= 2
+    }
+    return inSample
+}
+
 private fun decodeSampledPresetBitmap(
     context: Context,
     preset: WallpaperPreset,
     customUri: String?,
     sampleSize: Int
 ): ImageBitmap? = runCatching {
-    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize.coerceAtLeast(1) }
+    val maxDim = if (sampleSize >= 4) 360 else 1600
     if (preset == WallpaperPreset.CUSTOM) {
         if (customUri.isNullOrBlank()) return null
-        context.contentResolver.openInputStream(Uri.parse(customUri))?.use { stream ->
+        val uri = Uri.parse(customUri)
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, boundsOpts)
+        }
+        val effectiveSample = calculateAdaptiveSampleSize(
+            boundsOpts.outWidth,
+            boundsOpts.outHeight,
+            sampleSize,
+            maxDim
+        )
+        val opts = BitmapFactory.Options().apply { inSampleSize = effectiveSample }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
         }
     } else {
         val resId = preset.drawableRes() ?: return null
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, resId, boundsOpts)
+        val effectiveSample = calculateAdaptiveSampleSize(
+            boundsOpts.outWidth,
+            boundsOpts.outHeight,
+            sampleSize,
+            maxDim
+        )
+        val opts = BitmapFactory.Options().apply { inSampleSize = effectiveSample }
         BitmapFactory.decodeResource(context.resources, resId, opts)?.asImageBitmap()
     }
 }.getOrNull()
@@ -182,11 +231,22 @@ fun WallpaperBackground(
     if (preset == WallpaperPreset.NONE) return
 
     val context = LocalContext.current
-    var bitmap by remember(preset, customUri, sampleSize) { mutableStateOf<ImageBitmap?>(null) }
+    val cacheKey = remember(preset, customUri, sampleSize) {
+        WallpaperBitmapCache.key(preset, customUri, sampleSize)
+    }
+    var bitmap by remember(cacheKey) {
+        mutableStateOf(WallpaperBitmapCache.get(cacheKey))
+    }
 
-    LaunchedEffect(preset, customUri, sampleSize) {
-        bitmap = withContext(Dispatchers.IO) {
-            decodeSampledPresetBitmap(context, preset, customUri, sampleSize)
+    LaunchedEffect(cacheKey) {
+        if (bitmap == null) {
+            val decoded = withContext(Dispatchers.IO) {
+                decodeSampledPresetBitmap(context, preset, customUri, sampleSize)
+            }
+            if (decoded != null) {
+                WallpaperBitmapCache.put(cacheKey, decoded)
+                bitmap = decoded
+            }
         }
     }
 

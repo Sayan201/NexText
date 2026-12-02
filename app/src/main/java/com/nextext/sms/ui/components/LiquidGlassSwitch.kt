@@ -168,13 +168,12 @@ fun LiquidGlassSwitch(
     val density = LocalDensity.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val accentColor = MaterialTheme.colorScheme.primary
-    val backdrop = LocalGlassBackdrop.current
 
     val trackWidth = 60.dp
     val trackHeight = 30.dp
     val baseThumbWidth = 34.dp
-    val baseThumbHeight = 24.dp
-    val thumbInset = 3.dp
+    val baseThumbHeight = 22.dp
+    val thumbInset = 4.dp
     val maxTravelDp = trackWidth - baseThumbWidth - thumbInset * 2
     val maxTravelPx = with(density) { maxTravelDp.toPx() }
     val thumbInsetPx = with(density) { thumbInset.toPx() }
@@ -209,23 +208,36 @@ fun LiquidGlassSwitch(
         label = "glassSwitchSlide"
     )
 
-    // Frame-accurate velocity tracker matching PitchBlackChrome's lower capsule jelly physics
+    // Frame-accurate velocity tracker active only while dragging/animating
     val currentFraction by rememberUpdatedState(animatedFraction)
     val dropVelocity = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isDragging, isPressed, checked) {
         var prev = currentFraction
         var prevNanos = withFrameNanos { it }
-        while (true) {
+        while (
+            isDragging ||
+            isPressed ||
+            abs(currentFraction - targetFraction) > 0.002f ||
+            abs(dropVelocity.floatValue) > 0.06f
+        ) {
             val nanos = withFrameNanos { it }
             val dt = (nanos - prevNanos) / 1_000_000_000f
             if (dt > 0.0001f) {
                 val instantaneous = (currentFraction - prev) / dt
                 val next = dropVelocity.floatValue * 0.55f + instantaneous * 0.45f
-                dropVelocity.floatValue = if (abs(next) < 0.06f) 0f else next
+                dropVelocity.floatValue = if (
+                    abs(next) < 0.06f &&
+                    abs(currentFraction - targetFraction) <= 0.002f
+                ) {
+                    0f
+                } else {
+                    next
+                }
             }
             prev = currentFraction
             prevNanos = nanos
         }
+        dropVelocity.floatValue = 0f
     }
 
     val slideVelocity = dropVelocity.floatValue
@@ -295,9 +307,9 @@ fun LiquidGlassSwitch(
         Modifier
     }
 
-    val pop = popProgress.coerceIn(0f, 1.3f)
-    val thumbWidth = baseThumbWidth * (1f + 0.08f * pop + lensWidthDelta).coerceIn(0.84f, 1.28f)
-    val thumbHeight = baseThumbHeight * (1f + 0.28f * pop + lensHeightDelta).coerceIn(0.86f, 1.36f)
+    val pop = popProgress.coerceIn(0f, 1.15f)
+    val thumbWidth = baseThumbWidth * (1f + 0.08f * pop + lensWidthDelta).coerceIn(0.84f, 1.24f)
+    val thumbHeight = baseThumbHeight * (1f + 0.22f * pop + lensHeightDelta).coerceIn(0.86f, 1.28f)
 
     Box(
         modifier = modifier
@@ -392,8 +404,6 @@ fun LiquidGlassSwitch(
                 RealSwitchDropGlassLayer(
                     trackLayer = trackLayer,
                     trackOriginInRoot = trackOriginInRoot,
-                    backdropLayer = backdrop?.backdropLayer,
-                    backdropOriginInRoot = backdrop?.backdropOriginInRoot?.invoke() ?: Offset.Zero,
                     accentColor = onTrackColor,
                     progress = animatedFraction,
                     popProgress = pop,
@@ -419,8 +429,6 @@ fun LiquidGlassSwitch(
 private fun RealSwitchDropGlassLayer(
     trackLayer: GraphicsLayer,
     trackOriginInRoot: Offset,
-    backdropLayer: GraphicsLayer?,
-    backdropOriginInRoot: Offset,
     accentColor: Color,
     progress: Float,
     popProgress: Float,
@@ -461,14 +469,6 @@ private fun RealSwitchDropGlassLayer(
                 }
             }
     ) {
-        if (backdropLayer != null) {
-            val bx = thumbOriginInRoot.x - backdropOriginInRoot.x
-            val by = thumbOriginInRoot.y - backdropOriginInRoot.y
-            translate(left = -bx, top = -by) {
-                drawLayer(backdropLayer)
-            }
-        }
-
         // Composite trackLayer with optical demagnification when the drop swells on switch
         val left = trackOriginInRoot.x - thumbOriginInRoot.x
         val top = trackOriginInRoot.y - thumbOriginInRoot.y
