@@ -362,8 +362,7 @@ fun ThreadScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.background),
+                    .weight(1f),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {

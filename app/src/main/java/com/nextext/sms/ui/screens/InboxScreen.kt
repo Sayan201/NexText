@@ -166,7 +166,6 @@ fun InboxScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
     ) {
         if (!useMaterial3Design) {
             TopAmbientGlow(
