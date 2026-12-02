@@ -135,7 +135,7 @@ fun UpdateFlyoutDialog(
                 ) {
                     Text(
                         text = update.changelog,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.96f),
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )

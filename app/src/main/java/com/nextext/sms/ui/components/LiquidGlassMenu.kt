@@ -356,16 +356,20 @@ internal fun LowerCapsuleGlassSurface(
     accentColor: Color,
     backdrop: GlassBackdropInfo?,
     modifier: Modifier = Modifier,
-    darkVeilAlpha: Float = 0.28f,
-    lightVeilAlpha: Float = 0.24f,
+    darkVeilAlpha: Float = 0.56f,
+    lightVeilAlpha: Float = 0.58f,
     content: @Composable () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
     val shape = RoundedCornerShape(cornerRadius)
 
-    val frost = ((backdrop?.frostPercent ?: 50).coerceIn(0, 100) / 100f)
+    // Fly-out menus and glass boxes stay at 85% frost (lower capsule remains user-configured)
+    val frost = 0.85f
     val rimBrightness = ((backdrop?.rimBrightnessPercent ?: 0).coerceIn(0, 100) / 100f)
+
+    val highContrastInk = if (onLight) Color(0xFF06080C) else Color.White
+    val highContrastSubInk = if (onLight) Color(0xFF1E293B) else Color(0xFFE5EAF2)
 
     val legibilityVeil = if (onLight) {
         Color.White.copy(alpha = lightVeilAlpha)
@@ -375,17 +379,17 @@ internal fun LowerCapsuleGlassSurface(
     val rimBrush = if (onLight) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.85f),
-                Color(0xFF0F172A).copy(alpha = 0.14f),
-                Color(0xFF0F172A).copy(alpha = 0.08f)
+                Color.White.copy(alpha = 0.90f),
+                Color(0xFF0F172A).copy(alpha = 0.16f),
+                Color(0xFF0F172A).copy(alpha = 0.10f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = (0.22f + rimBrightness * 0.40f).coerceAtMost(0.75f)),
-                Color.White.copy(alpha = 0.08f),
-                Color.White.copy(alpha = 0.14f)
+                Color.White.copy(alpha = (0.28f + rimBrightness * 0.40f).coerceAtMost(0.80f)),
+                Color.White.copy(alpha = 0.10f),
+                Color.White.copy(alpha = 0.16f)
             )
         )
     }
@@ -417,21 +421,21 @@ internal fun LowerCapsuleGlassSurface(
                         state = backdrop.hazeState,
                         style = HazeDefaults.style(
                             backgroundColor = if (onLight) {
-                                Color.White.copy(alpha = 0.34f + 0.20f * frost)
+                                Color.White.copy(alpha = (lightVeilAlpha + 0.06f).coerceAtMost(0.82f))
                             } else {
-                                Color(0xFF0A0D14).copy(alpha = 0.36f + 0.18f * frost)
+                                Color(0xFF0A0D14).copy(alpha = (darkVeilAlpha + 0.06f).coerceAtMost(0.82f))
                             },
                             blurRadius = (8f + 16f * frost).dp,
                             tint = HazeTint(
-                                if (onLight) Color.White.copy(alpha = 0.22f)
-                                else Color(0xFF0E131E).copy(alpha = 0.24f)
+                                if (onLight) Color.White.copy(alpha = 0.36f)
+                                else Color(0xFF0E131E).copy(alpha = 0.38f)
                             )
                         )
                     )
                     .border(width = 0.9.dp, brush = rimBrush, shape = shape)
             )
         } else {
-            val fallbackBody = if (onLight) Color.White.copy(alpha = 0.88f) else Color(0xFF10141E).copy(alpha = 0.84f)
+            val fallbackBody = if (onLight) Color.White.copy(alpha = 0.92f) else Color(0xFF0F131C).copy(alpha = 0.90f)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -443,8 +447,17 @@ internal fun LowerCapsuleGlassSurface(
             )
         }
 
-        CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
-            content()
+        MaterialTheme(
+            colorScheme = scheme.copy(
+                onSurface = highContrastInk,
+                onSurfaceVariant = highContrastSubInk
+            ),
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            CompositionLocalProvider(LocalContentColor provides highContrastInk) {
+                content()
+            }
         }
     }
 }
@@ -636,8 +649,8 @@ fun LiquidGlassCustomDialog(
             cornerRadius = cornerRadius,
             accentColor = accent,
             backdrop = backdrop,
-            darkVeilAlpha = 0.34f,
-            lightVeilAlpha = 0.30f,
+            darkVeilAlpha = 0.62f,
+            lightVeilAlpha = 0.64f,
             modifier = modifier
                 .widthIn(min = 280.dp, max = 420.dp)
                 .heightIn(max = maxDialogHeight)

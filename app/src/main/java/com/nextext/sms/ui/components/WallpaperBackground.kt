@@ -120,20 +120,33 @@ fun GlassSlabCard(
         )
     }
 
+    val highContrastInk = if (isLight) Color(0xFF06080C) else Color.White
+    val highContrastSubInk = if (isLight) Color(0xFF1E293B) else Color(0xFFE5EAF2)
+    val baseScheme = MaterialTheme.colorScheme
+
     Surface(
         modifier = modifier
             .clip(shape)
             .then(clickableModifier),
         shape = shape,
         color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = highContrastInk,
         border = BorderStroke(width = 1.dp, brush = borderBrush)
     ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Column(
-                modifier = Modifier.background(Brush.verticalGradient(gradientStops)),
-                content = content
-            )
+        MaterialTheme(
+            colorScheme = baseScheme.copy(
+                onSurface = highContrastInk,
+                onSurfaceVariant = highContrastSubInk
+            ),
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            CompositionLocalProvider(LocalContentColor provides highContrastInk) {
+                Column(
+                    modifier = Modifier.background(Brush.verticalGradient(gradientStops)),
+                    content = content
+                )
+            }
         }
     }
 }
