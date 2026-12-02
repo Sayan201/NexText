@@ -46,7 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +53,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,8 +63,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -144,7 +151,7 @@ fun ThreadScreen(
     onShowMessage: (String) -> Unit,
     chatWallpaper: com.nextext.sms.data.preferences.WallpaperPreset = com.nextext.sms.data.preferences.WallpaperPreset.NONE,
     chatWallpaperUri: String? = null,
-    wallpaperDimPercent: Int = 35
+    wallpaperDimPercent: Int = 45
 ) {
     var draft by remember { mutableStateOf("") }
     var showTopMenu by remember { mutableStateOf(false) }
@@ -241,177 +248,46 @@ fun ThreadScreen(
 
     val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val threadHazeState = remember { HazeState() }
+    val density = LocalDensity.current
+    var topBarHeightPx by remember { mutableIntStateOf(0) }
+    val topBarPaddingDp = with(density) { topBarHeightPx.toDp() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        com.nextext.sms.ui.components.WallpaperBackground(
-            preset = chatWallpaper,
-            customUri = chatWallpaperUri,
-            dimPercent = wallpaperDimPercent
-        )
-        Scaffold(
-            containerColor = if (hasWallpaper) {
-                Color.Transparent
-            } else {
-                MaterialTheme.colorScheme.background
-            },
-        modifier = Modifier.imePadding(),
-        topBar = {
-            val topBarGlassModifier = when {
-                hasWallpaper -> Modifier.background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF06080E).copy(alpha = 0.56f),
-                            Color(0xFF0B0F18).copy(alpha = 0.30f)
-                        )
-                    )
-                )
-                isLight -> Modifier.background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.86f),
-                            Color.White.copy(alpha = 0.68f)
-                        )
-                    )
-                )
-                else -> Modifier.background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(0xFF06080E).copy(alpha = 0.72f),
-                            Color(0xFF0B0F18).copy(alpha = 0.45f)
-                        )
-                    )
-                )
-            }
-            Column(modifier = topBarGlassModifier) {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                title = {
-                    Column {
-                        Text(
-                            text = effectiveTitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (effectiveTitle != effectiveAddress && effectiveAddress.isNotBlank()) {
-                            Text(
-                                text = effectiveAddress,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    if (canReply && address.isNotBlank()) {
-                        IconButton(onClick = {
-                            Haptics.tap(view)
-                            runCatching {
-                                val dialIntent = android.content.Intent(
-                                    android.content.Intent.ACTION_DIAL,
-                                    android.net.Uri.parse("tel:$address")
-                                )
-                                context.startActivity(dialIntent)
-                            }.onFailure {
-                                onShowMessage("No phone app available")
-                            }
-                        }) {
-                            Icon(Icons.Default.Call, contentDescription = "Call")
-                        }
-                    }
-                    Box {
-                        IconButton(
-                            onClick = {
-                                Haptics.tap(view)
-                                showTopMenu = true
-                            }
-                        ) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Conversation options")
-                        }
-                        LiquidGlassMenu(
-                            expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false },
-                            origin = MenuOrigin.End
-                        ) {
-                            MessageCategory.entries.forEach { cat ->
-                                DropdownMenuItem(
-                                    text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
-                                    onClick = {
-                                        showTopMenu = false
-                                        onOverrideCategory(cat)
-                                    }
-                                )
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            DropdownMenuItem(
-                                text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onArchiveThread()
-                                    onBack()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(if (isBlocked) "Unblock Sender" else "Block Sender", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onToggleBlock()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onDeleteThread()
-                                    onBack()
-                                }
-                            )
-                        }
-                    }
-                }
-                )
-                HorizontalDivider(
-                    thickness = 0.7.dp,
-                    color = if (isLight) {
-                        Color(0xFF0F172A).copy(alpha = 0.08f)
-                    } else {
-                        Color.White.copy(alpha = 0.16f)
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
-        Column(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
+                .haze(state = threadHazeState)
         ) {
-            LazyColumn(
-                state = listState,
+            Box(
                 modifier = Modifier
-                    .weight(1f),
-                contentPadding = PaddingValues(
-                    top = innerPadding.calculateTopPadding() + 10.dp,
-                    start = 12.dp,
-                    end = 12.dp,
-                    bottom = 10.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            )
+            if (hasWallpaper) {
+                com.nextext.sms.ui.components.WallpaperBackground(
+                    preset = chatWallpaper,
+                    customUri = chatWallpaperUri,
+                    dimPercent = wallpaperDimPercent,
+                    lightScrim = isLight
+                )
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(
+                        top = topBarPaddingDp + 10.dp,
+                        start = 12.dp,
+                        end = 12.dp,
+                        bottom = 10.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                 items(messages, key = { it.id }) { msg ->
                     val smartCard = remember(msg.id, msg.body, msg.otpCode) {
                         SmartSmsCardParser.parse(msg)
@@ -543,21 +419,177 @@ fun ThreadScreen(
                 )
             } else {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
+                    color = if (isLight) Color.White.copy(alpha = 0.92f) else Color.Black,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "Replies are unavailable for alphanumeric sender IDs.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(14.dp)
                     )
                 }
             }
         }
-    }
+        }
+
+        // 80% frosted glass upper bar overlaying wallpaper + scrolled messages
+        val topBarGlassModifier = if (isLight) {
+            Modifier
+                .hazeChild(
+                    state = threadHazeState,
+                    style = HazeDefaults.style(
+                        backgroundColor = Color.White,
+                        blurRadius = 28.dp,
+                        tint = HazeTint(Color.White.copy(alpha = 0.76f))
+                    )
+                )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            Color(0xFFF8FAFC).copy(alpha = 0.16f)
+                        )
+                    )
+                )
+        } else {
+            Modifier
+                .hazeChild(
+                    state = threadHazeState,
+                    style = HazeDefaults.style(
+                        backgroundColor = Color(0xFF101520),
+                        blurRadius = 28.dp,
+                        tint = HazeTint(Color(0xFF141924).copy(alpha = 0.72f))
+                    )
+                )
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.08f),
+                            Color(0xFF0A0D14).copy(alpha = 0.28f)
+                        )
+                    )
+                )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords -> topBarHeightPx = coords.size.height }
+                .then(topBarGlassModifier)
+        ) {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                title = {
+                    Column {
+                        Text(
+                            text = effectiveTitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (effectiveTitle != effectiveAddress && effectiveAddress.isNotBlank()) {
+                            Text(
+                                text = effectiveAddress,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (canReply && address.isNotBlank()) {
+                        IconButton(onClick = {
+                            Haptics.tap(view)
+                            runCatching {
+                                val dialIntent = android.content.Intent(
+                                    android.content.Intent.ACTION_DIAL,
+                                    android.net.Uri.parse("tel:$address")
+                                )
+                                context.startActivity(dialIntent)
+                            }.onFailure {
+                                onShowMessage("No phone app available")
+                            }
+                        }) {
+                            Icon(Icons.Default.Call, contentDescription = "Call")
+                        }
+                    }
+                    Box {
+                        IconButton(
+                            onClick = {
+                                Haptics.tap(view)
+                                showTopMenu = true
+                            }
+                        ) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Conversation options")
+                        }
+                        LiquidGlassMenu(
+                            expanded = showTopMenu,
+                            onDismissRequest = { showTopMenu = false },
+                            origin = MenuOrigin.End
+                        ) {
+                            MessageCategory.entries.forEach { cat ->
+                                DropdownMenuItem(
+                                    text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
+                                    onClick = {
+                                        showTopMenu = false
+                                        onOverrideCategory(cat)
+                                    }
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DropdownMenuItem(
+                                text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
+                                onClick = {
+                                    showTopMenu = false
+                                    onArchiveThread()
+                                    onBack()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(if (isBlocked) "Unblock Sender" else "Block Sender", color = MaterialTheme.colorScheme.onSurface) },
+                                leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
+                                onClick = {
+                                    showTopMenu = false
+                                    onToggleBlock()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
+                                onClick = {
+                                    showTopMenu = false
+                                    onDeleteThread()
+                                    onBack()
+                                }
+                            )
+                        }
+                    }
+                }
+            )
+            HorizontalDivider(
+                thickness = 0.7.dp,
+                color = if (isLight) {
+                    Color(0xFF0F172A).copy(alpha = 0.10f)
+                } else {
+                    Color.White.copy(alpha = 0.18f)
+                }
+            )
+        }
 
     if (showScheduleDialog) {
         ScheduleMessageDialog(
@@ -610,7 +642,7 @@ private fun Photo3SendBar(
     val view = LocalView.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Surface(
-        color = if (isLight) MaterialTheme.colorScheme.surfaceVariant else Color.Black,
+        color = if (isLight) Color.White.copy(alpha = 0.92f) else Color.Black,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

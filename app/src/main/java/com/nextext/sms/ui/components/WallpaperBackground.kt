@@ -77,20 +77,31 @@ fun GlassSlabCard(
         return
     }
 
-    val gradientStops = if (glassActive) {
-        val topStop = tintColor?.copy(alpha = 0.24f) ?: Color.White.copy(alpha = 0.12f)
-        val midStop = tintColor?.copy(alpha = 0.12f) ?: Color(0xFF141824).copy(alpha = 0.34f)
-        val bottomStop = Color(0xFF07090F).copy(alpha = 0.44f)
-        listOf(topStop, midStop, bottomStop)
-    } else {
-        // Light theme frosted glass slab
-        val topStop = Color.White.copy(alpha = 0.88f)
-        val midStop = tintColor?.copy(alpha = 0.12f) ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.60f)
-        val bottomStop = Color.White.copy(alpha = 0.74f)
-        listOf(topStop, midStop, bottomStop)
+    val gradientStops = when {
+        isLight && glassActive -> {
+            // Light theme with active wallpaper: slightly clearer frost so wallpaper tones glow through
+            val topStop = Color.White.copy(alpha = 0.80f)
+            val midStop = tintColor?.copy(alpha = 0.14f) ?: Color(0xFFF1F5F9).copy(alpha = 0.58f)
+            val bottomStop = Color.White.copy(alpha = 0.68f)
+            listOf(topStop, midStop, bottomStop)
+        }
+        isLight -> {
+            // Light theme frosted glass slab
+            val topStop = Color.White.copy(alpha = 0.88f)
+            val midStop = tintColor?.copy(alpha = 0.12f) ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.60f)
+            val bottomStop = Color.White.copy(alpha = 0.74f)
+            listOf(topStop, midStop, bottomStop)
+        }
+        else -> {
+            // Dark theme smoked glass slab over wallpaper
+            val topStop = tintColor?.copy(alpha = 0.24f) ?: Color.White.copy(alpha = 0.12f)
+            val midStop = tintColor?.copy(alpha = 0.12f) ?: Color(0xFF141824).copy(alpha = 0.34f)
+            val bottomStop = Color(0xFF07090F).copy(alpha = 0.44f)
+            listOf(topStop, midStop, bottomStop)
+        }
     }
 
-    val borderBrush = if (glassActive) {
+    val borderBrush = if (!isLight) {
         Brush.verticalGradient(
             listOf(
                 Color.White.copy(alpha = 0.30f),
@@ -134,6 +145,10 @@ fun WallpaperPreset.drawableRes(): Int? = when (this) {
     WallpaperPreset.MILKY_WAY -> R.drawable.wallpaper_milky_way
     WallpaperPreset.MIDNIGHT_STARS -> R.drawable.wallpaper_midnight_stars
     WallpaperPreset.STARLIT_VALLEY -> R.drawable.wallpaper_starlit_valley
+    WallpaperPreset.LIGHT_WAVES -> R.drawable.wallpaper_light_waves
+    WallpaperPreset.LIGHT_ORIGAMI -> R.drawable.wallpaper_light_origami
+    WallpaperPreset.LIGHT_PEARL -> R.drawable.wallpaper_light_pearl
+    WallpaperPreset.LIGHT_OCEAN -> R.drawable.wallpaper_light_ocean
     WallpaperPreset.NONE, WallpaperPreset.CUSTOM -> null
 }
 
@@ -161,7 +176,8 @@ fun WallpaperBackground(
     customUri: String?,
     dimPercent: Int,
     modifier: Modifier = Modifier,
-    sampleSize: Int = 1
+    sampleSize: Int = 1,
+    lightScrim: Boolean = false
 ) {
     if (preset == WallpaperPreset.NONE) return
 
@@ -186,10 +202,11 @@ fun WallpaperBackground(
         }
 
         if (dimPercent > 0) {
+            val scrimColor = if (lightScrim) Color.White else Color.Black
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = (dimPercent.coerceIn(0, 85) / 100f)))
+                    .background(scrimColor.copy(alpha = (dimPercent.coerceIn(0, 85) / 100f)))
             )
         }
     }
@@ -202,10 +219,11 @@ fun WallpaperPreviewCard(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        Color.White.copy(alpha = 0.14f)
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val borderColor = when {
+        selected -> MaterialTheme.colorScheme.primary
+        isLight -> Color(0xFF0F172A).copy(alpha = 0.16f)
+        else -> Color.White.copy(alpha = 0.14f)
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,7 +233,7 @@ fun WallpaperPreviewCard(
             modifier = Modifier
                 .size(width = 68.dp, height = 96.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.Black)
+                .background(if (isLight) Color(0xFFE9EEF5) else Color.Black)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = borderColor,
@@ -233,7 +251,7 @@ fun WallpaperPreviewCard(
             if (preset == WallpaperPreset.CUSTOM && customUri.isNullOrBlank()) {
                 Text(
                     text = "+",
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.85f),
                     fontSize = 22.sp
                 )
             }

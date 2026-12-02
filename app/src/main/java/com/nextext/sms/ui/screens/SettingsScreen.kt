@@ -126,6 +126,10 @@ fun SettingsScreen(
     onSetAppWallpaperUri: (String?) -> Unit = {},
     onSetChatWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
     onSetChatWallpaperUri: (String?) -> Unit = {},
+    onSetLightAppWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
+    onSetLightAppWallpaperUri: (String?) -> Unit = {},
+    onSetLightChatWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
+    onSetLightChatWallpaperUri: (String?) -> Unit = {},
     onSetWallpaperDimPercent: (Int) -> Unit = {},
     onSetGlassNavStyle: (Int, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onSetGroupMessagingMode: (GroupMessagingMode) -> Unit = {},
@@ -626,7 +630,7 @@ fun SettingsScreen(
                 SettingsRowItem(
                     icon = Icons.Default.Palette,
                     title = "Wallpaper",
-                    trailingText = if (isLightTheme) "Dark theme only" else preferences.appWallpaper.label,
+                    trailingText = if (isLightTheme) preferences.lightAppWallpaper.label else preferences.appWallpaper.label,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showWallpaperDialog = true }
@@ -721,6 +725,28 @@ fun SettingsScreen(
 
     if (showWallpaperDialog) {
         val view = androidx.compose.ui.platform.LocalView.current
+        val isLightTheme = bgColor.luminance() > 0.5f
+        val visiblePresets = if (isLightTheme) {
+            com.nextext.sms.data.preferences.WallpaperPreset.lightPresets
+        } else {
+            com.nextext.sms.data.preferences.WallpaperPreset.darkPresets
+        }
+        val activeAppWallpaper = if (isLightTheme) preferences.lightAppWallpaper else preferences.appWallpaper
+        val activeAppUri = if (isLightTheme) preferences.lightAppWallpaperUri else preferences.appWallpaperUri
+        val activeChatWallpaper = if (isLightTheme) preferences.lightChatWallpaper else preferences.chatWallpaper
+        val activeChatUri = if (isLightTheme) preferences.lightChatWallpaperUri else preferences.chatWallpaperUri
+        val applyAppPreset: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = { preset ->
+            if (isLightTheme) onSetLightAppWallpaper(preset) else onSetAppWallpaper(preset)
+        }
+        val applyAppUri: (String?) -> Unit = { uri ->
+            if (isLightTheme) onSetLightAppWallpaperUri(uri) else onSetAppWallpaperUri(uri)
+        }
+        val applyChatPreset: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = { preset ->
+            if (isLightTheme) onSetLightChatWallpaper(preset) else onSetChatWallpaper(preset)
+        }
+        val applyChatUri: (String?) -> Unit = { uri ->
+            if (isLightTheme) onSetLightChatWallpaperUri(uri) else onSetChatWallpaperUri(uri)
+        }
         val appPhotoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
             contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
         ) { uri ->
@@ -731,8 +757,8 @@ fun SettingsScreen(
                         android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
                 }
-                onSetAppWallpaperUri(uri.toString())
-                onSetAppWallpaper(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
+                applyAppUri(uri.toString())
+                applyAppPreset(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
             }
         }
         val chatPhotoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -745,13 +771,13 @@ fun SettingsScreen(
                         android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
                 }
-                onSetChatWallpaperUri(uri.toString())
-                onSetChatWallpaper(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
+                applyChatUri(uri.toString())
+                applyChatPreset(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
             }
         }
         LiquidGlassDialog(
             onDismissRequest = { showWallpaperDialog = false },
-            title = { Text("Wallpaper") },
+            title = { Text(if (isLightTheme) "Light Theme Wallpaper" else "Dark Theme Wallpaper") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("App Background", fontWeight = FontWeight.SemiBold)
@@ -759,17 +785,17 @@ fun SettingsScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
+                        visiblePresets.forEach { preset ->
                             WallpaperPreviewCard(
                                 preset = preset,
-                                customUri = preferences.appWallpaperUri,
-                                selected = preferences.appWallpaper == preset,
+                                customUri = activeAppUri,
+                                selected = activeAppWallpaper == preset,
                                 onClick = {
                                     com.nextext.sms.ui.util.Haptics.tick(view)
                                     if (preset == com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM) {
                                         appPhotoLauncher.launch(arrayOf("image/*"))
                                     } else {
-                                        onSetAppWallpaper(preset)
+                                        applyAppPreset(preset)
                                     }
                                 }
                             )
@@ -781,17 +807,17 @@ fun SettingsScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
+                        visiblePresets.forEach { preset ->
                             WallpaperPreviewCard(
                                 preset = preset,
-                                customUri = preferences.chatWallpaperUri,
-                                selected = preferences.chatWallpaper == preset,
+                                customUri = activeChatUri,
+                                selected = activeChatWallpaper == preset,
                                 onClick = {
                                     com.nextext.sms.ui.util.Haptics.tick(view)
                                     if (preset == com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM) {
                                         chatPhotoLauncher.launch(arrayOf("image/*"))
                                     } else {
-                                        onSetChatWallpaper(preset)
+                                        applyChatPreset(preset)
                                     }
                                 }
                             )

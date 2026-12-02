@@ -479,6 +479,22 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { prefsRepo.setChatWallpaperUri(uri) }
     }
 
+    fun setLightAppWallpaper(preset: com.nextext.sms.data.preferences.WallpaperPreset) {
+        viewModelScope.launch { prefsRepo.setLightAppWallpaper(preset) }
+    }
+
+    fun setLightAppWallpaperUri(uri: String?) {
+        viewModelScope.launch { prefsRepo.setLightAppWallpaperUri(uri) }
+    }
+
+    fun setLightChatWallpaper(preset: com.nextext.sms.data.preferences.WallpaperPreset) {
+        viewModelScope.launch { prefsRepo.setLightChatWallpaper(preset) }
+    }
+
+    fun setLightChatWallpaperUri(uri: String?) {
+        viewModelScope.launch { prefsRepo.setLightChatWallpaperUri(uri) }
+    }
+
     fun setWallpaperDimPercent(percent: Int) {
         viewModelScope.launch { prefsRepo.setWallpaperDimPercent(percent) }
     }

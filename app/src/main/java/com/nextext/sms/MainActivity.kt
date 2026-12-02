@@ -337,7 +337,11 @@ private fun NexTextApp(
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val glassWallpaperActive = isDarkTheme && prefs.appWallpaper != WallpaperPreset.NONE
+    val activeAppWallpaper = if (isDarkTheme) prefs.appWallpaper else prefs.lightAppWallpaper
+    val activeAppWallpaperUri = if (isDarkTheme) prefs.appWallpaperUri else prefs.lightAppWallpaperUri
+    val activeChatWallpaper = if (isDarkTheme) prefs.chatWallpaper else prefs.lightChatWallpaper
+    val activeChatWallpaperUri = if (isDarkTheme) prefs.chatWallpaperUri else prefs.lightChatWallpaperUri
+    val glassWallpaperActive = activeAppWallpaper != WallpaperPreset.NONE
 
     CompositionLocalProvider(LocalGlassWallpaperActive provides glassWallpaperActive) {
     Scaffold(
@@ -415,11 +419,12 @@ private fun NexTextApp(
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                 )
-                if (isDarkTheme && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
+                if (currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
                     WallpaperBackground(
-                        preset = prefs.appWallpaper,
-                        customUri = prefs.appWallpaperUri,
-                        dimPercent = prefs.wallpaperDimPercent
+                        preset = activeAppWallpaper,
+                        customUri = activeAppWallpaperUri,
+                        dimPercent = prefs.wallpaperDimPercent,
+                        lightScrim = !isDarkTheme
                     )
                 }
                 NavHost(
@@ -595,6 +600,10 @@ private fun NexTextApp(
                     onSetAppWallpaperUri = viewModel::setAppWallpaperUri,
                     onSetChatWallpaper = viewModel::setChatWallpaper,
                     onSetChatWallpaperUri = viewModel::setChatWallpaperUri,
+                    onSetLightAppWallpaper = viewModel::setLightAppWallpaper,
+                    onSetLightAppWallpaperUri = viewModel::setLightAppWallpaperUri,
+                    onSetLightChatWallpaper = viewModel::setLightChatWallpaper,
+                    onSetLightChatWallpaperUri = viewModel::setLightChatWallpaperUri,
                     onSetWallpaperDimPercent = viewModel::setWallpaperDimPercent,
                     onSetGlassNavStyle = viewModel::setGlassNavStyle,
                     onSetGroupMessagingMode = viewModel::setGroupMessagingMode,
@@ -704,8 +713,8 @@ private fun NexTextApp(
                         }
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },
-                    chatWallpaper = if (isDarkTheme) prefs.chatWallpaper else WallpaperPreset.NONE,
-                    chatWallpaperUri = if (isDarkTheme) prefs.chatWallpaperUri else null,
+                    chatWallpaper = activeChatWallpaper,
+                    chatWallpaperUri = activeChatWallpaperUri,
                     wallpaperDimPercent = prefs.wallpaperDimPercent,
                     onToggleStar = viewModel::toggleMessageStarred,
                     onDeleteMessage = viewModel::deleteMessage,

@@ -67,7 +67,35 @@ enum class WallpaperPreset(val label: String) {
     MILKY_WAY("Milky Way"),
     MIDNIGHT_STARS("Midnight"),
     STARLIT_VALLEY("Valley"),
-    CUSTOM("Custom")
+    LIGHT_WAVES("Sculpt"),
+    LIGHT_ORIGAMI("Origami"),
+    LIGHT_PEARL("Pearl"),
+    LIGHT_OCEAN("Ocean"),
+    CUSTOM("Custom");
+
+    companion object {
+        val darkPresets: List<WallpaperPreset>
+            get() = listOf(
+                NONE,
+                COSMIC_NEBULA,
+                NIGHT_HORIZON,
+                METEOR_SHOWER,
+                MILKY_WAY,
+                MIDNIGHT_STARS,
+                STARLIT_VALLEY,
+                CUSTOM
+            )
+
+        val lightPresets: List<WallpaperPreset>
+            get() = listOf(
+                NONE,
+                LIGHT_WAVES,
+                LIGHT_ORIGAMI,
+                LIGHT_PEARL,
+                LIGHT_OCEAN,
+                CUSTOM
+            )
+    }
 }
 
 data class UserPreferences(
@@ -78,7 +106,11 @@ data class UserPreferences(
     val appWallpaperUri: String? = null,
     val chatWallpaper: WallpaperPreset = WallpaperPreset.NONE,
     val chatWallpaperUri: String? = null,
-    val wallpaperDimPercent: Int = 35,
+    val lightAppWallpaper: WallpaperPreset = WallpaperPreset.NONE,
+    val lightAppWallpaperUri: String? = null,
+    val lightChatWallpaper: WallpaperPreset = WallpaperPreset.NONE,
+    val lightChatWallpaperUri: String? = null,
+    val wallpaperDimPercent: Int = 45,
     val useMaterial3Design: Boolean = false,
     val dynamicColor: Boolean = false,
     val autoDeleteOldOtps: Boolean = false,
@@ -113,6 +145,10 @@ class UserPreferencesRepository(private val context: Context) {
         val APP_WALLPAPER_URI = stringPreferencesKey("app_wallpaper_uri")
         val CHAT_WALLPAPER = stringPreferencesKey("chat_wallpaper")
         val CHAT_WALLPAPER_URI = stringPreferencesKey("chat_wallpaper_uri")
+        val LIGHT_APP_WALLPAPER = stringPreferencesKey("light_app_wallpaper")
+        val LIGHT_APP_WALLPAPER_URI = stringPreferencesKey("light_app_wallpaper_uri")
+        val LIGHT_CHAT_WALLPAPER = stringPreferencesKey("light_chat_wallpaper")
+        val LIGHT_CHAT_WALLPAPER_URI = stringPreferencesKey("light_chat_wallpaper_uri")
         val WALLPAPER_DIM_PCT = intPreferencesKey("wallpaper_dim_pct")
         val USE_MATERIAL3 = booleanPreferencesKey("use_material3")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
@@ -190,7 +226,15 @@ class UserPreferencesRepository(private val context: Context) {
                 runCatching { WallpaperPreset.valueOf(it) }.getOrDefault(WallpaperPreset.NONE)
             } ?: WallpaperPreset.NONE,
             chatWallpaperUri = prefs[Keys.CHAT_WALLPAPER_URI],
-            wallpaperDimPercent = prefs[Keys.WALLPAPER_DIM_PCT] ?: 35
+            lightAppWallpaper = prefs[Keys.LIGHT_APP_WALLPAPER]?.let {
+                runCatching { WallpaperPreset.valueOf(it) }.getOrDefault(WallpaperPreset.NONE)
+            } ?: WallpaperPreset.NONE,
+            lightAppWallpaperUri = prefs[Keys.LIGHT_APP_WALLPAPER_URI],
+            lightChatWallpaper = prefs[Keys.LIGHT_CHAT_WALLPAPER]?.let {
+                runCatching { WallpaperPreset.valueOf(it) }.getOrDefault(WallpaperPreset.NONE)
+            } ?: WallpaperPreset.NONE,
+            lightChatWallpaperUri = prefs[Keys.LIGHT_CHAT_WALLPAPER_URI],
+            wallpaperDimPercent = prefs[Keys.WALLPAPER_DIM_PCT] ?: 45
         )
     }
 
@@ -317,6 +361,26 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setChatWallpaperUri(uri: String?) {
         context.dataStore.edit {
             if (uri == null) it.remove(Keys.CHAT_WALLPAPER_URI) else it[Keys.CHAT_WALLPAPER_URI] = uri
+        }
+    }
+
+    suspend fun setLightAppWallpaper(preset: WallpaperPreset) {
+        context.dataStore.edit { it[Keys.LIGHT_APP_WALLPAPER] = preset.name }
+    }
+
+    suspend fun setLightAppWallpaperUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) it.remove(Keys.LIGHT_APP_WALLPAPER_URI) else it[Keys.LIGHT_APP_WALLPAPER_URI] = uri
+        }
+    }
+
+    suspend fun setLightChatWallpaper(preset: WallpaperPreset) {
+        context.dataStore.edit { it[Keys.LIGHT_CHAT_WALLPAPER] = preset.name }
+    }
+
+    suspend fun setLightChatWallpaperUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) it.remove(Keys.LIGHT_CHAT_WALLPAPER_URI) else it[Keys.LIGHT_CHAT_WALLPAPER_URI] = uri
         }
     }
 
