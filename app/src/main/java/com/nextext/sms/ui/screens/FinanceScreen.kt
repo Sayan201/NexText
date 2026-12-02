@@ -129,7 +129,7 @@ fun FinanceScreen(
                             }
                         }
                     )
-                    if (!useMaterial3Design && swapMenuBarPositions) {
+                    if (!useMaterial3Design && !swapMenuBarPositions) {
                         TopNavDestinationTabs(
                             selectedTab = 2,
                             unreadMessagesCount = unreadMessagesCount,

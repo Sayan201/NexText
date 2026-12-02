@@ -14,8 +14,8 @@ android {
         applicationId = "com.nextext.sms"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51
-        versionName = "1.6.12-dev.11"
+        versionCode = 52
+        versionName = "1.6.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

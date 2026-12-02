@@ -285,7 +285,7 @@ fun InboxScreen(
 
                     // Top tabs: either category filters (Personal | Transactions | Promotions) or swapped destination tabs (Messages | Reminders | Finance)
                     if (!useMaterial3Design) {
-                        if (swapMenuBarPositions) {
+                        if (!swapMenuBarPositions) {
                             TopNavDestinationTabs(
                                 selectedTab = 0,
                                 unreadMessagesCount = unreadCounts.values.sum(),

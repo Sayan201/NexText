@@ -698,14 +698,14 @@ private fun NexTextApp(
 
         AnimatedVisibility(
             visible = !prefs.useMaterial3Design && (
-                (!prefs.swapMenuBarPositions && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) ||
-                    (prefs.swapMenuBarPositions && currentRoute == Routes.INBOX)
+                (prefs.swapMenuBarPositions && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) ||
+                    (!prefs.swapMenuBarPositions && currentRoute == Routes.INBOX)
                 ),
             enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 2 },
             exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            val isSwapped = prefs.swapMenuBarPositions
+            val isSwapped = !prefs.swapMenuBarPositions
             val tabs = if (isSwapped) {
                 listOf(
                     LiquidGlassTabItem(

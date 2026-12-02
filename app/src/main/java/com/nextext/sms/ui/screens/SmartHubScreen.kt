@@ -111,7 +111,7 @@ fun SmartHubScreen(
                         ),
                         title = { Text("Reminders & Trips", fontWeight = FontWeight.Bold) }
                     )
-                    if (!useMaterial3Design && swapMenuBarPositions) {
+                    if (!useMaterial3Design && !swapMenuBarPositions) {
                         TopNavDestinationTabs(
                             selectedTab = 1,
                             unreadMessagesCount = unreadMessagesCount,
