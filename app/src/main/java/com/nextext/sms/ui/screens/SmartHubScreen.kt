@@ -147,8 +147,9 @@ fun SmartHubScreen(
         ) {
             val glassActive = LocalGlassWallpaperActive.current
             val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+            val darkGlass = !isLight && glassActive
             val segmentedColors = when {
-                glassActive -> SegmentedButtonDefaults.colors(
+                darkGlass -> SegmentedButtonDefaults.colors(
                     activeContainerColor = accentColor.copy(alpha = 0.28f),
                     activeContentColor = Color.White,
                     activeBorderColor = accentColor.copy(alpha = 0.55f),

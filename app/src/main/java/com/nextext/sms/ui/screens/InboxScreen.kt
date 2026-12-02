@@ -97,6 +97,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -1251,11 +1252,13 @@ private fun RecentOtpCard(
     onCopy: () -> Unit
 ) {
     val glassActive = LocalGlassWallpaperActive.current
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val darkGlass = !isLight && glassActive
     GlassSlabCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        tintColor = MaterialTheme.colorScheme.primary,
+        tintColor = null,
         defaultContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
     ) {
         Row(
@@ -1272,7 +1275,7 @@ private fun RecentOtpCard(
                     text = message.otpCode.orEmpty(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (glassActive) Color.White else MaterialTheme.colorScheme.onPrimaryContainer
+                    color = if (darkGlass) Color.White else MaterialTheme.colorScheme.onSurface
                 )
             }
             Button(

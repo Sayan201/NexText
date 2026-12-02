@@ -251,7 +251,9 @@ fun ThreadScreen(
     val threadHazeState = remember { HazeState() }
     val density = LocalDensity.current
     var topBarHeightPx by remember { mutableIntStateOf(0) }
+    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val topBarPaddingDp = with(density) { topBarHeightPx.toDp() }
+    val bottomBarPaddingDp = with(density) { bottomBarHeightPx.toDp() }
 
     Box(
         modifier = Modifier
@@ -276,18 +278,17 @@ fun ThreadScreen(
                     lightScrim = isLight
                 )
             }
-            Column(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(
-                        top = topBarPaddingDp + 10.dp,
-                        start = 12.dp,
-                        end = 12.dp,
-                        bottom = 10.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    top = topBarPaddingDp + 10.dp,
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = bottomBarPaddingDp + 10.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 items(messages, key = { it.id }) { msg ->
                     val smartCard = remember(msg.id, msg.body, msg.otpCode) {
                         SmartSmsCardParser.parse(msg)
@@ -327,152 +328,14 @@ fun ThreadScreen(
                     }
                 }
             }
-
-            if (canReply) {
-                // Photo 3: Send message bar with Message... prompt, attachment, schedule/sim, and send arrow
-                Photo3SendBar(
-                    draft = draft,
-                    onDraftChange = { draft = it },
-                    attachmentPath = pendingAttachmentPath,
-                    onClearAttachment = {
-                        MmsSender.deleteAttachment(pendingAttachmentPath)
-                        pendingAttachmentPath = null
-                        Haptics.tick(view)
-                    },
-                    activeSims = activeSims,
-                    selectedSubId = selectedSubId,
-                    showSimMenu = showSimMenu,
-                    onShowSimMenu = { showSimMenu = it },
-                    onSelectSim = onSelectSim,
-                    onAttachClick = {
-                        Haptics.tap(view)
-                        showAttachMenu = true
-                    },
-                    attachMenuContent = {
-                        LiquidGlassMenu(
-                            expanded = showAttachMenu,
-                            onDismissRequest = { showAttachMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Camera") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { takePhoto.launch(null) }
-                                        .onFailure { onShowMessage("No camera available") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Photos") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching {
-                                        pickPhoto.launch(
-                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                        )
-                                    }.onFailure { onShowMessage("No photo picker available") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Contacts") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { pickContact.launch(null) }
-                                        .onFailure { onShowMessage("No contacts app available") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Files") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { pickFile.launch(arrayOf("*/*")) }
-                                        .onFailure { onShowMessage("No file picker available") }
-                                }
-                            )
-                        }
-                    },
-                    onScheduleClick = {
-                        Haptics.tap(view)
-                        if (pendingAttachmentPath != null) {
-                            onShowMessage("Photos can't be scheduled yet")
-                        } else if (draft.isBlank()) {
-                            onShowMessage("Type a message to schedule")
-                        } else {
-                            showScheduleDialog = true
-                        }
-                    },
-                    onSend = {
-                        val text = draft.trim()
-                        val photo = pendingAttachmentPath
-                        if (photo != null) {
-                            onSendMms(text, photo)
-                            draft = ""
-                            pendingAttachmentPath = null
-                        } else if (text.isNotEmpty()) {
-                            onSend(text)
-                            draft = ""
-                        }
-                    }
-                )
-            } else {
-                Surface(
-                    color = if (isLight) Color.White.copy(alpha = 0.92f) else Color.Black,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Replies are unavailable for alphanumeric sender IDs.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(14.dp)
-                    )
-                }
-            }
-        }
         }
 
-        // 80% frosted glass upper bar overlaying wallpaper + scrolled messages
-        val topBarGlassModifier = if (isLight) {
-            Modifier
-                .hazeChild(
-                    state = threadHazeState,
-                    style = HazeDefaults.style(
-                        backgroundColor = Color.White,
-                        blurRadius = 28.dp,
-                        tint = HazeTint(Color.White.copy(alpha = 0.76f))
-                    )
-                )
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.28f),
-                            Color(0xFFF8FAFC).copy(alpha = 0.16f)
-                        )
-                    )
-                )
-        } else {
-            Modifier
-                .hazeChild(
-                    state = threadHazeState,
-                    style = HazeDefaults.style(
-                        backgroundColor = Color(0xFF101520),
-                        blurRadius = 28.dp,
-                        tint = HazeTint(Color(0xFF141924).copy(alpha = 0.72f))
-                    )
-                )
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.08f),
-                            Color(0xFF0A0D14).copy(alpha = 0.28f)
-                        )
-                    )
-                )
-        }
+        // Upper frosted glass bar overlaying wallpaper + scrolled messages
+        val topBarGlassModifier = threadBarGlassModifier(
+            hazeState = threadHazeState,
+            isLight = isLight,
+            isTop = true
+        )
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -591,6 +454,129 @@ fun ThreadScreen(
             )
         }
 
+        // Lower frosted glass bar matching the upper bar across both Light and Dark themes
+        val bottomBarGlassModifier = threadBarGlassModifier(
+            hazeState = threadHazeState,
+            isLight = isLight,
+            isTop = false
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onGloballyPositioned { coords -> bottomBarHeightPx = coords.size.height }
+                .then(bottomBarGlassModifier)
+        ) {
+            if (canReply) {
+                Photo3SendBar(
+                    draft = draft,
+                    onDraftChange = { draft = it },
+                    attachmentPath = pendingAttachmentPath,
+                    onClearAttachment = {
+                        MmsSender.deleteAttachment(pendingAttachmentPath)
+                        pendingAttachmentPath = null
+                        Haptics.tick(view)
+                    },
+                    activeSims = activeSims,
+                    selectedSubId = selectedSubId,
+                    showSimMenu = showSimMenu,
+                    onShowSimMenu = { showSimMenu = it },
+                    onSelectSim = onSelectSim,
+                    onAttachClick = {
+                        Haptics.tap(view)
+                        showAttachMenu = true
+                    },
+                    attachMenuContent = {
+                        LiquidGlassMenu(
+                            expanded = showAttachMenu,
+                            onDismissRequest = { showAttachMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Camera") },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    showAttachMenu = false
+                                    runCatching { takePhoto.launch(null) }
+                                        .onFailure { onShowMessage("No camera available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Photos") },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    showAttachMenu = false
+                                    runCatching {
+                                        pickPhoto.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    }.onFailure { onShowMessage("No photo picker available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Contacts") },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    showAttachMenu = false
+                                    runCatching { pickContact.launch(null) }
+                                        .onFailure { onShowMessage("No contacts app available") }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Files") },
+                                onClick = {
+                                    Haptics.tap(view)
+                                    showAttachMenu = false
+                                    runCatching { pickFile.launch(arrayOf("*/*")) }
+                                        .onFailure { onShowMessage("No file picker available") }
+                                }
+                            )
+                        }
+                    },
+                    onScheduleClick = {
+                        Haptics.tap(view)
+                        if (pendingAttachmentPath != null) {
+                            onShowMessage("Photos can't be scheduled yet")
+                        } else if (draft.isBlank()) {
+                            onShowMessage("Type a message to schedule")
+                        } else {
+                            showScheduleDialog = true
+                        }
+                    },
+                    onSend = {
+                        val text = draft.trim()
+                        val photo = pendingAttachmentPath
+                        if (photo != null) {
+                            onSendMms(text, photo)
+                            draft = ""
+                            pendingAttachmentPath = null
+                        } else if (text.isNotEmpty()) {
+                            onSend(text)
+                            draft = ""
+                        }
+                    }
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = 0.7.dp,
+                        color = if (isLight) {
+                            Color(0xFF0F172A).copy(alpha = 0.10f)
+                        } else {
+                            Color.White.copy(alpha = 0.18f)
+                        }
+                    )
+                    Text(
+                        text = "Replies are unavailable for alphanumeric sender IDs.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(14.dp)
+                    )
+                }
+            }
+        }
+
     if (showScheduleDialog) {
         ScheduleMessageDialog(
             draftPreview = draft.trim(),
@@ -619,6 +605,47 @@ fun ThreadScreen(
 }
 
 /**
+ * Shared ~80% frosted glass surface treatment for the thread top and bottom bars.
+ */
+private fun threadBarGlassModifier(
+    hazeState: HazeState,
+    isLight: Boolean,
+    isTop: Boolean
+): Modifier {
+    val edgeColors = if (isLight) {
+        if (isTop) {
+            listOf(Color.White.copy(alpha = 0.14f), Color(0xFFF8FAFC).copy(alpha = 0.06f))
+        } else {
+            listOf(Color(0xFFF8FAFC).copy(alpha = 0.06f), Color.White.copy(alpha = 0.14f))
+        }
+    } else {
+        if (isTop) {
+            listOf(Color.White.copy(alpha = 0.08f), Color(0xFF0A0D14).copy(alpha = 0.28f))
+        } else {
+            listOf(Color(0xFF0A0D14).copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
+        }
+    }
+    return Modifier
+        .hazeChild(
+            state = hazeState,
+            style = if (isLight) {
+                HazeDefaults.style(
+                    backgroundColor = Color(0xFFF8FAFC),
+                    blurRadius = 28.dp,
+                    tint = HazeTint(Color(0xFFF8FAFC).copy(alpha = 0.56f))
+                )
+            } else {
+                HazeDefaults.style(
+                    backgroundColor = Color(0xFF101520),
+                    blurRadius = 28.dp,
+                    tint = HazeTint(Color(0xFF141924).copy(alpha = 0.72f))
+                )
+            }
+        )
+        .background(Brush.verticalGradient(edgeColors))
+}
+
+/**
  * Message input bar matching Photo 3:
  * Top: "Message..."
  * Bottom: Paperclip attachment (left), Calendar/Clock schedule & SIM (left), Send paper airplane (right).
@@ -642,7 +669,7 @@ private fun Photo3SendBar(
     val view = LocalView.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Surface(
-        color = if (isLight) Color.White.copy(alpha = 0.92f) else Color.Black,
+        color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -651,8 +678,8 @@ private fun Photo3SendBar(
                 .navigationBarsPadding()
         ) {
             HorizontalDivider(
-                thickness = 0.6.dp,
-                color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
+                thickness = 0.7.dp,
+                color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
             )
             Column(
                 modifier = Modifier

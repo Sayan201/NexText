@@ -88,11 +88,10 @@ fun LiquidGlassMenu(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
 
-    val bodyColor = if (onLight) Color.White.copy(alpha = 0.94f) else Color(0xFF10131A).copy(alpha = 0.86f)
-    val filmPeak = if (onLight) 0.34f else 0.10f
-    val rimAlpha = if (onLight) 0.55f else 0.26f
-    val rimInk = if (onLight) Color(0xFF0B0F14) else Color.White
-    val glowAlpha = if (onLight) 0.16f else 0.22f
+    val bodyColor = if (onLight) Color.White.copy(alpha = 0.86f) else Color(0xFF10141E).copy(alpha = 0.82f)
+    val filmPeak = if (onLight) 0.24f else 0.14f
+    val rimAlpha = if (onLight) 0.45f else 0.28f
+    val rimInk = if (onLight) Color(0xFF0F172A) else Color.White
 
     // One clock drives the whole pop so the axes can never desynchronise.
     val stretch = remember { Animatable(0f) }
@@ -146,13 +145,12 @@ fun LiquidGlassMenu(
                             size = size,
                             cornerRadius = corner
                         )
-                        // Accent bloom at the top edge + frost film.
+                        // Neutral frosted glass highlight (no theme accent hue).
                         drawRoundRect(
                             brush = Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                0.09f to accentColor.copy(alpha = glowAlpha),
-                                0.26f to Color.White.copy(alpha = filmPeak * 0.85f),
-                                0.58f to Color.White.copy(alpha = filmPeak * 0.20f),
+                                0f to Color.White.copy(alpha = filmPeak),
+                                0.28f to Color.White.copy(alpha = filmPeak * 0.55f),
+                                0.65f to Color.White.copy(alpha = filmPeak * 0.14f),
                                 1f to Color.Transparent,
                                 startY = 0f,
                                 endY = size.height
@@ -160,14 +158,17 @@ fun LiquidGlassMenu(
                             size = size,
                             cornerRadius = corner
                         )
-                        // Subtle bevel rim.
+                        // Crisp neutral glass slab bevel rim.
+                        val topRimColor = if (onLight) Color.White.copy(alpha = 0.95f) else rimInk.copy(alpha = rimAlpha)
+                        val midRimColor = rimInk.copy(alpha = if (onLight) 0.10f else rimAlpha * 0.35f)
+                        val botRimColor = rimInk.copy(alpha = if (onLight) 0.08f else rimAlpha * 0.18f)
                         val inset = 0.5.dp.toPx()
                         drawRoundRect(
                             brush = Brush.verticalGradient(
                                 listOf(
-                                    rimInk.copy(alpha = rimAlpha),
-                                    rimInk.copy(alpha = rimAlpha * 0.25f),
-                                    rimInk.copy(alpha = rimAlpha * 0.65f)
+                                    topRimColor,
+                                    midRimColor,
+                                    botRimColor
                                 ),
                                 startY = 0f,
                                 endY = size.height
