@@ -383,6 +383,13 @@ private fun NexTextApp(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
+            if (currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
+                com.nextext.sms.ui.components.WallpaperBackground(
+                    preset = prefs.appWallpaper,
+                    customUri = prefs.appWallpaperUri,
+                    dimPercent = prefs.wallpaperDimPercent
+                )
+            }
             NavHost(
                 navController = navController,
                 startDestination = Routes.INBOX,
@@ -563,6 +570,11 @@ private fun NexTextApp(
                     onSetShowQuickReplies = viewModel::setShowQuickReplies,
                     onSetSwapMenuBarPositions = viewModel::setSwapMenuBarPositions,
                     onSetMenuHandedness = viewModel::setMenuHandedness,
+                    onSetAppWallpaper = viewModel::setAppWallpaper,
+                    onSetAppWallpaperUri = viewModel::setAppWallpaperUri,
+                    onSetChatWallpaper = viewModel::setChatWallpaper,
+                    onSetChatWallpaperUri = viewModel::setChatWallpaperUri,
+                    onSetWallpaperDimPercent = viewModel::setWallpaperDimPercent,
                     onSetGlassNavStyle = viewModel::setGlassNavStyle,
                     onSetGroupMessagingMode = viewModel::setGroupMessagingMode,
                     onSetSwipeLeftAction = viewModel::setSwipeLeftAction,
@@ -671,6 +683,9 @@ private fun NexTextApp(
                         }
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },
+                    chatWallpaper = prefs.chatWallpaper,
+                    chatWallpaperUri = prefs.chatWallpaperUri,
+                    wallpaperDimPercent = prefs.wallpaperDimPercent,
                     onToggleStar = viewModel::toggleMessageStarred,
                     onDeleteMessage = viewModel::deleteMessage,
                     onOverrideCategory = { cat ->

@@ -139,7 +139,10 @@ fun ThreadScreen(
     onToggleBlock: () -> Unit,
     onArchiveThread: () -> Unit,
     onDeleteThread: () -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    chatWallpaper: com.nextext.sms.data.preferences.WallpaperPreset = com.nextext.sms.data.preferences.WallpaperPreset.NONE,
+    chatWallpaperUri: String? = null,
+    wallpaperDimPercent: Int = 35
 ) {
     var draft by remember { mutableStateOf("") }
     var showTopMenu by remember { mutableStateOf(false) }
@@ -234,8 +237,18 @@ fun ThreadScreen(
     val canReply = !SenderIdUtils.isShortCodeOrAlphanumericSender(effectiveAddress) ||
         effectiveAddress.any(Char::isDigit)
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    Box(modifier = Modifier.fillMaxSize()) {
+        com.nextext.sms.ui.components.WallpaperBackground(
+            preset = chatWallpaper,
+            customUri = chatWallpaperUri,
+            dimPercent = wallpaperDimPercent
+        )
+        Scaffold(
+            containerColor = if (chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.background
+            },
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
@@ -524,6 +537,7 @@ fun ThreadScreen(
                 onShowMessage("Message scheduled")
             }
         )
+    }
     }
 }
 
@@ -1059,6 +1073,7 @@ private fun ScheduleMessageDialog(
                 TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
             }
         )
+    }
     }
 }
 

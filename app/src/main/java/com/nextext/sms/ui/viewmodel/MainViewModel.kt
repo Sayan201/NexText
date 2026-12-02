@@ -463,6 +463,26 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { prefsRepo.setMenuHandedness(handedness) }
     }
 
+    fun setAppWallpaper(preset: com.nextext.sms.data.preferences.WallpaperPreset) {
+        viewModelScope.launch { prefsRepo.setAppWallpaper(preset) }
+    }
+
+    fun setAppWallpaperUri(uri: String?) {
+        viewModelScope.launch { prefsRepo.setAppWallpaperUri(uri) }
+    }
+
+    fun setChatWallpaper(preset: com.nextext.sms.data.preferences.WallpaperPreset) {
+        viewModelScope.launch { prefsRepo.setChatWallpaper(preset) }
+    }
+
+    fun setChatWallpaperUri(uri: String?) {
+        viewModelScope.launch { prefsRepo.setChatWallpaperUri(uri) }
+    }
+
+    fun setWallpaperDimPercent(percent: Int) {
+        viewModelScope.launch { prefsRepo.setWallpaperDimPercent(percent) }
+    }
+
     fun setSwipeLeftAction(action: SwipeAction) {
         viewModelScope.launch { prefsRepo.setSwipeLeftAction(action) }
     }

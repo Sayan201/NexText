@@ -120,6 +120,11 @@ fun SettingsScreen(
     onSetShowQuickReplies: (Boolean) -> Unit = {},
     onSetSwapMenuBarPositions: (Boolean) -> Unit = {},
     onSetMenuHandedness: (com.nextext.sms.data.preferences.MenuHandedness) -> Unit = {},
+    onSetAppWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
+    onSetAppWallpaperUri: (String?) -> Unit = {},
+    onSetChatWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
+    onSetChatWallpaperUri: (String?) -> Unit = {},
+    onSetWallpaperDimPercent: (Int) -> Unit = {},
     onSetGlassNavStyle: (Int, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     onSetGroupMessagingMode: (GroupMessagingMode) -> Unit = {},
     onSetSwipeLeftAction: (SwipeAction) -> Unit = {},
@@ -145,6 +150,7 @@ fun SettingsScreen(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showGlassStyleDialog by remember { mutableStateOf(false) }
     var showMenuHandednessDialog by remember { mutableStateOf(false) }
+    var showWallpaperDialog by remember { mutableStateOf(false) }
 
     // Everything below follows the active scheme, so Light actually reaches
     // this screen and Dark stays AMOLED black through the theme itself.
@@ -656,6 +662,18 @@ fun SettingsScreen(
 
             }
 
+            // 8b. Wallpaper
+            item {
+                SettingsRowItem(
+                    icon = Icons.Default.Palette,
+                    title = "Wallpaper",
+                    trailingText = preferences.appWallpaper.label,
+                    textColor = textColor,
+                    subTextColor = subTextColor,
+                    onClick = { showWallpaperDialog = true }
+                )
+            }
+
             // 9. Show quick replies
             item {
                 val view = androidx.compose.ui.platform.LocalView.current
@@ -784,6 +802,100 @@ fun SettingsScreen(
 
             }
         }
+    }
+
+    if (showWallpaperDialog) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        val appPhotoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                onSetAppWallpaperUri(uri.toString())
+                onSetAppWallpaper(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
+            }
+        }
+        val chatPhotoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                onSetChatWallpaperUri(uri.toString())
+                onSetChatWallpaper(com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM)
+            }
+        }
+        LiquidGlassDialog(
+            onDismissRequest = { showWallpaperDialog = false },
+            title = { Text("Wallpaper") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("App Background", fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = preferences.appWallpaper == preset,
+                                onClick = {
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
+                                    if (preset == com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM) {
+                                        appPhotoLauncher.launch(arrayOf("image/*"))
+                                    } else {
+                                        onSetAppWallpaper(preset)
+                                    }
+                                },
+                                label = { Text(preset.label) }
+                            )
+                        }
+                    }
+
+                    Text("Message Box Background", fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = preferences.chatWallpaper == preset,
+                                onClick = {
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
+                                    if (preset == com.nextext.sms.data.preferences.WallpaperPreset.CUSTOM) {
+                                        chatPhotoLauncher.launch(arrayOf("image/*"))
+                                    } else {
+                                        onSetChatWallpaper(preset)
+                                    }
+                                },
+                                label = { Text(preset.label) }
+                            )
+                        }
+                    }
+
+                    Text(
+                        "Dim / Readability: ${preferences.wallpaperDimPercent}%",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Slider(
+                        value = preferences.wallpaperDimPercent.toFloat(),
+                        onValueChange = { onSetWallpaperDimPercent(it.roundToInt()) },
+                        valueRange = 0f..85f
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showWallpaperDialog = false }) { Text("Done") }
+            }
+        )
     }
 
     if (showAboutDialog) {

@@ -59,10 +59,25 @@ enum class MenuHandedness(val label: String) {
     LEFT("Left side")
 }
 
+enum class WallpaperPreset(val label: String) {
+    NONE("None (Pitch Black)"),
+    LOW_ORBIT("Low Orbit"),
+    PLEIADES("Pleiades"),
+    ORION_NEBULA("Orion Nebula"),
+    ANDROMEDA("Andromeda"),
+    EDGE_OF_LIGHT("Edge of Light"),
+    CUSTOM("Custom Photo")
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.PURPLE,
     val menuHandedness: MenuHandedness = MenuHandedness.RIGHT,
+    val appWallpaper: WallpaperPreset = WallpaperPreset.NONE,
+    val appWallpaperUri: String? = null,
+    val chatWallpaper: WallpaperPreset = WallpaperPreset.NONE,
+    val chatWallpaperUri: String? = null,
+    val wallpaperDimPercent: Int = 35,
     val useMaterial3Design: Boolean = false,
     val dynamicColor: Boolean = false,
     val autoDeleteOldOtps: Boolean = false,
@@ -93,6 +108,11 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PITCH_BLACK_ACCENT = stringPreferencesKey("pitch_black_accent")
         val MENU_HANDEDNESS = stringPreferencesKey("menu_handedness")
+        val APP_WALLPAPER = stringPreferencesKey("app_wallpaper")
+        val APP_WALLPAPER_URI = stringPreferencesKey("app_wallpaper_uri")
+        val CHAT_WALLPAPER = stringPreferencesKey("chat_wallpaper")
+        val CHAT_WALLPAPER_URI = stringPreferencesKey("chat_wallpaper_uri")
+        val WALLPAPER_DIM_PCT = intPreferencesKey("wallpaper_dim_pct")
         val USE_MATERIAL3 = booleanPreferencesKey("use_material3")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val AUTO_DELETE_OTPS = booleanPreferencesKey("auto_delete_otps")
@@ -160,7 +180,16 @@ class UserPreferencesRepository(private val context: Context) {
             receiveDevUpdates = prefs[Keys.RECEIVE_DEV_UPDATES] ?: false,
             menuHandedness = prefs[Keys.MENU_HANDEDNESS]?.let {
                 runCatching { MenuHandedness.valueOf(it) }.getOrDefault(MenuHandedness.RIGHT)
-            } ?: MenuHandedness.RIGHT
+            } ?: MenuHandedness.RIGHT,
+            appWallpaper = prefs[Keys.APP_WALLPAPER]?.let {
+                runCatching { WallpaperPreset.valueOf(it) }.getOrDefault(WallpaperPreset.NONE)
+            } ?: WallpaperPreset.NONE,
+            appWallpaperUri = prefs[Keys.APP_WALLPAPER_URI],
+            chatWallpaper = prefs[Keys.CHAT_WALLPAPER]?.let {
+                runCatching { WallpaperPreset.valueOf(it) }.getOrDefault(WallpaperPreset.NONE)
+            } ?: WallpaperPreset.NONE,
+            chatWallpaperUri = prefs[Keys.CHAT_WALLPAPER_URI],
+            wallpaperDimPercent = prefs[Keys.WALLPAPER_DIM_PCT] ?: 35
         )
     }
 
@@ -268,5 +297,29 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setReceiveDevUpdates(enabled: Boolean) {
         context.dataStore.edit { it[Keys.RECEIVE_DEV_UPDATES] = enabled }
+    }
+
+    suspend fun setAppWallpaper(preset: WallpaperPreset) {
+        context.dataStore.edit { it[Keys.APP_WALLPAPER] = preset.name }
+    }
+
+    suspend fun setAppWallpaperUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) it.remove(Keys.APP_WALLPAPER_URI) else it[Keys.APP_WALLPAPER_URI] = uri
+        }
+    }
+
+    suspend fun setChatWallpaper(preset: WallpaperPreset) {
+        context.dataStore.edit { it[Keys.CHAT_WALLPAPER] = preset.name }
+    }
+
+    suspend fun setChatWallpaperUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) it.remove(Keys.CHAT_WALLPAPER_URI) else it[Keys.CHAT_WALLPAPER_URI] = uri
+        }
+    }
+
+    suspend fun setWallpaperDimPercent(percent: Int) {
+        context.dataStore.edit { it[Keys.WALLPAPER_DIM_PCT] = percent.coerceIn(0, 85) }
     }
 }
