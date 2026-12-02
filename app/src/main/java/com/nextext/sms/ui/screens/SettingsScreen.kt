@@ -1,6 +1,7 @@
 package com.nextext.sms.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.CloudUpload
@@ -76,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -149,7 +152,7 @@ fun SettingsScreen(
     onSetReceiveDevUpdates: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var expandedSection by remember { mutableStateOf<String?>("theme") }
+    var expandedSection by remember { mutableStateOf<String?>(null) }
     var showGroupDialog by remember { mutableStateOf(false) }
     var showSwipeDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -261,6 +264,7 @@ fun SettingsScreen(
                     icon = Icons.Default.SwapHoriz,
                     title = "Menu side",
                     trailingText = preferences.menuHandedness.label,
+                    isExpanded = showMenuHandednessDialog,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showMenuHandednessDialog = true }
@@ -279,6 +283,7 @@ fun SettingsScreen(
                         preferences.driveBackupTreeUri != null -> "Drive linked"
                         else -> "Drive & Local"
                     },
+                    isExpanded = expandedSection == "backup",
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = {
@@ -371,6 +376,7 @@ fun SettingsScreen(
                     icon = Icons.Default.DeleteSweep,
                     title = "Message rules",
                     trailingText = if (blockedSenders.isEmpty()) "Auto-OTP" else "${blockedSenders.size} blocked",
+                    isExpanded = expandedSection == "rules",
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = {
@@ -425,6 +431,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Notifications,
                     title = "Notifications",
                     trailingText = if (preferences.mutePromotionsNotifications) "Promos muted" else "All",
+                    isExpanded = expandedSection == "notifications",
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = {
@@ -472,6 +479,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Groups,
                     title = "Group Messaging",
                     trailingText = preferences.groupMessagingMode.label,
+                    isExpanded = showGroupDialog,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showGroupDialog = true }
@@ -485,6 +493,7 @@ fun SettingsScreen(
                     icon = Icons.Default.SwapHoriz,
                     title = "Swipe actions",
                     trailingText = "${preferences.swipeLeftAction.label} / ${preferences.swipeRightAction.label}",
+                    isExpanded = showSwipeDialog,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showSwipeDialog = true }
@@ -503,6 +512,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Palette,
                     title = "Theme",
                     trailingText = themeSummary,
+                    isExpanded = expandedSection == "theme",
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = {
@@ -630,6 +640,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Palette,
                     title = "Wallpaper",
                     trailingText = if (isLightTheme) preferences.lightAppWallpaper.label else preferences.appWallpaper.label,
+                    isExpanded = showWallpaperDialog,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showWallpaperDialog = true }
@@ -677,6 +688,7 @@ fun SettingsScreen(
                 SettingsRowItem(
                     icon = Icons.Default.Info,
                     title = "About",
+                    isExpanded = showAboutDialog,
                     textColor = textColor,
                     subTextColor = subTextColor,
                     onClick = { showAboutDialog = true }
@@ -1386,6 +1398,7 @@ private fun SettingsRowItem(
     icon: ImageVector,
     title: String,
     trailingText: String? = null,
+    isExpanded: Boolean = false,
     textColor: Color,
     subTextColor: Color,
     onClick: () -> Unit
@@ -1395,6 +1408,10 @@ private fun SettingsRowItem(
     val containerColor = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11)
     val borderColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
     val iconCircleColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (isExpanded) 90f else 0f,
+        label = "settingsChevronRotation"
+    )
 
     Surface(
         modifier = Modifier
@@ -1444,10 +1461,13 @@ private fun SettingsRowItem(
                     )
                 }
             }
-            Text(
-                text = "›",
-                color = subTextColor,
-                fontSize = 20.sp
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = subTextColor,
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = chevronRotation }
             )
         }
     }
