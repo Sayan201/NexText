@@ -842,10 +842,12 @@ fun SettingsScreen(
                     Text("App Background", fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
-                            FilterChip(
+                            WallpaperPreviewCard(
+                                preset = preset,
+                                customUri = preferences.appWallpaperUri,
                                 selected = preferences.appWallpaper == preset,
                                 onClick = {
                                     com.nextext.sms.ui.util.Haptics.tick(view)
@@ -854,8 +856,7 @@ fun SettingsScreen(
                                     } else {
                                         onSetAppWallpaper(preset)
                                     }
-                                },
-                                label = { Text(preset.label) }
+                                }
                             )
                         }
                     }
@@ -863,10 +864,12 @@ fun SettingsScreen(
                     Text("Message Box Background", fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         com.nextext.sms.data.preferences.WallpaperPreset.entries.forEach { preset ->
-                            FilterChip(
+                            WallpaperPreviewCard(
+                                preset = preset,
+                                customUri = preferences.chatWallpaperUri,
                                 selected = preferences.chatWallpaper == preset,
                                 onClick = {
                                     com.nextext.sms.ui.util.Haptics.tick(view)
@@ -875,8 +878,7 @@ fun SettingsScreen(
                                     } else {
                                         onSetChatWallpaper(preset)
                                     }
-                                },
-                                label = { Text(preset.label) }
+                                }
                             )
                         }
                     }

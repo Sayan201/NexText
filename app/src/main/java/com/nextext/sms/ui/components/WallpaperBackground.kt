@@ -137,3 +137,59 @@ fun WallpaperBackground(
         }
     }
 }
+
+@Composable
+fun WallpaperPreviewCard(
+    preset: WallpaperPreset,
+    customUri: String?,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val borderColor = if (selected) {
+        androidx.compose.material3.MaterialTheme.colorScheme.primary
+    } else {
+        Color.White.copy(alpha = 0.14f)
+    }
+    androidx.compose.foundation.layout.Column(
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        modifier = Modifier.width(68.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 68.dp, height = 96.dp)
+                .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                .background(Color.Black)
+                .androidx.compose.foundation.border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = borderColor,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                )
+                .androidx.compose.foundation.clickable(onClick = onClick),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            WallpaperBackground(
+                preset = preset,
+                customUri = customUri,
+                dimPercent = 0
+            )
+            if (preset == WallpaperPreset.CUSTOM && customUri.isNullOrBlank()) {
+                androidx.compose.material3.Text(
+                    text = "+",
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 22.sp
+                )
+            }
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+        androidx.compose.material3.Text(
+            text = preset.label,
+            fontSize = 11.sp,
+            maxLines = 1,
+            color = if (selected) {
+                androidx.compose.material3.MaterialTheme.colorScheme.primary
+            } else {
+                androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+    }
+}
