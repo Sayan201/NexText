@@ -324,19 +324,6 @@ private fun NexTextApp(
     val unreadOnly by viewModel.unreadOnly.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val navContext = androidx.compose.ui.platform.LocalContext.current
-    val navPrefs = remember(navContext) {
-        navContext.getSharedPreferences("nextext_nav", android.content.Context.MODE_PRIVATE)
-    }
-    val initialTabRoute = remember(navPrefs) {
-        val saved = navPrefs.getString("last_tab_route", Routes.INBOX)
-        if (saved in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) saved!! else Routes.INBOX
-    }
-    LaunchedEffect(currentRoute) {
-        if (currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
-            navPrefs.edit().putString("last_tab_route", currentRoute).apply()
-        }
-    }
     val showBottomBar = prefs.useMaterial3Design && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)
 
     Scaffold(
@@ -397,7 +384,7 @@ private fun NexTextApp(
         ) {
             NavHost(
                 navController = navController,
-                startDestination = initialTabRoute,
+                startDestination = Routes.INBOX,
                 enterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },
                 exitTransition = { fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing)) },
                 popEnterTransition = { fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) },

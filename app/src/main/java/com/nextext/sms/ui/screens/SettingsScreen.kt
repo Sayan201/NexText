@@ -490,9 +490,11 @@ fun SettingsScreen(
             // 5b. Blocked numbers
             item {
                 SettingsRowItem(
-                    icon = Icons.Default.Block,
+                    icon = Icons.Default.Close,
                     title = "Blocked numbers",
-                    subtitle = if (blockedSenders.isEmpty()) "None" else "${blockedSenders.size} blocked",
+                    trailingText = if (blockedSenders.isEmpty()) "None" else "${blockedSenders.size} blocked",
+                    textColor = textColor,
+                    subTextColor = subTextColor,
                     onClick = { showBlockedDialog = true }
                 )
             }
@@ -799,7 +801,6 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 320.dp)
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -817,7 +818,7 @@ fun SettingsScreen(
                                 )
                                 TextButton(
                                     onClick = {
-                                        Haptics.tap(view)
+                                        com.nextext.sms.ui.util.Haptics.tap(view)
                                         onUnblockSender(sender.normalizedAddress)
                                     }
                                 ) {
@@ -913,7 +914,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    Haptics.tick(view)
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }
@@ -923,7 +924,7 @@ fun SettingsScreen(
                             RadioButton(
                                 selected = preferences.groupMessagingMode == mode,
                                 onClick = {
-                                    Haptics.tick(view)
+                                    com.nextext.sms.ui.util.Haptics.tick(view)
                                     onSetGroupMessagingMode(mode)
                                     showGroupDialog = false
                                 }
