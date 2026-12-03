@@ -760,6 +760,7 @@ private fun NexTextApp(
                         }
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },
+                    showQuickReplies = prefs.showQuickReplies,
                     chatWallpaper = activeChatWallpaper,
                     chatWallpaperUri = activeChatWallpaperUri,
                     wallpaperDimPercent = prefs.wallpaperDimPercent,

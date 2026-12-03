@@ -2,9 +2,11 @@ package com.nextext.sms.ui.screens
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -79,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import com.nextext.sms.data.local.MessageEntity
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.domain.model.SimInfo
+import com.nextext.sms.domain.parser.QuickReplyGenerator
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
 import com.nextext.sms.ui.components.LiquidGlassMenu
@@ -149,6 +153,7 @@ fun ThreadScreen(
     onArchiveThread: () -> Unit,
     onDeleteThread: () -> Unit,
     onShowMessage: (String) -> Unit,
+    showQuickReplies: Boolean = true,
     chatWallpaper: com.nextext.sms.data.preferences.WallpaperPreset = com.nextext.sms.data.preferences.WallpaperPreset.NONE,
     chatWallpaperUri: String? = null,
     wallpaperDimPercent: Int = 45
@@ -247,6 +252,12 @@ fun ThreadScreen(
     val effectiveTitle = messages.lastOrNull()?.contactName?.takeIf { it.isNotBlank() } ?: title
     val canReply = !SenderIdUtils.isShortCodeOrAlphanumericSender(effectiveAddress) ||
         effectiveAddress.any(Char::isDigit)
+    val lastMessageId = messages.lastOrNull()?.id
+    val lastMessageBody = messages.lastOrNull()?.body
+    val lastMessageIncoming = messages.lastOrNull()?.isIncoming
+    val quickReplies = remember(showQuickReplies, canReply, lastMessageId, lastMessageBody, lastMessageIncoming) {
+        if (showQuickReplies) QuickReplyGenerator.generate(messages, canReply) else emptyList()
+    }
 
     val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
@@ -398,6 +409,7 @@ fun ThreadScreen(
                 Photo3SendBar(
                     draft = draft,
                     onDraftChange = { draft = it },
+                    quickReplies = quickReplies,
                     attachmentPath = pendingAttachmentPath,
                     onClearAttachment = {
                         MmsSender.deleteAttachment(pendingAttachmentPath)
@@ -652,6 +664,7 @@ private fun threadBarGlassModifier(
 private fun Photo3SendBar(
     draft: String,
     onDraftChange: (String) -> Unit,
+    quickReplies: List<String> = emptyList(),
     attachmentPath: String?,
     onClearAttachment: () -> Unit,
     activeSims: List<SimInfo>,
@@ -684,6 +697,58 @@ private fun Photo3SendBar(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
+            val showQuickReplyStrip = quickReplies.isNotEmpty() &&
+                attachmentPath == null &&
+                (draft.isBlank() || quickReplies.contains(draft))
+            if (showQuickReplyStrip) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val accent = MaterialTheme.colorScheme.primary
+                    quickReplies.forEach { reply ->
+                        val selected = draft == reply
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = when {
+                                selected -> accent.copy(alpha = if (isLight) 0.18f else 0.28f)
+                                isLight -> Color.White.copy(alpha = 0.72f)
+                                else -> Color.White.copy(alpha = 0.12f)
+                            },
+                            border = BorderStroke(
+                                width = 0.9.dp,
+                                color = when {
+                                    selected -> accent
+                                    isLight -> Color(0xFF0F172A).copy(alpha = 0.14f)
+                                    else -> Color.White.copy(alpha = 0.22f)
+                                }
+                            ),
+                            onClick = {
+                                Haptics.tap(view)
+                                onDraftChange(if (selected) "" else reply)
+                            }
+                        ) {
+                            Text(
+                                text = reply,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = when {
+                                    selected -> if (isLight) accent else Color.White
+                                    isLight -> Color(0xFF06080C)
+                                    else -> Color.White
+                                },
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
             if (attachmentPath != null) {
                 Row(
                     modifier = Modifier
