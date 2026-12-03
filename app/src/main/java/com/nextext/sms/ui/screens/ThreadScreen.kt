@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nextext.sms.data.local.MessageEntity
+import com.nextext.sms.data.preferences.QuickReplyLanguage
 import com.nextext.sms.domain.model.MessageCategory
 import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.QuickReplyGenerator
@@ -154,6 +155,9 @@ fun ThreadScreen(
     onDeleteThread: () -> Unit,
     onShowMessage: (String) -> Unit,
     showQuickReplies: Boolean = true,
+    quickReplyLanguage: QuickReplyLanguage = QuickReplyLanguage.AUTO,
+    useLocalLlmReplies: Boolean = false,
+    onGenerateAiReplies: suspend (List<MessageEntity>, Boolean) -> List<String> = { _, _ -> emptyList() },
     chatWallpaper: com.nextext.sms.data.preferences.WallpaperPreset = com.nextext.sms.data.preferences.WallpaperPreset.NONE,
     chatWallpaperUri: String? = null,
     wallpaperDimPercent: Int = 45
@@ -255,9 +259,32 @@ fun ThreadScreen(
     val lastMessageId = messages.lastOrNull()?.id
     val lastMessageBody = messages.lastOrNull()?.body
     val lastMessageIncoming = messages.lastOrNull()?.isIncoming
-    val quickReplies = remember(showQuickReplies, canReply, lastMessageId, lastMessageBody, lastMessageIncoming) {
-        if (showQuickReplies) QuickReplyGenerator.generate(messages, canReply) else emptyList()
+    val instantQuickReplies = remember(
+        showQuickReplies,
+        canReply,
+        quickReplyLanguage,
+        lastMessageId,
+        lastMessageBody,
+        lastMessageIncoming
+    ) {
+        if (showQuickReplies) {
+            QuickReplyGenerator.generate(messages, canReply, quickReplyLanguage)
+        } else {
+            emptyList()
+        }
     }
+    var aiQuickReplies by remember(threadId, lastMessageId, quickReplyLanguage, useLocalLlmReplies) {
+        mutableStateOf<List<String>>(emptyList())
+    }
+    LaunchedEffect(showQuickReplies, canReply, useLocalLlmReplies, threadId, lastMessageId, quickReplyLanguage) {
+        if (showQuickReplies && canReply && useLocalLlmReplies && messages.isNotEmpty()) {
+            val generated = runCatching { onGenerateAiReplies(messages, canReply) }.getOrDefault(emptyList())
+            if (generated.size >= 2) {
+                aiQuickReplies = generated
+            }
+        }
+    }
+    val quickReplies = if (aiQuickReplies.size >= 2) aiQuickReplies else instantQuickReplies
 
     val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f

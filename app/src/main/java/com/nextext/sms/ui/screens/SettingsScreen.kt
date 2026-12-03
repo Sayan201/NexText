@@ -53,6 +53,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -90,10 +91,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nextext.sms.BuildConfig
+import com.nextext.sms.ai.LocalAiModelOption
+import com.nextext.sms.ai.LocalLlmUiState
 import com.nextext.sms.data.local.BlockedSenderEntity
 import com.nextext.sms.data.preferences.AutoBackupFrequency
 import com.nextext.sms.data.preferences.GroupMessagingMode
 import com.nextext.sms.data.preferences.PitchBlackAccent
+import com.nextext.sms.data.preferences.QuickReplyLanguage
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
 import com.nextext.sms.data.preferences.UserPreferences
@@ -122,6 +126,13 @@ fun SettingsScreen(
     onSetMutePromotions: (Boolean) -> Unit,
     onSetShowOtpNotification: (Boolean) -> Unit,
     onSetShowQuickReplies: (Boolean) -> Unit = {},
+    onSetQuickReplyLanguage: (QuickReplyLanguage) -> Unit = {},
+    onSetUseLocalLlmReplies: (Boolean) -> Unit = {},
+    localAiState: LocalLlmUiState = LocalLlmUiState(),
+    onDownloadLocalAiModel: (LocalAiModelOption) -> Unit = {},
+    onCancelLocalAiDownload: () -> Unit = {},
+    onImportLocalAiModel: () -> Unit = {},
+    onDeleteLocalAiModel: () -> Unit = {},
     onSetSwapMenuBarPositions: (Boolean) -> Unit = {},
     onSetMenuHandedness: (com.nextext.sms.data.preferences.MenuHandedness) -> Unit = {},
     onSetAppWallpaper: (com.nextext.sms.data.preferences.WallpaperPreset) -> Unit = {},
@@ -647,15 +658,153 @@ fun SettingsScreen(
                 )
             }
 
-            // 9. Show quick replies
+            // 9. Quick replies & On-Device AI
             item {
-                SettingsToggleRowItem(
+                val quickReplySummary = when {
+                    localAiState.isDownloading -> "Downloading ${(localAiState.downloadProgress * 100).toInt()}%"
+                    !preferences.showQuickReplies -> "Off"
+                    preferences.useLocalLlmReplies && localAiState.isModelInstalled ->
+                        "AI · ${preferences.quickReplyLanguage.shortLabel}"
+                    else -> "Instant · ${preferences.quickReplyLanguage.shortLabel}"
+                }
+                SettingsRowItem(
                     icon = Icons.Default.Quickreply,
-                    title = "Show quick replies",
-                    checked = preferences.showQuickReplies,
+                    title = "Quick replies & AI",
+                    trailingText = quickReplySummary,
+                    isExpanded = expandedSection == "quick_replies",
                     textColor = textColor,
-                    onCheckedChange = onSetShowQuickReplies
+                    subTextColor = subTextColor,
+                    onClick = {
+                        expandedSection = if (expandedSection == "quick_replies") null else "quick_replies"
+                    }
                 )
+                AnimatedVisibility(visible = expandedSection == "quick_replies") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 56.dp, end = 30.dp, bottom = 16.dp)
+                    ) {
+                        ToggleRow(
+                            title = "Show quick replies",
+                            subtitle = "Display instant reply pills in the message composer",
+                            checked = preferences.showQuickReplies,
+                            onCheckedChange = onSetShowQuickReplies
+                        )
+                        if (preferences.showQuickReplies) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "Reply language",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = textColor
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                QuickReplyLanguage.entries.forEach { lang ->
+                                    FilterChip(
+                                        selected = preferences.quickReplyLanguage == lang,
+                                        onClick = { onSetQuickReplyLanguage(lang) },
+                                        label = { Text(lang.shortLabel) }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "On-Device AI Model (Optional)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = textColor
+                        )
+                        Text(
+                            text = "Keep the app tiny with instant replies, or download a local LLM once for offline English, বাংলা & हिन्दी context generation.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subTextColor
+                        )
+                        Spacer(Modifier.height(8.dp))
+
+                        when {
+                            localAiState.isDownloading -> {
+                                val downloadedMb = localAiState.downloadedBytes / (1024L * 1024L)
+                                val totalMb = (localAiState.totalBytes / (1024L * 1024L)).coerceAtLeast(1L)
+                                LinearProgressIndicator(
+                                    progress = { localAiState.downloadProgress },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Downloading: $downloadedMb / $totalMb MB",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = subTextColor
+                                    )
+                                    OutlinedButton(onClick = onCancelLocalAiDownload) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            }
+                            localAiState.isModelInstalled -> {
+                                val sizeMb = localAiState.installedSizeBytes / (1024L * 1024L)
+                                ToggleRow(
+                                    title = "Use On-Device AI replies",
+                                    subtitle = "${localAiState.installedModelLabel ?: "Local LLM"} · ${sizeMb} MB offline",
+                                    checked = preferences.useLocalLlmReplies,
+                                    onCheckedChange = onSetUseLocalLlmReplies
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(onClick = onDeleteLocalAiModel) {
+                                    Text("Remove downloaded model")
+                                }
+                            }
+                            else -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    LocalAiModelOption.entries.forEachIndexed { index, option ->
+                                        if (index == 0) {
+                                            Button(
+                                                onClick = { onDownloadLocalAiModel(option) },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Download ${option.title} (${option.expectedBytes / (1024L * 1024L)} MB)")
+                                            }
+                                        } else {
+                                            OutlinedButton(
+                                                onClick = { onDownloadLocalAiModel(option) },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Text("Download ${option.title} (${option.expectedBytes / (1024L * 1024L)} MB)")
+                                            }
+                                        }
+                                    }
+                                    OutlinedButton(
+                                        onClick = onImportLocalAiModel,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Import local .litertlm file")
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!localAiState.errorMessage.isNullOrBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = localAiState.errorMessage,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFF6B6B)
+                            )
+                        }
+                    }
+                }
             }
 
             // 10. Check for updates

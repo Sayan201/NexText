@@ -255,6 +255,7 @@ private fun NexTextApp(
     val contacts by viewModel.contactSuggestions.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val localAiState by viewModel.localLlmState.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -285,6 +286,12 @@ private fun NexTextApp(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) viewModel.linkDriveFolder(driveFolderContext, uri)
+    }
+
+    val importAiModelLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.importLocalAiModel(uri)
     }
 
     val requestAllPermissions = {
@@ -631,6 +638,13 @@ private fun NexTextApp(
                     onSetMutePromotions = viewModel::setMutePromotions,
                     onSetShowOtpNotification = viewModel::setShowOtpNotification,
                     onSetShowQuickReplies = viewModel::setShowQuickReplies,
+                    onSetQuickReplyLanguage = viewModel::setQuickReplyLanguage,
+                    onSetUseLocalLlmReplies = viewModel::setUseLocalLlmReplies,
+                    localAiState = localAiState,
+                    onDownloadLocalAiModel = viewModel::downloadLocalAiModel,
+                    onCancelLocalAiDownload = viewModel::cancelLocalAiDownload,
+                    onImportLocalAiModel = { importAiModelLauncher.launch(arrayOf("*/*")) },
+                    onDeleteLocalAiModel = viewModel::deleteLocalAiModel,
                     onSetSwapMenuBarPositions = viewModel::setSwapMenuBarPositions,
                     onSetMenuHandedness = viewModel::setMenuHandedness,
                     onSetAppWallpaper = viewModel::setAppWallpaper,
@@ -761,6 +775,16 @@ private fun NexTextApp(
                     },
                     onMarkRead = { viewModel.markThreadRead(threadId) },
                     showQuickReplies = prefs.showQuickReplies,
+                    quickReplyLanguage = prefs.quickReplyLanguage,
+                    useLocalLlmReplies = prefs.useLocalLlmReplies && localAiState.isModelInstalled,
+                    onGenerateAiReplies = { msgs, canReply ->
+                        viewModel.generateAiQuickReplies(
+                            threadId = threadId,
+                            messages = msgs,
+                            canReply = canReply,
+                            language = prefs.quickReplyLanguage
+                        )
+                    },
                     chatWallpaper = activeChatWallpaper,
                     chatWallpaperUri = activeChatWallpaperUri,
                     wallpaperDimPercent = prefs.wallpaperDimPercent,

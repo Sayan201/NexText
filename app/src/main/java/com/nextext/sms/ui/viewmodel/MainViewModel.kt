@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.nextext.sms.AppContainer
 import com.nextext.sms.BuildConfig
+import com.nextext.sms.ai.LocalAiModelOption
+import com.nextext.sms.ai.LocalLlmUiState
 import com.nextext.sms.data.backup.DriveFolderBackup
 import com.nextext.sms.update.AppUpdateRelease
 import com.nextext.sms.update.AppUpdater
@@ -22,6 +24,7 @@ import com.nextext.sms.data.preferences.AutoBackupFrequency
 import com.nextext.sms.data.preferences.MenuHandedness
 import com.nextext.sms.data.preferences.GroupMessagingMode
 import com.nextext.sms.data.preferences.PitchBlackAccent
+import com.nextext.sms.data.preferences.QuickReplyLanguage
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.preferences.ThemeMode
 import com.nextext.sms.data.preferences.UserPreferences
@@ -88,6 +91,9 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     private val repo = container.smsRepository
     private val prefsRepo = container.preferencesRepository
     private val backupManager = container.backupManager
+    private val localLlmManager = container.localLlmManager
+
+    val localLlmState: StateFlow<LocalLlmUiState> = localLlmManager.state
 
     private val _unreadOnly = MutableStateFlow(false)
     val unreadOnly: StateFlow<Boolean> = _unreadOnly.asStateFlow()
@@ -510,6 +516,72 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     fun setShowQuickReplies(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setShowQuickReplies(enabled) }
     }
+
+    fun setQuickReplyLanguage(language: QuickReplyLanguage) {
+        viewModelScope.launch { prefsRepo.setQuickReplyLanguage(language) }
+    }
+
+    fun setUseLocalLlmReplies(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setUseLocalLlmReplies(enabled) }
+    }
+
+    fun downloadLocalAiModel(option: LocalAiModelOption) {
+        localLlmManager.startDownload(option) { result ->
+            result.onSuccess { title ->
+                viewModelScope.launch {
+                    prefsRepo.setLocalLlmModelId(option.id)
+                    prefsRepo.setUseLocalLlmReplies(true)
+                }
+                _snackbarMessage.value = "$title ready for offline AI replies"
+            }.onFailure { err ->
+                _snackbarMessage.value = err.localizedMessage ?: "Model download failed"
+            }
+        }
+    }
+
+    fun cancelLocalAiDownload() {
+        localLlmManager.cancelDownload()
+        _snackbarMessage.value = "Model download cancelled"
+    }
+
+    fun importLocalAiModel(uri: Uri) {
+        viewModelScope.launch {
+            localLlmManager.importLocalModel(uri)
+                .onSuccess { label ->
+                    prefsRepo.setLocalLlmModelId(LocalAiModelOption.CUSTOM_ID)
+                    prefsRepo.setUseLocalLlmReplies(true)
+                    _snackbarMessage.value = "$label imported and enabled"
+                }
+                .onFailure { err ->
+                    _snackbarMessage.value = err.localizedMessage ?: "Failed to import model"
+                }
+        }
+    }
+
+    fun deleteLocalAiModel() {
+        viewModelScope.launch {
+            localLlmManager.deleteModels()
+                .onSuccess {
+                    prefsRepo.setUseLocalLlmReplies(false)
+                    _snackbarMessage.value = "Local AI model removed"
+                }
+                .onFailure { err ->
+                    _snackbarMessage.value = err.localizedMessage ?: "Failed to remove model"
+                }
+        }
+    }
+
+    suspend fun generateAiQuickReplies(
+        threadId: Long,
+        messages: List<MessageEntity>,
+        canReply: Boolean,
+        language: QuickReplyLanguage
+    ): List<String> = localLlmManager.generateQuickReplies(
+        threadId = threadId,
+        messages = messages,
+        canReply = canReply,
+        preferredLanguage = language
+    )
 
     fun setAutoBackupFrequency(context: android.content.Context, freq: AutoBackupFrequency) {
         viewModelScope.launch {

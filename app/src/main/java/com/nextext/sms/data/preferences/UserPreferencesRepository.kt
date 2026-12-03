@@ -98,6 +98,13 @@ enum class WallpaperPreset(val label: String) {
     }
 }
 
+enum class QuickReplyLanguage(val label: String, val shortLabel: String) {
+    AUTO("Auto (Match message)", "Auto"),
+    ENGLISH("English", "English"),
+    BENGALI("Bengali (বাংলা)", "বাংলা"),
+    HINDI("Hindi (हिन्दी)", "हिन्दी")
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val pitchBlackAccent: PitchBlackAccent = PitchBlackAccent.PURPLE,
@@ -117,6 +124,9 @@ data class UserPreferences(
     val mutePromotionsNotifications: Boolean = true,
     val showOtpCopyNotification: Boolean = true,
     val showQuickReplies: Boolean = true,
+    val quickReplyLanguage: QuickReplyLanguage = QuickReplyLanguage.AUTO,
+    val useLocalLlmReplies: Boolean = false,
+    val localLlmModelId: String = "qwen3.5-0.8b-compact",
     val swapMenuBarPositions: Boolean = false,
     val groupMessagingMode: GroupMessagingMode = GroupMessagingMode.BULK,
     val swipeLeftAction: SwipeAction = SwipeAction.ARCHIVE,
@@ -156,6 +166,9 @@ class UserPreferencesRepository(private val context: Context) {
         val MUTE_PROMOS = booleanPreferencesKey("mute_promos")
         val OTP_NOTIFICATION = booleanPreferencesKey("otp_notification")
         val SHOW_QUICK_REPLIES = booleanPreferencesKey("show_quick_replies")
+        val QUICK_REPLY_LANGUAGE = stringPreferencesKey("quick_reply_language")
+        val USE_LOCAL_LLM_REPLIES = booleanPreferencesKey("use_local_llm_replies")
+        val LOCAL_LLM_MODEL_ID = stringPreferencesKey("local_llm_model_id")
         val SWAP_MENU_BAR = booleanPreferencesKey("swap_menu_bar")
         val GROUP_MESSAGING = stringPreferencesKey("group_messaging")
         val SWIPE_LEFT = stringPreferencesKey("swipe_left")
@@ -191,6 +204,11 @@ class UserPreferencesRepository(private val context: Context) {
             mutePromotionsNotifications = prefs[Keys.MUTE_PROMOS] ?: true,
             showOtpCopyNotification = prefs[Keys.OTP_NOTIFICATION] ?: true,
             showQuickReplies = prefs[Keys.SHOW_QUICK_REPLIES] ?: true,
+            quickReplyLanguage = prefs[Keys.QUICK_REPLY_LANGUAGE]?.let {
+                runCatching { QuickReplyLanguage.valueOf(it) }.getOrDefault(QuickReplyLanguage.AUTO)
+            } ?: QuickReplyLanguage.AUTO,
+            useLocalLlmReplies = prefs[Keys.USE_LOCAL_LLM_REPLIES] ?: false,
+            localLlmModelId = prefs[Keys.LOCAL_LLM_MODEL_ID] ?: "qwen3.5-0.8b-compact",
             swapMenuBarPositions = prefs[Keys.SWAP_MENU_BAR] ?: false,
             groupMessagingMode = prefs[Keys.GROUP_MESSAGING]?.let {
                 runCatching { GroupMessagingMode.valueOf(it) }.getOrDefault(GroupMessagingMode.BULK)
@@ -272,6 +290,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setShowQuickReplies(enabled: Boolean) {
         context.dataStore.edit { it[Keys.SHOW_QUICK_REPLIES] = enabled }
+    }
+
+    suspend fun setQuickReplyLanguage(language: QuickReplyLanguage) {
+        context.dataStore.edit { it[Keys.QUICK_REPLY_LANGUAGE] = language.name }
+    }
+
+    suspend fun setUseLocalLlmReplies(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.USE_LOCAL_LLM_REPLIES] = enabled }
+    }
+
+    suspend fun setLocalLlmModelId(modelId: String) {
+        context.dataStore.edit { it[Keys.LOCAL_LLM_MODEL_ID] = modelId }
     }
 
     suspend fun setSwapMenuBarPositions(enabled: Boolean) {

@@ -1,6 +1,8 @@
 package com.nextext.sms.domain.parser
 
+import com.nextext.sms.ai.LocalLlmManager
 import com.nextext.sms.data.local.MessageEntity
+import com.nextext.sms.data.preferences.QuickReplyLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,5 +61,67 @@ class QuickReplyGeneratorTest {
         )
         assertTrue(replies.isNotEmpty())
         assertTrue(replies.contains("Sounds good"))
+    }
+
+    @Test
+    fun detectsBengaliScriptAndRepliesInBengali() {
+        val replies = QuickReplyGenerator.generate(
+            messages = listOf(msg("তুমি এখন কোথায় আছো?")),
+            canReply = true,
+            preferredLanguage = QuickReplyLanguage.AUTO
+        )
+        assertTrue(replies.contains("আসছি"))
+    }
+
+    @Test
+    fun detectsHindiScriptAndRepliesInHindi() {
+        val replies = QuickReplyGenerator.generate(
+            messages = listOf(msg("आप अभी कहाँ हैं?")),
+            canReply = true,
+            preferredLanguage = QuickReplyLanguage.AUTO
+        )
+        assertTrue(replies.contains("आ रहा हूँ"))
+    }
+
+    @Test
+    fun detectsBanglishAndHinglishInAutoMode() {
+        val bn = QuickReplyGenerator.generate(
+            messages = listOf(msg("kothay achis bhai?")),
+            canReply = true,
+            preferredLanguage = QuickReplyLanguage.AUTO
+        )
+        val hi = QuickReplyGenerator.generate(
+            messages = listOf(msg("kahan ho abhi?")),
+            canReply = true,
+            preferredLanguage = QuickReplyLanguage.AUTO
+        )
+        assertTrue(bn.contains("আসছি"))
+        assertTrue(hi.contains("आ रहा हूँ"))
+    }
+
+    @Test
+    fun honorsExplicitLanguageOverride() {
+        val replies = QuickReplyGenerator.generate(
+            messages = listOf(msg("Where are you?")),
+            canReply = true,
+            preferredLanguage = QuickReplyLanguage.BENGALI
+        )
+        assertTrue(replies.contains("আসছি"))
+    }
+
+    @Test
+    fun parsesAndSanitizesLlmQuickReplies() {
+        val raw = """
+            <think>thinking about SMS context</think>
+            Here are 4 replies:
+            1. Sure!
+            2. "On my way"
+            - আসছি
+            * ठीक है
+            5. Extra fifth reply
+            <|im_end|>
+        """.trimIndent()
+        val parsed = LocalLlmManager.parseReplyLines(raw)
+        assertEquals(listOf("Sure!", "On my way", "আসছি", "ठीक है"), parsed)
     }
 }
