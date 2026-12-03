@@ -116,7 +116,7 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 <td align="center">
 <img src="docs/screenshots/inbox-promotions.jpg" width="205" alt="Promotions tab"/>
 <br/><b>🚫 Spam &amp; Promos</b>
-<br/><sub>Sorted tabs, auto-detected spam</sub>
+<br/><sub>Promotions sorted, Spam one tap away</sub>
 </td>
 <td align="center">
 <img src="docs/screenshots/settings-ai.jpg" width="205" alt="Quick replies &amp; AI settings"/>
@@ -133,19 +133,17 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 <td align="center">
 <img src="docs/screenshots/settings-theme.jpg" width="205" alt="Theme settings"/>
 <br/><b>🎨 Theme</b>
-<br/><sub>Dark · Light · System, five accents, M3 mode</sub>
+<br/><sub>Dark · Light · System, five accents, M3 toggle</sub>
+</td>
+<td align="center">
+<img src="docs/screenshots/settings-backup.jpg" width="205" alt="Backup &amp; restore settings"/>
+<br/><b>☁️ Backup &amp; restore</b>
+<br/><sub>Daily to Drive, one file, or local JSON</sub>
 </td>
 <td align="center">
 <img src="docs/screenshots/inbox-amoled.jpg" width="205" alt="AMOLED inbox"/>
 <br/><b>🖤 AMOLED</b>
-<br/><sub>True black, no wallpaper, no glass</sub>
-</td>
-<td align="center">
-<a href="https://github.com/Sayan201/NexText/releases/latest">
-<img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD-A855F7?style=for-the-badge&logo=android&logoColor=white&labelColor=0A0F12" alt="Download NexText"/>
-</a>
-<br/><b>v1.6.14</b>
-<br/><sub>Android 8.0+ · 32 MB</sub>
+<br/><sub>True black surfaces, glass dock still on</sub>
 </td>
 </tr>
 </table>
@@ -215,15 +213,6 @@ Two layers, both local.
 - **Blocked numbers** — its own screen, reachable from the inbox overflow menu and from Settings.
 - **Message rules** — auto-delete OTPs after a set window, plus per-sender category overrides and starring.
 
-### 🖼️ Wallpapers
-
-- **Twelve presets** — None, Cosmic, Horizon, Meteors, Milky Way, Midnight and Valley for dark, plus Sculpt, Origami, Pearl and Ocean for light
-- **Two surfaces, chosen independently** — the app background and the message box each take their own wallpaper
-- **Per-theme choices** — dark and light keep separate wallpapers instead of one setting forced on both
-- **Dim / readability slider** — 45 % by default, so text stays legible over a bright sky
-- **Custom photo** — any image from storage
-- **Off under strict Material 3 mode**, where surfaces follow Material You instead
-
 ### 💸 Passbook & expense tracker
 
 NexText reads the numbers out of bank SMS and builds a live picture of your money:
@@ -252,28 +241,27 @@ NexText updates itself from GitHub Releases:
 
 No store review queue, no staged rollout, no waiting. [Full network details below](#-privacy--network).
 
-### 🫧 Liquid Glass design
+### 🎨 Design & themes
 
-- Translucent floating bottom capsule with **real refraction** — AGSL shaders and `GraphicsLayer` backdrop sampling, not a blur overlay
-- **Liquid Glass indicator** that lifts out of the capsule as a flat slab on every switch, refracts the capsule and its labels, then settles back on landing
+**One accent drives the whole app.** Purple is the default; **Blue**, **Green**, **Rose** and **Cyan** are one tap away. The swatch colours buttons, selected chips, unread badges, progress bars, the top ambient glow, the navigation capsule and the filled surfaces behind them. **Dark** is the true-black AMOLED scheme, **Light** is generated from the same swatch rather than a fixed palette, and **System Default** follows the phone. Bright swatches are darkened slightly in Light so the accent stays readable as text on white; Dark keeps the raw colour.
+
+**Liquid glass.** The floating bottom capsule refracts what sits behind it — AGSL shaders and `GraphicsLayer` backdrop sampling, not a blur overlay. It is on by default, in both themes.
+
+- **Liquid Glass indicator** — lifts out of the capsule as a flat slab on every switch, refracts the capsule and its labels, then settles back on landing
 - **Morphing lens** — the tab icon lerps colour and scale as the droplet travels instead of snapping
 - **One glass recipe everywhere** — flyout menus, press-and-hold menus, the attach sheet and every Settings dialog share the capsule's optics: milky body, top film highlight, accent glow at the leading edge, double-band bevel rim
-- **Menus pop from the edge you pressed** — the pane's transform origin sits on the pressed edge and the whole burst is one spring, overshooting and settling instead of scaling out of its centre
+- **Menus pop from the edge you pressed** — the transform origin sits on the pressed edge and the whole burst is one spring, overshooting and settling instead of scaling out of its centre
 - **Frost** control instead of opacity — slide from crystal clear to heavy frost without ever tinting the glass black
 - **Size and style controls** for the glass bar: height, width, tab spacing, frost and rim. Defaults ship at 100 % height, 100 % width, 5 dp spacing, 50 % frost, 0 % rim
-- Spring-driven tab transitions and outward glass magnification on touch
-- **Swap menu bar positions** for left- or right-handed reach
-- Glass is disabled in **strict Material 3 mode**, where surfaces and menus follow Material You
+- Spring-driven tab transitions, outward glass magnification on touch, and a **menu side** switch for left- or right-handed reach
 
-### 🟣 Purple by default
+**Wallpapers.** The app background and the message box take their own wallpaper, independently, and each theme keeps its own choice.
 
-The accent is the theme. Pick a swatch and the whole app follows — buttons, selected chips, unread badges, progress bars, the top ambient glow, the navigation capsule, and the filled surfaces behind them.
+- **Twelve presets** — None, Cosmic, Horizon, Meteors, Milky Way, Midnight and Valley for dark, plus Sculpt, Origami, Pearl and Ocean for light
+- **Dim / readability slider** — 45 % by default, so text stays legible over a bright sky
+- **Custom photo** — any image from storage, chosen from visual preview cards rather than a filename list
 
-- **Purple** is the default; **Blue**, **Green**, **Rose** and **Cyan** are one tap away
-- **Dark**, **Light** and **System Default** — Dark is the true-black AMOLED scheme, Light is generated from the same swatch rather than a fixed palette
-- Bright swatches are darkened slightly in Light so the accent stays readable as text on white, while Dark keeps the raw colour
-- Gradient behaviour is identical in both modes, so switching modes never changes which pair of colours you are looking at
-- Optional **strict Material 3** mode replaces the NexText AMOLED surfaces, wallpapers and glass with Material You while keeping your accent
+**Strict Material 3** is optional. Turn it on and the AMOLED surfaces, the glass dock and the wallpapers give way to Material You chips and a standard FAB, with your accent kept. Leave it off and the glass stays.
 
 ### ☁️ Backup that behaves
 
@@ -428,41 +416,6 @@ The APK is large because it bundles the MediaPipe `tasks-genai` runtime and its 
 
 ---
 
-## 🧱 Building
-
-### GitHub Actions (recommended)
-
-Every push to `main` runs `testDebugUnitTest` and builds the debug APK. Pushing a version tag (e.g. `v1.6.14`) also builds the **signed release APK** and publishes a GitHub Release — which is exactly what the in-app updater looks for.
-
-The workflow checks one thing before it compiles: **the tag must equal `versionName`** in `app/build.gradle.kts`. A mismatch fails in seconds with a readable annotation instead of publishing an APK that reports a different version than its tag. Both `v1.6.14` and `1.6.14` are accepted.
-
-Publishing lives in its own job, so a red test or a compile error shows up as `Publish GitHub Release — skipped` rather than a tag with no release and no explanation. To rebuild an existing tag without bumping the version:
-
-```bash
-gh workflow run build.yml -f tag=v1.6.14
-```
-
-### Local Gradle
-
-```bash
-gradle testDebugUnitTest assembleDebug
-```
-
-Release builds need the keystore environment variables used by the workflow:
-
-```bash
-export KEYSTORE_FILE=/path/to/release.jks
-export KEYSTORE_PASSWORD=...
-export KEY_ALIAS=...
-export KEY_PASSWORD=...
-gradle assembleRelease
-```
-
-> [!IMPORTANT]
-> The updater accepts `app-release.apk` (the asset every release carries) or the legacy `app-github-release.apk`, and ignores any other `.apk` on the release. Keep every release signed with the same keystore — otherwise installed copies will refuse the update.
-
----
-
 ## ❓ FAQ
 
 <details>
@@ -566,24 +519,6 @@ Yes. <b>Settings → Theme</b> has Dark, Light and System Default, plus five acc
 <br/>
 Yes — MIT licensed, source included. See <a href="LICENSE">LICENSE</a>.
 </details>
-
----
-
-## 🗒️ Changelog
-
-Full history in **[CHANGELOG.md](CHANGELOG.md)**.
-
-**Latest — v1.6.14**
-
-- ✨ **Quick replies, on-device** — instant intent-based pills in English, বাংলা and हिन्दी (Banglish and Hinglish included), plus optional Qwen 2.5 **0.5B (521 MB)** / **1.5B (1.49 GB)** models running through MediaPipe `tasks-genai`, and `.task` / `.litertlm` import for your own
-- 🚫 **Spam is its own tab** — spam is classified on-device from sender shape and message signals, with a Spam option in the normal theme
-- 🖼️ **Wallpapers** — twelve presets, the app background and the message box chosen separately, per-theme sets, a 45 % default dim slider and custom photos
-- 🎨 **Strict Material 3 mode** — one toggle swaps the NexText AMOLED theme, the glass and the wallpapers for Material You
-- 📷 **MMS photos** — pick an image and it goes out as a multimedia message, with the outbox result written back onto the bubble
-- ⏰ **Scheduled SMS** — queue a text through WorkManager; it sends even if the app is killed
-- 🚫 **Blocked numbers screen** and message rules — auto-delete OTPs, per-sender overrides
-- 🫧 **Capsule-refraction flyout menus** and liquid-glass dialogs sharing the navigation capsule's recipe
-- 🐛 **Fixes** — Room v4 migrations that stop the startup crash on old installs, the MMS role check, and the compile breaks across the 1.6.11–1.6.13 line
 
 ---
 
