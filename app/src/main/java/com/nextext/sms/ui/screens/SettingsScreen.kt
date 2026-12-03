@@ -63,6 +63,8 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.nextext.sms.ui.components.LiquidGlassSwitch
+import com.nextext.sms.ui.components.LocalUseMaterial3Design
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -650,11 +652,19 @@ fun SettingsScreen(
                 SettingsRowItem(
                     icon = Icons.Default.Palette,
                     title = "Wallpaper",
-                    trailingText = if (isLightTheme) preferences.lightAppWallpaper.label else preferences.appWallpaper.label,
-                    isExpanded = showWallpaperDialog,
-                    textColor = textColor,
+                    trailingText = when {
+                        preferences.useMaterial3Design -> "Disabled in Material 3"
+                        isLightTheme -> preferences.lightAppWallpaper.label
+                        else -> preferences.appWallpaper.label
+                    },
+                    isExpanded = showWallpaperDialog && !preferences.useMaterial3Design,
+                    textColor = if (preferences.useMaterial3Design) subTextColor else textColor,
                     subTextColor = subTextColor,
-                    onClick = { showWallpaperDialog = true }
+                    onClick = {
+                        if (!preferences.useMaterial3Design) {
+                            showWallpaperDialog = true
+                        }
+                    }
                 )
             }
 
@@ -1477,10 +1487,23 @@ private fun SettingsToggleRowItem(
     onCheckedChange: (Boolean) -> Unit
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
+    val useMaterial3 = LocalUseMaterial3Design.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val containerColor = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11)
-    val borderColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
-    val iconCircleColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+    val containerColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        isLight -> Color.White.copy(alpha = 0.82f)
+        else -> Color(0xFF0E0E11)
+    }
+    val borderColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.outlineVariant
+        isLight -> Color(0xFF0F172A).copy(alpha = 0.09f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+    val iconCircleColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.secondaryContainer
+        isLight -> Color(0xFF0F172A).copy(alpha = 0.06f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
 
     Surface(
         modifier = Modifier
@@ -1534,10 +1557,17 @@ private fun SettingsToggleRowItem(
                     )
                 }
             }
-            LiquidGlassSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange
-            )
+            if (useMaterial3) {
+                Switch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange
+                )
+            } else {
+                LiquidGlassSwitch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange
+                )
+            }
         }
     }
 }
@@ -1553,10 +1583,23 @@ private fun SettingsRowItem(
     onClick: () -> Unit
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
+    val useMaterial3 = LocalUseMaterial3Design.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val containerColor = if (isLight) Color.White.copy(alpha = 0.82f) else Color(0xFF0E0E11)
-    val borderColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.09f) else Color.White.copy(alpha = 0.08f)
-    val iconCircleColor = if (isLight) Color(0xFF0F172A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f)
+    val containerColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        isLight -> Color.White.copy(alpha = 0.82f)
+        else -> Color(0xFF0E0E11)
+    }
+    val borderColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.outlineVariant
+        isLight -> Color(0xFF0F172A).copy(alpha = 0.09f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
+    val iconCircleColor = when {
+        useMaterial3 -> MaterialTheme.colorScheme.secondaryContainer
+        isLight -> Color(0xFF0F172A).copy(alpha = 0.06f)
+        else -> Color.White.copy(alpha = 0.08f)
+    }
     val chevronRotation by animateFloatAsState(
         targetValue = if (isExpanded) 90f else 0f,
         label = "settingsChevronRotation"
@@ -1640,9 +1683,16 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        LiquidGlassSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        if (LocalUseMaterial3Design.current) {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        } else {
+            LiquidGlassSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
+        }
     }
 }

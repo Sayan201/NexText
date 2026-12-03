@@ -45,10 +45,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 val LocalGlassWallpaperActive = compositionLocalOf { false }
+val LocalUseMaterial3Design = compositionLocalOf { false }
 
 /**
  * Renders a see-through frosted glass slab when a dark-theme wallpaper is active OR
- * in Light theme (frosted light slab), falling back to a standard Card in plain dark mode.
+ * in Light theme (frosted light slab), falling back to a standard Material 3 Card in
+ * Material 3 mode or plain dark mode.
  */
 @Composable
 fun GlassSlabCard(
@@ -60,10 +62,11 @@ fun GlassSlabCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val glassActive = LocalGlassWallpaperActive.current
+    val useMaterial3 = LocalUseMaterial3Design.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
 
-    if (!glassActive && !isLight) {
+    if (useMaterial3 || (!glassActive && !isLight)) {
         val colors = if (defaultContainerColor != null) {
             CardDefaults.cardColors(containerColor = defaultContainerColor)
         } else {

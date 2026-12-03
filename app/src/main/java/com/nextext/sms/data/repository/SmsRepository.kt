@@ -167,8 +167,41 @@ class SmsRepository(
             }
         }
 
+        reclassifySpamMessages(blockedSet, overrides)
         preferencesRepository.setLastSyncTimestamp(System.currentTimeMillis())
         syncedCount
+    }
+
+    /**
+     * Re-evaluates already-synced messages against updated spam rules so spam arriving
+     * before a rule update automatically moves into the Spam folder without touching
+     * user-overridden senders.
+     */
+    private suspend fun reclassifySpamMessages(
+        blockedSet: Set<String>,
+        overrides: Map<String, MessageCategory>
+    ) {
+        val active = messageDao.getAllActiveMessages()
+        for (msg in active) {
+            if (!msg.isIncoming) continue
+            if (msg.category == MessageCategory.SPAM) continue
+            if (overrides.containsKey(msg.normalizedAddress)) continue
+            if (blockedSet.contains(msg.normalizedAddress)) {
+                messageDao.updateCategoryById(msg.id, MessageCategory.SPAM)
+                continue
+            }
+            val parsed = SmsParsingEngine.parse(
+                address = msg.address,
+                body = msg.body,
+                timestamp = msg.timestamp,
+                isKnownContact = !msg.contactName.isNullOrBlank(),
+                isBlockedSender = false,
+                categoryOverride = null
+            )
+            if (parsed.category == MessageCategory.SPAM) {
+                messageDao.updateCategoryById(msg.id, MessageCategory.SPAM)
+            }
+        }
     }
 
     suspend fun ingestIncomingSms(

@@ -81,6 +81,9 @@ interface MessageDao {
     @Query("UPDATE messages SET category = :category WHERE normalizedAddress = :normalizedAddress")
     suspend fun updateCategoryForSender(normalizedAddress: String, category: MessageCategory)
 
+    @Query("UPDATE messages SET category = :category WHERE id = :messageId")
+    suspend fun updateCategoryById(messageId: Long, category: MessageCategory)
+
     @Query("UPDATE messages SET isDeleted = 1 WHERE otpCode IS NOT NULL AND timestamp < :cutoffTimestamp AND isStarred = 0")
     suspend fun softDeleteOldOtps(cutoffTimestamp: Long): Int
 

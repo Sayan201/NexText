@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
@@ -64,6 +65,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import com.nextext.sms.ui.components.GlassSlabCard
 import com.nextext.sms.ui.components.LocalGlassWallpaperActive
+import com.nextext.sms.ui.components.LocalUseMaterial3Design
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -237,11 +239,12 @@ fun InboxScreen(
                                 Icon(Icons.Default.MoreVert, contentDescription = "More options")
                             }
 
-                            // 3-dot overflow menu with all 8 options from Photo 5
+                            // 3-dot overflow menu with all options including Spam
                             Photo5TopOverflowMenu(
                                 expanded = showTopOverflowMenu,
                                 onDismissRequest = { showTopOverflowMenu = false },
                                 unreadOnly = unreadOnly,
+                                spamUnreadCount = unreadCounts[MessageCategory.SPAM] ?: 0,
                                 onToggleUnreadOnly = {
                                     onToggleUnreadOnly()
                                     showTopOverflowMenu = false
@@ -257,6 +260,10 @@ fun InboxScreen(
                                 onArchive = {
                                     showTopOverflowMenu = false
                                     onSelectFilter(InboxFilter.ARCHIVED)
+                                },
+                                onSpam = {
+                                    showTopOverflowMenu = false
+                                    onSelectFilter(InboxFilter.SPAM)
                                 },
                                 onStarred = {
                                     showTopOverflowMenu = false
@@ -355,6 +362,44 @@ fun InboxScreen(
                         unreadCounts = unreadCounts,
                         onSelectFilter = onSelectFilter
                     )
+                } else if (
+                    selectedFilter == InboxFilter.SPAM ||
+                    selectedFilter == InboxFilter.STARRED ||
+                    selectedFilter == InboxFilter.ARCHIVED
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val folderName = when (selectedFilter) {
+                            InboxFilter.SPAM -> "Spam"
+                            InboxFilter.STARRED -> "Starred"
+                            InboxFilter.ARCHIVED -> "Archived"
+                            else -> ""
+                        }
+                        Text(
+                            text = folderName,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            onClick = { onSelectFilter(InboxFilter.PERSONAL) }
+                        ) {
+                            Text(
+                                text = "Back to Inbox",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
 
                 if (threads.isEmpty()) {
@@ -467,10 +512,12 @@ private fun Photo5TopOverflowMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     unreadOnly: Boolean,
+    spamUnreadCount: Int = 0,
     onToggleUnreadOnly: () -> Unit,
     onMarkAllAsRead: () -> Unit,
     onRefreshMessages: () -> Unit,
     onArchive: () -> Unit,
+    onSpam: () -> Unit,
     onStarred: () -> Unit,
     onBlocked: () -> Unit,
     onInviteFriends: () -> Unit,
@@ -552,7 +599,30 @@ private fun Photo5TopOverflowMenu(
             }
         )
 
-        // 5. Starred
+        // 5. Spam
+        DropdownMenuItem(
+            text = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Spam", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+                    if (spamUnreadCount > 0) {
+                        Badge { Text(if (spamUnreadCount > 99) "99+" else spamUnreadCount.toString()) }
+                    }
+                }
+            },
+            leadingIcon = {
+                Icon(Icons.Default.Report, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            },
+            onClick = {
+                Haptics.tap(view)
+                onSpam()
+            }
+        )
+
+        // 6. Starred
         DropdownMenuItem(
             text = { Text("Starred", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp) },
             leadingIcon = {
@@ -1252,8 +1322,9 @@ private fun RecentOtpCard(
     onCopy: () -> Unit
 ) {
     val glassActive = LocalGlassWallpaperActive.current
+    val useMaterial3 = LocalUseMaterial3Design.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val darkGlass = !isLight && glassActive
+    val darkGlass = !useMaterial3 && !isLight && glassActive
     GlassSlabCard(
         modifier = Modifier
             .fillMaxWidth()

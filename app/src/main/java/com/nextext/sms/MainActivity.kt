@@ -350,9 +350,12 @@ private fun NexTextApp(
     val activeAppWallpaperUri = if (isDarkTheme) prefs.appWallpaperUri else prefs.lightAppWallpaperUri
     val activeChatWallpaper = if (isDarkTheme) prefs.chatWallpaper else prefs.lightChatWallpaper
     val activeChatWallpaperUri = if (isDarkTheme) prefs.chatWallpaperUri else prefs.lightChatWallpaperUri
-    val glassWallpaperActive = activeAppWallpaper != WallpaperPreset.NONE
+    val glassWallpaperActive = !prefs.useMaterial3Design && activeAppWallpaper != WallpaperPreset.NONE
 
-    CompositionLocalProvider(LocalGlassWallpaperActive provides glassWallpaperActive) {
+    CompositionLocalProvider(
+        LocalGlassWallpaperActive provides glassWallpaperActive,
+        com.nextext.sms.ui.components.LocalUseMaterial3Design provides prefs.useMaterial3Design
+    ) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -423,9 +426,11 @@ private fun NexTextApp(
             (prefs.swapMenuBarPositions && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) ||
                 (!prefs.swapMenuBarPositions && currentRoute == Routes.INBOX)
             )
-        val needsMainBackdrop = bottomBarVisible ||
-            menuHostState.entries.isNotEmpty() ||
-            dialogHostState.entries.isNotEmpty()
+        val needsMainBackdrop = !prefs.useMaterial3Design && (
+            bottomBarVisible ||
+                menuHostState.entries.isNotEmpty() ||
+                dialogHostState.entries.isNotEmpty()
+            )
 
         CompositionLocalProvider(
             com.nextext.sms.ui.components.LocalGlassBackdrop provides glassBackdropInfo,
@@ -463,7 +468,7 @@ private fun NexTextApp(
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                 )
-                if (currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
+                if (!prefs.useMaterial3Design && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
                     WallpaperBackground(
                         preset = activeAppWallpaper,
                         customUri = activeAppWallpaperUri,
@@ -785,8 +790,8 @@ private fun NexTextApp(
                             language = prefs.quickReplyLanguage
                         )
                     },
-                    chatWallpaper = activeChatWallpaper,
-                    chatWallpaperUri = activeChatWallpaperUri,
+                    chatWallpaper = if (prefs.useMaterial3Design) WallpaperPreset.NONE else activeChatWallpaper,
+                    chatWallpaperUri = if (prefs.useMaterial3Design) null else activeChatWallpaperUri,
                     wallpaperDimPercent = prefs.wallpaperDimPercent,
                     onToggleStar = viewModel::toggleMessageStarred,
                     onDeleteMessage = viewModel::deleteMessage,

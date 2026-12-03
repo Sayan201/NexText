@@ -6,7 +6,22 @@ import com.nextext.sms.domain.model.ParsedSmsResult
 object SmsParsingEngine {
 
     private val spamKeywordsRegex = Regex(
-        pattern = """\b(congratulations\s+you\s+won|lottery|claim\s+your\s+prize|kyc\s+(?:blocked|suspended|update\s+immediately)|click\s+link\s+to\s+avoid\s+block|instant\s+loan\s+without|rummy|teen\s*patti|betting|jackpot|win\s+cash\s+now|work\s+from\s+home\s+earn)\b""",
+        pattern = """\b(congratulations\s+you\s+(?:have\s+)?won|you\s+(?:have\s+)?won\s+(?:rs\.?|inr|₹|\$)?\s*\d+|lottery|lucky\s+(?:draw|winner)|bumper\s+draw|selected\s+as\s+(?:a\s+)?winner|claim\s+your\s+(?:prize|reward|gift|voucher)|unclaimed\s+(?:prize|reward|bonus)|(?:kyc|pan\s*card|aadhaa?r|sim\s*card|electricity|power\s+supply|bank\s+a/?c|net\s*banking|account)\s+.*(?:will\s+be\s+)?(?:blocked|suspended|deactivated|disconnected|terminated|frozen)|(?:update|verify|complete)\s+(?:your\s+)?(?:kyc|pan|aadhaa?r)\s+(?:now|today|immediately|within)|click\s+(?:the\s+)?link\s+to\s+avoid\s+block|pre[- ]?approved\s+(?:personal\s+)?loan|instant\s+(?:personal\s+)?loan|zero\s+cibil|low\s+cibil|bad\s+cibil|loan\s+without\s+(?:docs|documents|cibil|paperwork)|rummy|teen\s*patti|poker|casino|aviator|satta|matka|betting|bet\s+now|welcome\s+bonus|deposit\s+bonus|free\s+spins|play\s*(?:&|and)\s*win|spin\s*(?:&|and)\s*win|jackpot|win\s+cash\s+now|work\s+from\s+home|part[- ]?time\s+job|daily\s+(?:income|earning|payout)|earn\s+(?:rs\.?|inr|₹|\$)?\s*\d+[\d,]*\s*(?:per\s*day|daily|/\s*day|weekly|per\s+month)|(?:parcel|package|courier).*(?:customs|held|incomplete\s+address))\b""",
+        option = RegexOption.IGNORE_CASE
+    )
+
+    private val shortUrlRegex = Regex(
+        pattern = """(?:https?://)?(?:bit\.ly|tinyurl\.com|cutt\.ly|rb\.gy|shorturl\.at|is\.gd|ow\.ly|tiny\.cc|rebrand\.ly|gg\.gg|t\.ly|wa\.me|t\.me)/\S+""",
+        option = RegexOption.IGNORE_CASE
+    )
+
+    private val phishingUrgencyRegex = Regex(
+        pattern = """\b(claim|win|won|bonus|loan|kyc|urgent|expire|blocked|suspend|verify|prize|lottery|earn|cash|job|click\s+here)\b""",
+        option = RegexOption.IGNORE_CASE
+    )
+
+    private val genericUrlRegex = Regex(
+        pattern = """https?://\S+""",
         option = RegexOption.IGNORE_CASE
     )
 
@@ -66,7 +81,7 @@ object SmsParsingEngine {
         hasTransitOrder: Boolean
     ): MessageCategory {
         // Spam signals (only when not a known contact)
-        if (!isKnownContact && spamKeywordsRegex.containsMatchIn(body)) {
+        if (!isKnownContact && isLikelySpam(address, body, hasOtp, hasTransaction, hasTransitOrder)) {
             return MessageCategory.SPAM
         }
 
@@ -101,5 +116,30 @@ object SmsParsingEngine {
         }
 
         return MessageCategory.PERSONAL
+    }
+
+    private fun isLikelySpam(
+        address: String,
+        body: String,
+        hasOtp: Boolean,
+        hasTransaction: Boolean,
+        hasTransitOrder: Boolean
+    ): Boolean {
+        if (spamKeywordsRegex.containsMatchIn(body)) return true
+        if (hasOtp || hasTransaction || hasTransitOrder) return false
+
+        // Shortened link + urgent/claim/loan/scam hook from unknown sender
+        if (shortUrlRegex.containsMatchIn(body) && phishingUrgencyRegex.containsMatchIn(body)) {
+            return true
+        }
+
+        // Unsolicited unknown 10-digit mobile number sending promo + URL
+        if (SenderIdUtils.isPersonalPhoneNumber(address) &&
+            promoKeywordsRegex.containsMatchIn(body) &&
+            genericUrlRegex.containsMatchIn(body)
+        ) {
+            return true
+        }
+        return false
     }
 }

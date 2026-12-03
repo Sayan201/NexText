@@ -167,6 +167,39 @@ class SmsParsingEngineTest {
     }
 
     @Test
+    fun classifiesLoanGamblingAndShortUrlPhishingAsSpam() {
+        val loan = SmsParsingEngine.parse(
+            address = "VK-LOANIN",
+            body = "Pre-approved personal loan up to Rs 5,00,000 with zero CIBIL! Apply now: https://bit.ly/fastloan",
+            timestamp = refTimestamp,
+            isKnownContact = false
+        )
+        val rummy = SmsParsingEngine.parse(
+            address = "JD-RUMMYC",
+            body = "Get Rs 2500 Welcome Bonus on Rummy! Play and win real cash daily.",
+            timestamp = refTimestamp,
+            isKnownContact = false
+        )
+        val kyc = SmsParsingEngine.parse(
+            address = "+919811122233",
+            body = "Dear user, your PAN card KYC expired and bank account will be suspended today. Verify at https://rb.gy/kyc99",
+            timestamp = refTimestamp,
+            isKnownContact = false
+        )
+        val upiBinding = SmsParsingEngine.parse(
+            address = "+918976715965",
+            body = "CREDAXIS ppFMjCXlkuhjnq9Ko86lYJP((rkzEf9Yrf?05",
+            timestamp = refTimestamp,
+            isKnownContact = false
+        )
+
+        assertEquals(MessageCategory.SPAM, loan.category)
+        assertEquals(MessageCategory.SPAM, rummy.category)
+        assertEquals(MessageCategory.SPAM, kyc.category)
+        assertEquals(MessageCategory.PERSONAL, upiBinding.category)
+    }
+
+    @Test
     fun classifiesPersonalContactMessage() {
         val result = SmsParsingEngine.parse(
             address = "+919876543210",

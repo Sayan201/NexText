@@ -286,20 +286,29 @@ fun ThreadScreen(
     }
     val quickReplies = if (aiQuickReplies.size >= 2) aiQuickReplies else instantQuickReplies
 
-    val hasWallpaper = chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
+    val useMaterial3 = com.nextext.sms.ui.components.LocalUseMaterial3Design.current
+    val hasWallpaper = !useMaterial3 && chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val threadHazeState = remember { HazeState() }
 
-    val topBarGlassModifier = threadBarGlassModifier(
-        hazeState = threadHazeState,
-        isLight = isLight,
-        isTop = true
-    )
-    val bottomBarGlassModifier = threadBarGlassModifier(
-        hazeState = threadHazeState,
-        isLight = isLight,
-        isTop = false
-    )
+    val topBarGlassModifier = if (useMaterial3) {
+        Modifier.background(MaterialTheme.colorScheme.surface)
+    } else {
+        threadBarGlassModifier(
+            hazeState = threadHazeState,
+            isLight = isLight,
+            isTop = true
+        )
+    }
+    val bottomBarGlassModifier = if (useMaterial3) {
+        Modifier.background(MaterialTheme.colorScheme.surface)
+    } else {
+        threadBarGlassModifier(
+            hazeState = threadHazeState,
+            isLight = isLight,
+            isTop = false
+        )
+    }
 
     Scaffold(
         modifier = Modifier
@@ -547,7 +556,7 @@ fun ThreadScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .haze(state = threadHazeState)
+                .then(if (useMaterial3) Modifier else Modifier.haze(state = threadHazeState))
         ) {
             Box(
                 modifier = Modifier
@@ -705,6 +714,7 @@ private fun Photo3SendBar(
     onSend: () -> Unit
 ) {
     val view = LocalView.current
+    val useMaterial3 = com.nextext.sms.ui.components.LocalUseMaterial3Design.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Surface(
         color = Color.Transparent,
@@ -742,6 +752,8 @@ private fun Photo3SendBar(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = when {
+                                useMaterial3 && selected -> MaterialTheme.colorScheme.primaryContainer
+                                useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant
                                 selected -> accent.copy(alpha = if (isLight) 0.18f else 0.28f)
                                 isLight -> Color.White.copy(alpha = 0.72f)
                                 else -> Color.White.copy(alpha = 0.12f)
@@ -749,6 +761,8 @@ private fun Photo3SendBar(
                             border = BorderStroke(
                                 width = 0.9.dp,
                                 color = when {
+                                    useMaterial3 && selected -> accent
+                                    useMaterial3 -> MaterialTheme.colorScheme.outlineVariant
                                     selected -> accent
                                     isLight -> Color(0xFF0F172A).copy(alpha = 0.14f)
                                     else -> Color.White.copy(alpha = 0.22f)
@@ -766,6 +780,8 @@ private fun Photo3SendBar(
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = when {
+                                    useMaterial3 && selected -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    useMaterial3 -> MaterialTheme.colorScheme.onSurface
                                     selected -> if (isLight) accent else Color.White
                                     isLight -> Color(0xFF06080C)
                                     else -> Color.White

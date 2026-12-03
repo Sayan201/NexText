@@ -220,7 +220,8 @@ fun FinanceScreen(
                 item {
                     val glassActive = LocalGlassWallpaperActive.current
                     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-                    val darkGlass = !isLight && glassActive
+                    val darkGlass = !useMaterial3Design && !isLight && glassActive
+                    val lightGlass = !useMaterial3Design && isLight
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -240,7 +241,7 @@ fun FinanceScreen(
                                         selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
                                         selectedLabelColor = Color.White
                                     )
-                                    isLight -> FilterChipDefaults.filterChipColors(
+                                    lightGlass -> FilterChipDefaults.filterChipColors(
                                         containerColor = Color.White.copy(alpha = 0.78f),
                                         labelColor = MaterialTheme.colorScheme.onSurface,
                                         selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
@@ -255,7 +256,7 @@ fun FinanceScreen(
                                         borderColor = Color.White.copy(alpha = 0.20f),
                                         selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
                                     )
-                                    isLight -> FilterChipDefaults.filterChipBorder(
+                                    lightGlass -> FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selectedFilter == filter,
                                         borderColor = Color(0xFF0F172A).copy(alpha = 0.10f),
@@ -369,17 +370,19 @@ fun FinanceScreen(
 
 @Composable
 private fun MonthlyOverviewCard(state: FinanceDashboardState) {
+    val useMaterial3 = com.nextext.sms.ui.components.LocalUseMaterial3Design.current
     val glassActive = LocalGlassWallpaperActive.current
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val darkGlass = !isLight && glassActive
+    val darkGlass = !useMaterial3 && !isLight && glassActive
+    val lightGlass = !useMaterial3 && isLight
     val titleColor = when {
         darkGlass -> Color.White.copy(alpha = 0.92f)
-        isLight -> MaterialTheme.colorScheme.onSurface
+        lightGlass -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
     val subColor = when {
         darkGlass -> Color.White.copy(alpha = 0.72f)
-        isLight -> MaterialTheme.colorScheme.onSurfaceVariant
+        lightGlass -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
     }
     val debitColor = if (isLight) Color(0xFFB91C1C) else Color(0xFFF87171)

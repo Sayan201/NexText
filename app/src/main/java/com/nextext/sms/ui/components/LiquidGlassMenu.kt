@@ -192,6 +192,16 @@ fun LiquidGlassMenu(
     origin: MenuOrigin = if (LocalMenuHandedness.current == com.nextext.sms.data.preferences.MenuHandedness.RIGHT) MenuOrigin.End else MenuOrigin.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (LocalUseMaterial3Design.current) {
+        androidx.compose.material3.DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            offset = offset,
+            content = content
+        )
+        return
+    }
     val host = LocalGlassMenuHost.current
     if (host != null) {
         val menuKey = remember { Any() }
@@ -628,11 +638,33 @@ fun LiquidGlassCustomDialog(
     cornerRadius: androidx.compose.ui.unit.Dp = 28.dp,
     content: @Composable () -> Unit
 ) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val maxDialogHeight = (screenHeight - 96.dp).coerceAtLeast(240.dp)
+
+    if (LocalUseMaterial3Design.current) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = onDismissRequest,
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(cornerRadius),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 6.dp,
+                modifier = modifier
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .widthIn(min = 280.dp, max = 420.dp)
+                    .heightIn(max = maxDialogHeight)
+            ) {
+                content()
+            }
+        }
+        return
+    }
+
     val host = LocalGlassDialogHost.current
     val backdrop = LocalGlassBackdrop.current
     val accent = MaterialTheme.colorScheme.primary
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val maxDialogHeight = (screenHeight - 96.dp).coerceAtLeast(240.dp)
 
     val dialogPanel: @Composable () -> Unit = {
         val pop = remember { Animatable(0f) }
@@ -701,6 +733,16 @@ fun LiquidGlassDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null
 ) {
+    if (LocalUseMaterial3Design.current) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = title,
+            text = text,
+            confirmButton = confirmButton,
+            dismissButton = dismissButton
+        )
+        return
+    }
     LiquidGlassCustomDialog(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.padding(24.dp)) {
             if (title != null) {
