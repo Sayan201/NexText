@@ -14,7 +14,6 @@
 -dontwarn com.google.android.mms.**
 -dontwarn org.apache.http.**
 
-# --- On-device LiteRT-LM inference ----------------------------------------------
--keep class com.google.ai.edge.litertlm.** { *; }
--keep class com.google.ai.edge.litert.** { *; }
--dontwarn com.google.ai.edge.litertlm.**
+# --- On-device MediaPipe GenAI inference ---------------------------------------
+-keep class com.google.mediapipe.** { *; }
+-dontwarn com.google.mediapipe.**

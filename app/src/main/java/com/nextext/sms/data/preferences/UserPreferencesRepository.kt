@@ -126,7 +126,7 @@ data class UserPreferences(
     val showQuickReplies: Boolean = true,
     val quickReplyLanguage: QuickReplyLanguage = QuickReplyLanguage.AUTO,
     val useLocalLlmReplies: Boolean = false,
-    val localLlmModelId: String = "qwen3.5-0.8b-compact",
+    val localLlmModelId: String = "qwen2.5-0.5b-compact",
     val swapMenuBarPositions: Boolean = false,
     val groupMessagingMode: GroupMessagingMode = GroupMessagingMode.BULK,
     val swipeLeftAction: SwipeAction = SwipeAction.ARCHIVE,
@@ -208,7 +208,7 @@ class UserPreferencesRepository(private val context: Context) {
                 runCatching { QuickReplyLanguage.valueOf(it) }.getOrDefault(QuickReplyLanguage.AUTO)
             } ?: QuickReplyLanguage.AUTO,
             useLocalLlmReplies = prefs[Keys.USE_LOCAL_LLM_REPLIES] ?: false,
-            localLlmModelId = prefs[Keys.LOCAL_LLM_MODEL_ID] ?: "qwen3.5-0.8b-compact",
+            localLlmModelId = prefs[Keys.LOCAL_LLM_MODEL_ID] ?: "qwen2.5-0.5b-compact",
             swapMenuBarPositions = prefs[Keys.SWAP_MENU_BAR] ?: false,
             groupMessagingMode = prefs[Keys.GROUP_MESSAGING]?.let {
                 runCatching { GroupMessagingMode.valueOf(it) }.getOrDefault(GroupMessagingMode.BULK)

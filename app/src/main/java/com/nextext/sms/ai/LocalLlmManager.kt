@@ -4,14 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.StatFs
 import android.util.LruCache
-import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Content
-import com.google.ai.edge.litertlm.Contents
-import com.google.ai.edge.litertlm.ConversationConfig
-import com.google.ai.edge.litertlm.Engine
-import com.google.ai.edge.litertlm.EngineConfig
-import com.google.ai.edge.litertlm.SamplerConfig
-import com.google.ai.edge.litertlm.ThinkingConfig
+import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.nextext.sms.data.local.MessageEntity
 import com.nextext.sms.data.preferences.QuickReplyLanguage
 import com.nextext.sms.domain.parser.QuickReplyGenerator
@@ -41,26 +34,26 @@ enum class LocalAiModelOption(
     val downloadUrl: String,
     val expectedBytes: Long
 ) {
-    QWEN35_COMPACT(
-        id = "qwen3.5-0.8b-compact",
-        title = "Qwen 3.5 0.8B (Fast)",
-        subtitle = "464 MB · Balanced speed · EN / বাংলা / हिन्दी",
-        fileName = "Qwen3.5-0.8B_mixed48_h1024.litertlm",
-        downloadUrl = "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/main/Qwen3.5-0.8B_mixed48_h1024.litertlm",
-        expectedBytes = 486_539_264L
+    QWEN25_COMPACT(
+        id = "qwen2.5-0.5b-compact",
+        title = "Qwen 2.5 0.5B (Fast)",
+        subtitle = "521 MB · Compact & fast · EN / বাংলা / हिन्दी",
+        fileName = "Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+        downloadUrl = "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+        expectedBytes = 546_660_344L
     ),
-    QWEN35_INT8(
-        id = "qwen3.5-0.8b-int8",
-        title = "Qwen 3.5 0.8B (INT8)",
-        subtitle = "920 MB · Higher accuracy · EN / বাংলা / हिन्दी",
-        fileName = "Qwen3.5-0.8B_int8.litertlm",
-        downloadUrl = "https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/main/Qwen3.5-0.8B_int8.litertlm",
-        expectedBytes = 964_657_152L
+    QWEN25_ACCURATE(
+        id = "qwen2.5-1.5b-q8",
+        title = "Qwen 2.5 1.5B (Smart)",
+        subtitle = "1.49 GB · Higher accuracy · EN / বাংলা / हिन्दी",
+        fileName = "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+        downloadUrl = "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+        expectedBytes = 1_597_913_616L
     );
 
     companion object {
         const val CUSTOM_ID = "custom"
-        const val CUSTOM_FILE_NAME = "custom_model.litertlm"
+        const val CUSTOM_FILE_NAME = "custom_model.task"
     }
 }
 
@@ -80,20 +73,19 @@ data class LocalLlmUiState(
 }
 
 /**
- * Manages optional local `.litertlm` model storage/download and offline SMS quick-reply generation
- * using LiteRT-LM on CPU. Never touches the network during message reading or inference.
+ * Manages optional local `.task` / `.litertlm` model storage/download and offline SMS quick-reply
+ * generation using MediaPipe `LlmInference` on CPU. Never touches the network during inference.
  */
 class LocalLlmManager(private val context: Context) {
 
     private val appContext = context.applicationContext
     private val modelsDir = File(appContext.filesDir, "llm_models").apply { mkdirs() }
-    private val cacheDir = File(appContext.cacheDir, "llm_cache").apply { mkdirs() }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val engineMutex = Mutex()
     private val replyCache = LruCache<String, List<String>>(48)
 
-    private var activeEngine: Engine? = null
+    private var activeEngine: LlmInference? = null
     private var activeEnginePath: String? = null
     private var downloadJob: Job? = null
 
@@ -125,7 +117,7 @@ class LocalLlmManager(private val context: Context) {
             customFile.exists() && customFile.length() > 1_000_000L -> {
                 LocalLlmUiState(
                     installedModelId = LocalAiModelOption.CUSTOM_ID,
-                    installedModelLabel = "Custom .litertlm model",
+                    installedModelLabel = "Custom local AI model",
                     installedSizeBytes = customFile.length(),
                     errorMessage = errorMessage
                 )
@@ -151,7 +143,6 @@ class LocalLlmManager(private val context: Context) {
                     error("Not enough free storage (need at least ${(option.expectedBytes / (1024 * 1024)) + 128} MB free)")
                 }
 
-                // Close engine and clear previous models so we never waste 2x storage.
                 releaseEngineLocked()
                 deleteExistingModels()
 
@@ -236,7 +227,7 @@ class LocalLlmManager(private val context: Context) {
             } ?: error("Cannot open selected model file")
             if (part.length() < 1_000_000L) {
                 part.delete()
-                error("Selected file looks too small to be a .litertlm model")
+                error("Selected file looks too small to be a .task / .litertlm model")
             }
             if (!part.renameTo(target)) {
                 part.copyTo(target, overwrite = true)
@@ -244,7 +235,7 @@ class LocalLlmManager(private val context: Context) {
             }
             replyCache.evictAll()
             _state.value = scanInstalledState()
-            "Custom .litertlm model"
+            "Custom local AI model"
         }.onFailure { err ->
             _state.value = scanInstalledState(errorMessage = err.localizedMessage)
         }
@@ -255,8 +246,6 @@ class LocalLlmManager(private val context: Context) {
             cancelDownload()
             releaseEngineLocked()
             deleteExistingModels()
-            cacheDir.deleteRecursively()
-            cacheDir.mkdirs()
             replyCache.evictAll()
             _state.value = scanInstalledState()
         }
@@ -292,39 +281,20 @@ class LocalLlmManager(private val context: Context) {
                 "Reply in the same language as Them (English, Bengali বাংলা, or Hindi हिन्दी)."
         }
 
-        val systemInstruction = Contents.of(
-            "Generate 4 short SMS quick replies (1 to 5 words each). " +
-                "$languageInstruction " +
-                "Output ONLY 4 lines, one reply per line, no numbers, no bullets, no quotes."
-        )
-
-        val userPrompt = "Conversation:\n$contextLines\n\n4 short SMS replies:"
+        val prompt = buildString {
+            append("Write 4 short SMS quick replies (1 to 5 words each). ")
+            append(languageInstruction)
+            append(" Output ONLY 4 lines, one reply per line, no numbers, no bullets, no quotes.\n\n")
+            append("Conversation:\n")
+            append(contextLines)
+            append("\n\nReplies:\n")
+        }
 
         val generated = engineMutex.withLock {
             runCatching {
                 val engine = getOrCreateEngineLocked(modelFile)
-                val conversationConfig = ConversationConfig(
-                    systemInstruction = systemInstruction,
-                    samplerConfig = SamplerConfig(
-                        topK = 20,
-                        topP = 0.9,
-                        temperature = 0.55,
-                        seed = 42
-                    ),
-                    thinkingConfig = ThinkingConfig(enableThinking = false)
-                )
-                engine.createConversation(conversationConfig).use { conversation ->
-                    val response = conversation.sendMessage(
-                        text = userPrompt,
-                        maxOutputToken = 64,
-                        thinkingConfig = ThinkingConfig(enableThinking = false)
-                    )
-                    val text = response.contents.contents
-                        .filterIsInstance<Content.Text>()
-                        .joinToString("") { it.text }
-                        .ifBlank { response.toString() }
-                    parseReplyLines(text)
-                }
+                val raw = engine.generateResponse(prompt).orEmpty()
+                parseReplyLines(raw)
             }.getOrElse { emptyList() }
         }
 
@@ -343,24 +313,21 @@ class LocalLlmManager(private val context: Context) {
         return if (custom.exists() && custom.length() > 1_000_000L) custom else null
     }
 
-    private fun getOrCreateEngineLocked(modelFile: File): Engine {
+    private fun getOrCreateEngineLocked(modelFile: File): LlmInference {
         val current = activeEngine
-        if (current != null && activeEnginePath == modelFile.absolutePath && current.isInitialized) {
+        if (current != null && activeEnginePath == modelFile.absolutePath) {
             return current
         }
         runCatching { activeEngine?.close() }
         activeEngine = null
         activeEnginePath = null
 
-        val engine = Engine(
-            EngineConfig(
-                modelPath = modelFile.absolutePath,
-                backend = Backend.CPU(threadCount = 4),
-                maxNumTokens = 512,
-                cacheDir = cacheDir.absolutePath
-            )
-        )
-        engine.initialize()
+        val options = LlmInference.LlmInferenceOptions.builder()
+            .setModelPath(modelFile.absolutePath)
+            .setMaxTokens(512)
+            .setPreferredBackend(LlmInference.Backend.CPU)
+            .build()
+        val engine = LlmInference.createFromOptions(appContext, options)
         activeEngine = engine
         activeEnginePath = modelFile.absolutePath
         return engine
@@ -412,6 +379,7 @@ class LocalLlmManager(private val context: Context) {
             val cleaned = thinkBlockRegex.replace(rawOutput, "")
                 .replace("<|im_end|>", "")
                 .replace("<|endoftext|>", "")
+                .replace("<end_of_turn>", "")
             return cleaned
                 .lineSequence()
                 .map { line ->

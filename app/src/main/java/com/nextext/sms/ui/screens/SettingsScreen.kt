@@ -789,7 +789,7 @@ fun SettingsScreen(
                                         onClick = onImportLocalAiModel,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Import local .litertlm file")
+                                        Text("Import local .task / .litertlm file")
                                     }
                                 }
                             }
