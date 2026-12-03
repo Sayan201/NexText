@@ -4,7 +4,7 @@
 
 ### A privacy-first SMS organizer that reads your messages like a person would — on your phone, never on a server
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=21&pause=1200&color=A855F7&center=true&vCenter=true&width=660&lines=Sorts+every+SMS+into+Personal%2C+Transactions%2C+Promos%2C+Spam;Pulls+OTPs+out+with+a+one-tap+copy;Turns+bank+SMS+into+a+live+passbook;Finds+bills%2C+EMIs%2CPNRs+and+deliveries;Updates+itself+straight+from+GitHub+Releases" alt="Typing SVG" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=21&pause=1200&color=A855F7&center=true&vCenter=true&width=760&lines=Sorts+every+SMS+into+Personal%2C+Transactions%2C+Promos%2C+Spam;Pulls+OTPs+out+with+a+one-tap+copy;Turns+bank+SMS+into+a+live+passbook;Finds+bills%2C+EMIs%2CPNRs+and+deliveries;Drafts+replies+on-device+in+English%2C+Bengali+and+Hindi;Updates+itself+straight+from+GitHub+Releases" alt="Typing SVG" />
 
 <br/>
 
@@ -20,6 +20,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
+![On-device AI](https://img.shields.io/badge/AI-on--device%20%C2%B7%20MediaPipe-A855F7?style=for-the-badge&logo=google&logoColor=white)
 ![No accounts](https://img.shields.io/badge/accounts-none-A855F7?style=for-the-badge&logo=shield&logoColor=white)
 ![No analytics](https://img.shields.io/badge/analytics-none-A855F7?style=for-the-badge&logo=datadog&logoColor=white)
 
@@ -55,18 +56,18 @@
 
 **NexText** is a full replacement for your default SMS app — one that actually understands what lands in your inbox.
 
-Banks send you a debit. NexText logs it in a passbook. A courier texts a tracking number. NexText files it under trips and deliveries. A bank reminds you about a card bill. NexText puts it in reminders with the amount and due date. An OTP arrives. NexText lifts the code out and hands you a copy button before you even open the thread.
+Banks send you a debit. NexText logs it in a passbook. A courier texts a tracking number. NexText files it under trips and deliveries. A bank reminds you about a card bill. NexText puts it in reminders with the amount and due date. An OTP arrives. NexText lifts the code out and hands you a copy button before you even open the thread. Someone asks where you are. NexText has three replies ready before you touch the keyboard.
 
-Every message is parsed **on the device**. There is no account, no sync server, no analytics SDK, and no crash reporter. The only network request the app makes is a version check against GitHub Releases — the same request that lets it update itself without a store.
+Every message is parsed **on the device**. There is no account, no sync server, no analytics SDK, and no crash reporter. The network is used for exactly three things: the GitHub update check, the APK download, and — only if you ask for it — a one-time download of an optional local AI model. Messages, contacts and parsed data never leave the phone.
 
 > [!NOTE]
-> **Your messages never leave your phone.** Categorization, OTP extraction, transaction parsing, reminders and search are local Kotlin. The update check sends no message content, no identifiers and no telemetry — it is a `GET` for a public release tag.
+> **Your messages never leave your phone.** Categorization, OTP extraction, transaction parsing, reminders, quick replies and search are local Kotlin. The optional language model runs on the CPU through MediaPipe and never opens a socket. The update check sends no message content, no identifiers and no telemetry — it is a `GET` for a public release tag.
 
 <div align="center">
 
-| 💬 Organize | 🔐 Extract | 💸 Track | ⏰ Remember | ☁️ Back up |
-|:---:|:---:|:---:|:---:|:---:|
-| Every thread, sorted | OTPs, one tap | Spend, live | Bills & deliveries | One file, no stacking |
+| 💬 Organize | 🔐 Extract | 💸 Track | ⏰ Remember | ✨ Reply | ☁️ Back up |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| Every thread, sorted | OTPs, one tap | Spend, live | Bills & deliveries | On-device, 3 languages | One file, no stacking |
 
 </div>
 
@@ -79,45 +80,81 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 <table>
 <tr>
 <td align="center">
-<img src="docs/screenshots/01-inbox.jpg" width="205" alt="Inbox"/>
+<img src="docs/screenshots/inbox-messages.jpg" width="205" alt="Inbox"/>
 <br/><b>💬 Inbox</b>
-<br/><sub>Auto-sorted threads, purple top glow</sub>
+<br/><sub>Personal · Transactions · Promotions · Spam · Starred</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/02-thread-banking.jpg" width="205" alt="Banking thread"/>
+<img src="docs/screenshots/thread-banking.jpg" width="205" alt="Banking thread"/>
 <br/><b>🏦 Banking thread</b>
-<br/><sub>Debit amount parsed, Full SMS on tap</sub>
+<br/><sub>Amount, account and channel parsed into a card</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/03-thread-otp.jpg" width="205" alt="OTP thread"/>
+<img src="docs/screenshots/thread-otp.jpg" width="205" alt="OTP thread"/>
 <br/><b>🔐 OTP thread</b>
 <br/><sub>Code lifted out, one-tap COPY</sub>
 </td>
 </tr>
 <tr>
 <td align="center">
-<img src="docs/screenshots/04-finance.jpg" width="205" alt="Passbook & Expenses"/>
+<img src="docs/screenshots/thread-quick-replies.jpg" width="205" alt="Quick replies"/>
+<br/><b>✨ Quick replies</b>
+<br/><sub>On-device suggestions above the composer</sub>
+</td>
+<td align="center">
+<img src="docs/screenshots/reminders-trips.jpg" width="205" alt="Reminders &amp; Trips"/>
+<br/><b>⏰ Reminders &amp; Trips</b>
+<br/><sub>Bills, dues and orders with dates and amounts</sub>
+</td>
+<td align="center">
+<img src="docs/screenshots/passbook.jpg" width="205" alt="Passbook &amp; Expenses"/>
 <br/><b>💸 Passbook</b>
 <br/><sub>Monthly spend, accounts, categories</sub>
 </td>
+</tr>
+<tr>
 <td align="center">
-<img src="docs/screenshots/05-settings.jpg" width="205" alt="Theme settings"/>
-<br/><b>🎨 Theme</b>
-<br/><sub>Dark · Purple, Light, System — five accents</sub>
+<img src="docs/screenshots/inbox-promotions.jpg" width="205" alt="Promotions tab"/>
+<br/><b>🚫 Spam &amp; Promos</b>
+<br/><sub>Sorted tabs, auto-detected spam</sub>
 </td>
 <td align="center">
-<img src="docs/screenshots/06-settings-backup.jpg" width="205" alt="Drive backup settings"/>
-<br/><b>☁️ Drive Backup</b>
-<br/><sub>Weekly schedule, one file, no stacking</sub>
+<img src="docs/screenshots/settings-ai.jpg" width="205" alt="Quick replies &amp; AI settings"/>
+<br/><b>🤖 Quick replies &amp; AI</b>
+<br/><sub>Instant pills, or an optional local model</sub>
+</td>
+<td align="center">
+<img src="docs/screenshots/settings-wallpaper.jpg" width="205" alt="Wallpaper picker"/>
+<br/><b>🖼️ Wallpaper</b>
+<br/><sub>App and message box, separately, with dim</sub>
+</td>
+</tr>
+<tr>
+<td align="center">
+<img src="docs/screenshots/settings-theme.jpg" width="205" alt="Theme settings"/>
+<br/><b>🎨 Theme</b>
+<br/><sub>Dark · Light · System, five accents, M3 mode</sub>
+</td>
+<td align="center">
+<img src="docs/screenshots/inbox-amoled.jpg" width="205" alt="AMOLED inbox"/>
+<br/><b>🖤 AMOLED</b>
+<br/><sub>True black, no wallpaper, no glass</sub>
+</td>
+<td align="center">
+<a href="https://github.com/Sayan201/NexText/releases/latest">
+<img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD-A855F7?style=for-the-badge&logo=android&logoColor=white&labelColor=0A0F12" alt="Download NexText"/>
+</a>
+<br/><b>v1.6.14</b>
+<br/><sub>Android 8.0+ · 32 MB</sub>
 </td>
 </tr>
 </table>
 
 <br/>
 
-<a href="app/src/main/java/com/nextext/sms/update/AppUpdater.kt"><img src="https://img.shields.io/badge/network-update%20check%20only-A855F7?style=flat-square&labelColor=0A0F12" alt="Network used only for update checks"/></a>
+<a href="#-privacy--network"><img src="https://img.shields.io/badge/network-updates%20%2B%20optional%20AI%20model-A855F7?style=flat-square&labelColor=0A0F12" alt="Network used for updates and an optional model download"/></a>
 <br/>
-<sub>the whole network layer, in one file</sub>
+<sub>every request is listed below — no exceptions</sub>
 
 </div>
 
@@ -133,7 +170,7 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 
 **Smart on-device categorization**
 
-Every message is classified into **Personal**, **Transactions**, **Promotions** or **Spam** — including Indian DLT headers like `AD-HDFCBK`, `VK-SBIINB`, `AX-AXISBK`. Override any sender by hand, block the ones you never want to see, star the ones you do.
+Every message is classified into **Personal**, **Transactions**, **Promotions** or **Spam** — including Indian DLT headers like `AD-HDFCBK`, `VK-SBIINB`, `AX-AXISBK`. Spam gets its own tab and is detected without a blocklist, using sender shape and message signals. Override any sender by hand, block the ones you never want to see, star the ones you do.
 
 </td>
 <td width="50%" valign="top">
@@ -162,6 +199,31 @@ SQLite FTS4 indexing across every message. Search is instant and never phones ho
 </tr>
 </table>
 
+### 🤖 Quick replies & on-device AI
+
+Two layers, both local.
+
+- **Instant layer** — `QuickReplyGenerator` reads the incoming message for intent (location, ETA, call, plans, thanks, payment, greeting, acknowledgement) in English, Bengali and Hindi, including Banglish and Hinglish, then offers up to five ready replies above the composer. No model, no download, works on any device.
+- **Optional model layer** — download a quantised Qwen 2.5 instruct model — **0.5B (521 MB)** for speed or **1.5B (1.49 GB)** for accuracy — and NexText generates replies for the actual conversation instead of picking from a list. Runs on the CPU through MediaPipe `tasks-genai`, fully offline; inference never opens a socket.
+- **Bring your own** — side-load any `.task` or `.litertlm` file from storage.
+- **Language control** — Auto / English / বাংলা / हिन्दी, and the whole feature can be switched off.
+
+### 📷 Photos, scheduling & message rules
+
+- **Send photos over MMS** — pick an image and it goes out as a multimedia message; the draft chip and the sent bubble render the same app-private copy. Requires the default-SMS role.
+- **Scheduled SMS** — hold a text message for later through WorkManager; it sends even if the app is killed. Photos cannot be scheduled yet, and the composer says so rather than silently dropping the attachment.
+- **Blocked numbers** — its own screen, reachable from the inbox overflow menu and from Settings.
+- **Message rules** — auto-delete OTPs after a set window, plus per-sender category overrides and starring.
+
+### 🖼️ Wallpapers
+
+- **Twelve presets** — None, Cosmic, Horizon, Meteors, Milky Way, Midnight and Valley for dark, plus Sculpt, Origami, Pearl and Ocean for light
+- **Two surfaces, chosen independently** — the app background and the message box each take their own wallpaper
+- **Per-theme choices** — dark and light keep separate wallpapers instead of one setting forced on both
+- **Dim / readability slider** — 45 % by default, so text stays legible over a bright sky
+- **Custom photo** — any image from storage
+- **Off under strict Material 3 mode**, where surfaces follow Material You instead
+
 ### 💸 Passbook & expense tracker
 
 NexText reads the numbers out of bank SMS and builds a live picture of your money:
@@ -176,7 +238,7 @@ NexText reads the numbers out of bank SMS and builds a live picture of your mone
 
 ### ⏰ Reminders, trips & deliveries
 
-Bills, EMIs, recharges, IRCTC PNRs, flight bookings and courier updates are extracted automatically and split into **Bills & Reminders** and **Trips & Orders**, with due dates, amounts and notifications. Anything the parser misses, you can add by hand.
+Bills, EMIs, recharges, IRCTC PNRs, flight bookings and courier updates are extracted automatically and split into **Bills & Reminders** and **Trips & Orders**, each with a live count. Every row carries its due date, its amount when the parser found one, and two actions: arm a notification, or delete it. Anything the parser misses, you can add by hand with the compose button.
 
 ### 🔄 Updates without a store
 
@@ -195,10 +257,13 @@ No store review queue, no staged rollout, no waiting. [Full network details belo
 - Translucent floating bottom capsule with **real refraction** — AGSL shaders and `GraphicsLayer` backdrop sampling, not a blur overlay
 - **Liquid Glass indicator** that lifts out of the capsule as a flat slab on every switch, refracts the capsule and its labels, then settles back on landing
 - **Morphing lens** — the tab icon lerps colour and scale as the droplet travels instead of snapping
+- **One glass recipe everywhere** — flyout menus, press-and-hold menus, the attach sheet and every Settings dialog share the capsule's optics: milky body, top film highlight, accent glow at the leading edge, double-band bevel rim
+- **Menus pop from the edge you pressed** — the pane's transform origin sits on the pressed edge and the whole burst is one spring, overshooting and settling instead of scaling out of its centre
 - **Frost** control instead of opacity — slide from crystal clear to heavy frost without ever tinting the glass black
 - **Size and style controls** for the glass bar: height, width, tab spacing, frost and rim. Defaults ship at 100 % height, 100 % width, 5 dp spacing, 50 % frost, 0 % rim
 - Spring-driven tab transitions and outward glass magnification on touch
 - **Swap menu bar positions** for left- or right-handed reach
+- Glass is disabled in **strict Material 3 mode**, where surfaces and menus follow Material You
 
 ### 🟣 Purple by default
 
@@ -208,7 +273,7 @@ The accent is the theme. Pick a swatch and the whole app follows — buttons, se
 - **Dark**, **Light** and **System Default** — Dark is the true-black AMOLED scheme, Light is generated from the same swatch rather than a fixed palette
 - Bright swatches are darkened slightly in Light so the accent stays readable as text on white, while Dark keeps the raw colour
 - Gradient behaviour is identical in both modes, so switching modes never changes which pair of colours you are looking at
-- Optional **Material 3** mode replaces the NexText AMOLED surfaces with Material You while keeping your accent
+- Optional **strict Material 3** mode replaces the NexText AMOLED surfaces, wallpapers and glass with Material You while keeping your accent
 
 ### ☁️ Backup that behaves
 
@@ -218,7 +283,7 @@ One file in your Google Drive, overwritten on a schedule. No timestamped pile, n
 
 ## 🔐 Privacy & network
 
-NexText is not "offline" any more — it updates itself from GitHub. So here is the exact list of everything that touches the network, with no marketing gloss.
+NexText is not "offline" any more — it updates itself from GitHub, and it can download an optional language model if you ask it to. So here is the exact list of everything that touches the network, with no marketing gloss.
 
 ### What stays on the device
 
@@ -227,6 +292,8 @@ NexText is not "offline" any more — it updates itself from GitHub. So here is 
 | Every SMS and MMS body | Android's SMS database + NexText's Room database, on the phone |
 | Sender names, categories, overrides, blocklists | Room database, on the phone |
 | Extracted OTPs, transactions, balances, reminders | Room database, on the phone |
+| Quick-reply history and generated drafts | Room database, on the phone |
+| Downloaded AI model, if any | App-private storage, on the phone |
 | Search index | SQLite FTS4, on the phone |
 | Preferences, linked Drive folder URI | DataStore, on the phone |
 
@@ -238,9 +305,17 @@ Nothing in that table is uploaded. There is no account to sign into, no device I
 |---|---|---|
 | `GET https://api.github.com/repos/Sayan201/NexText/releases/latest` | App launch, and when you tap **Check for updates** | Nothing but the HTTP request itself. No version, no device info, no ID. GitHub sees your IP and the `NexText-Android` user agent, like any web request. |
 | `GET` on the release APK URL | Only when you tap **Download & install** | Same — an anonymous download of a public file |
+| `GET https://huggingface.co/litert-community/…/*.task` | **Only** when you tap a model download button in Settings | An anonymous download of a public model file (521 MB or 1.49 GB). No prompt, no message and no identifier is sent — the URL is static. |
 | Drive document write | On the backup schedule | **Not NexText's network code.** The bytes go to a folder through Android's Storage Access Framework and the Google Drive app performs the upload |
 
-That is the complete list. If you block `api.github.com` at the DNS or firewall level, the app still works exactly as before — the launch check fails silently and manual checks report "could not check for updates".
+That is the complete list. If you never download a model, the only host the app talks to is `api.github.com` — block it at the DNS or firewall level and the app still works exactly as before; the launch check fails silently and manual checks report "could not check for updates".
+
+### What the model download is not
+
+- It is **opt-in**. Nothing downloads until you press a button, and the app ships with zero model bytes inside the APK
+- It is **not inference traffic**. Once the file is on disk, `LlmInference` runs on the CPU with no socket open — airplane mode generates replies just as well
+- It carries **no prompt, no message and no device data** — a plain `GET` for a static file on `huggingface.co`
+- You can skip it entirely and keep the instant, rule-based replies, which need no model at all
 
 ### What the update check does not do
 
@@ -258,7 +333,7 @@ That is the complete list. If you block `api.github.com` at the DNS or firewall 
 | `READ_PHONE_STATE` | Dual-SIM detection |
 | `POST_NOTIFICATIONS`, `VIBRATE` | Message, OTP and reminder notifications |
 | `RECEIVE_BOOT_COMPLETED` | Reschedule reminders and the backup worker after a reboot |
-| `INTERNET` | The GitHub update check and APK download — nothing else |
+| `INTERNET` | The GitHub update check, the APK download, and — only when you tap the button — the optional AI model download |
 | `REQUEST_INSTALL_PACKAGES` | Handing a downloaded update to the package installer |
 
 ---
@@ -313,9 +388,11 @@ Get the latest build from the **[Releases page](https://github.com/Sayan201/NexT
 
 | APK | What it is |
 |---|---|
-| 🟢 `app-github-release.apk` | Signed, minified release build — **the only asset on every release** |
+| 🟢 `app-release.apk` | Signed, minified release build — **the only asset on every release** (~32 MB) |
 
 Every release carries exactly one APK. Debug builds stay in the Actions tab as workflow artifacts and are never attached to a release: a debug APK is signed with a different key, so an in-app update that landed on it would fail to install.
+
+The APK is large because it bundles the MediaPipe `tasks-genai` runtime and its native libraries. No model weights are inside — those are downloaded separately, and only if you want them.
 
 </div>
 
@@ -338,12 +415,14 @@ Every release carries exactly one APK. Debug builds stay in the Actions tab as w
 |---|---|
 | **Language** | Kotlin 2.0, Coroutines + Flow |
 | **UI** | Jetpack Compose, Material 3, Haze blur, custom AGSL refraction shaders |
-| **Database** | Room + SQLite **FTS4** full-text search |
-| **Background work** | WorkManager (reminders, OTP cleanup, Drive backup) |
+| **Database** | Room (v4, with migrations) + SQLite **FTS4** full-text search |
+| **Messaging** | Android `SmsManager` for text; `com.klinkerapps:android-smsmms` (`Transaction`) for MMS send |
+| **On-device AI** | MediaPipe `tasks-genai` (`LlmInference`, CPU) + a rule-based intent generator; optional Qwen 2.5 0.5B / 1.5B `.task` models |
+| **Background work** | WorkManager (reminders, OTP cleanup, scheduled SMS, Drive backup) |
 | **Preferences** | Jetpack DataStore |
-| **Networking** | `HttpURLConnection` + `org.json` — no HTTP client dependency, ~180 lines in `update/AppUpdater.kt` |
+| **Networking** | `HttpURLConnection` + `org.json` — no HTTP client dependency; update checks in `update/AppUpdater.kt`, model downloads in `ai/LocalLlmManager.kt` |
 | **Updates** | GitHub Releases API → APK download → `FileProvider` → Android package installer |
-| **CI/CD** | GitHub Actions — tests, debug APK, signed release APK, automatic GitHub Release on tag |
+| **CI/CD** | GitHub Actions — tests, debug APK, signed release APK, then a separate publish job that only runs when the build is green |
 
 </div>
 
@@ -353,7 +432,15 @@ Every release carries exactly one APK. Debug builds stay in the Actions tab as w
 
 ### GitHub Actions (recommended)
 
-Every push to `main` runs `testDebugUnitTest` and builds the debug APK. Pushing a version tag (e.g. `v1.3.0`) also builds the **signed release APK** and publishes a GitHub Release automatically — which is exactly what the in-app updater looks for.
+Every push to `main` runs `testDebugUnitTest` and builds the debug APK. Pushing a version tag (e.g. `v1.6.14`) also builds the **signed release APK** and publishes a GitHub Release — which is exactly what the in-app updater looks for.
+
+The workflow checks one thing before it compiles: **the tag must equal `versionName`** in `app/build.gradle.kts`. A mismatch fails in seconds with a readable annotation instead of publishing an APK that reports a different version than its tag. Both `v1.6.14` and `1.6.14` are accepted.
+
+Publishing lives in its own job, so a red test or a compile error shows up as `Publish GitHub Release — skipped` rather than a tag with no release and no explanation. To rebuild an existing tag without bumping the version:
+
+```bash
+gh workflow run build.yml -f tag=v1.6.14
+```
 
 ### Local Gradle
 
@@ -372,7 +459,7 @@ gradle assembleRelease
 ```
 
 > [!IMPORTANT]
-> The updater accepts `app-github-release.apk` (preferred) or `app-release.apk`, and ignores any other `.apk` on the release. Keep every release signed with the same keystore — otherwise installed copies will refuse the update.
+> The updater accepts `app-release.apk` (the asset every release carries) or the legacy `app-github-release.apk`, and ignores any other `.apk` on the release. Keep every release signed with the same keystore — otherwise installed copies will refuse the update.
 
 ---
 
@@ -381,13 +468,31 @@ gradle assembleRelease
 <details>
 <summary><b>Does NexText send my messages anywhere?</b></summary>
 <br/>
-No. Messages are parsed on the device and stored in a local database. The only network request the app makes is a version check against GitHub Releases, and it carries no message content, no device identifiers and no telemetry.
+No. Messages are parsed on the device and stored in a local database. Network access is limited to the GitHub release check, the APK download when you tap update, and — only if you ask for it — the optional AI model file. None of them carry message content, device identifiers or telemetry.
 </details>
 
 <details>
 <summary><b>Why does it need the INTERNET permission now?</b></summary>
 <br/>
-So it can update itself from GitHub instead of waiting on a store. That permission is used by one file — <code>update/AppUpdater.kt</code> — to fetch the latest release tag and, if you tap the button, the APK. Nothing else in the app opens a connection.
+So it can update itself from GitHub instead of waiting on a store, and so you can optionally download an AI model. That permission is used by two files — <code>update/AppUpdater.kt</code> for the release check and APK, and <code>ai/LocalLlmManager.kt</code> for the model file. Nothing else in the app opens a connection.
+</details>
+
+<details>
+<summary><b>Does the AI send my messages anywhere?</b></summary>
+<br/>
+No. Inference runs on the phone's CPU through MediaPipe <code>LlmInference</code>, with no socket open — airplane mode works. The only AI-related network request is the one-time model download, which is a plain <code>GET</code> for a static public file: no prompt, no message and no identifier goes with it. Skip the download and the rule-based instant replies still work, with no model at all.
+</details>
+
+<details>
+<summary><b>Why is the APK 32 MB now?</b></summary>
+<br/>
+It bundles the MediaPipe <code>tasks-genai</code> runtime and its native libraries, which is what makes offline reply generation possible. No model weights are inside the APK — the 521 MB / 1.49 GB models are separate, optional downloads.
+</details>
+
+<details>
+<summary><b>Do I need to download a model to get quick replies?</b></summary>
+<br/>
+No. The instant layer is rule-based: it reads the incoming message for intent in English, Bengali and Hindi and offers up to five replies with zero setup. The model is an upgrade for context-aware generation, not a requirement.
 </details>
 
 <details>
@@ -453,7 +558,7 @@ Yes. Leave Drive unlinked and use <b>Export Local</b> / <b>Restore Local</b> wit
 <details>
 <summary><b>Can I change the purple theme?</b></summary>
 <br/>
-Yes. <b>Settings → Theme</b> has Dark, Light and System Default, plus five accents — Purple (default), Blue, Green, Rose and Cyan. The accent drives both modes: buttons, chips, badges, progress bars, the top glow and the navigation capsule. Material 3 mode is a separate optional toggle.
+Yes. <b>Settings → Theme</b> has Dark, Light and System Default, plus five accents — Purple (default), Blue, Green, Rose and Cyan. The accent drives both modes: buttons, chips, badges, progress bars, the top glow and the navigation capsule. <b>Wallpaper</b> is a separate section with twelve presets and a custom-photo option. <b>Strict Material 3</b> is an optional toggle that replaces the NexText AMOLED surfaces, glass and wallpapers with Material You.
 </details>
 
 <details>
@@ -468,18 +573,17 @@ Yes — MIT licensed, source included. See <a href="LICENSE">LICENSE</a>.
 
 Full history in **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Latest — v1.6.9**
+**Latest — v1.6.14**
 
-- 🟣 **Purple is the default accent** — five swatches (Purple, Blue, Green, Rose, Cyan) drive both Dark and Light. Dark is the true-black AMOLED scheme, Light is generated from the same swatch instead of a fixed palette
-- 🎨 **Theme chips in Settings** — Dark, Light and System Default, plus the optional Material 3 surface mode
-- 🫧 **Liquid Glass indicator** — a flat glass slab that pops out of the capsule on every tab switch, refracts the capsule and its labels, and settles back on landing with symmetrical height
-- 🌈 **Morphing lens** — the tab icon lerps colour and scale as the droplet travels instead of snapping
-- 🧊 **Glass bar defaults** — 100 % height, 100 % width, 5 dp spacing, 50 % frost, 0 % rim, all adjustable in Settings
-- 💰 **Finance reset & amount editing** — a passbook balance can be zeroed and individual entries corrected
-- 🧪 **Dev pre-release channel** — optional Settings toggle that points the updater at `-dev` pre-releases instead of stable
-- ✨ **New app logo and adaptive icon**
-- 🔄 In-app update checker against GitHub Releases, with release notes in a flyout, APK download with progress, and hand-off to Android's package installer
-- 🐛 **Fixes** — dashed-divider moiré, droplet double-bounce, and a seam where the top ambient glow met the page
+- ✨ **Quick replies, on-device** — instant intent-based pills in English, বাংলা and हिन्दी (Banglish and Hinglish included), plus optional Qwen 2.5 **0.5B (521 MB)** / **1.5B (1.49 GB)** models running through MediaPipe `tasks-genai`, and `.task` / `.litertlm` import for your own
+- 🚫 **Spam is its own tab** — spam is classified on-device from sender shape and message signals, with a Spam option in the normal theme
+- 🖼️ **Wallpapers** — twelve presets, the app background and the message box chosen separately, per-theme sets, a 45 % default dim slider and custom photos
+- 🎨 **Strict Material 3 mode** — one toggle swaps the NexText AMOLED theme, the glass and the wallpapers for Material You
+- 📷 **MMS photos** — pick an image and it goes out as a multimedia message, with the outbox result written back onto the bubble
+- ⏰ **Scheduled SMS** — queue a text through WorkManager; it sends even if the app is killed
+- 🚫 **Blocked numbers screen** and message rules — auto-delete OTPs, per-sender overrides
+- 🫧 **Capsule-refraction flyout menus** and liquid-glass dialogs sharing the navigation capsule's recipe
+- 🐛 **Fixes** — Room v4 migrations that stop the startup crash on old installs, the MMS role check, and the compile breaks across the 1.6.11–1.6.13 line
 
 ---
 

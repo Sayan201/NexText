@@ -2,6 +2,25 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.14] — 2026-12-03
+
+### Added
+- **Quick replies, on-device.** A hybrid two-layer generator. The instant layer reads the incoming message for intent — location, ETA, call, plans, thanks, payment, greeting, acknowledgement — in English, Bengali and Hindi, including Banglish and Hinglish, and offers up to five replies above the composer with no model at all. The optional layer downloads a quantised Qwen 2.5 instruct model (0.5B, 521 MB, or 1.5B, 1.49 GB) and generates replies for the actual conversation through MediaPipe `tasks-genai` on the CPU. Your own `.task` / `.litertlm` files can be imported from storage, and the language can be pinned to Auto, English, বাংলা or हिन्दी.
+- **Spam gets its own tab.** Spam is classified on-device from sender shape and message signals rather than a blocklist, appears as a chip in the inbox, and is offered as a category in the normal theme as well. Existing threads can be re-synced after the classifier changes.
+- **Wallpapers.** Twelve presets — None, Cosmic, Horizon, Meteors, Milky Way, Midnight and Valley for dark, plus Sculpt, Origami, Pearl and Ocean for light — with the app background and the message box chosen independently, per-theme sets, a 45 % default dim slider, visual preview cards in Settings, and a custom photo from storage.
+- **Strict Material 3 mode.** One toggle replaces the NexText AMOLED surfaces, the glass and the wallpapers with Material You while keeping the accent.
+
+### Changed
+- **Flyout menus refract the capsule.** Menus now carry the capsule's glass recipe with a capsule-refraction rim, 85 % frost and higher-contrast text; the same recipe was applied to Settings dialogs, the thread top bar and the bottom bar, and the lower capsule is see-through over the wallpaper.
+- **Settings restructured.** Theme is collapsed by default and its chevrons rotate with the section; toggles are aligned on one edge, and the switch track uses the theme accent with capsule-drop physics.
+- **App updater** gained a no-cache Atom fallback when the releases API is unavailable.
+
+### Fixed
+- RenderNode cycle crash in Settings.
+- Finance cards clipping their content.
+- Wallpaper not appearing on the main screens or in the thread, plus the Light theme background.
+- ThreadScreen entry animation, and a stray closing brace in `Photo3SendBar`.
+
 ## [1.6.13] — 2026-12-02
 
 First stable build of the 1.6.11–1.6.13 line; everything below was dev-only until now.
