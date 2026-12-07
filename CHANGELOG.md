@@ -2,6 +2,14 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.15] — 2026-12-07
+
+### Changed
+- **Search bar redesigned to match NexText's chrome.** Replaced the boxed `OutlinedTextField` in `TopAppBar` with a `48.dp` pill (`GlassSearchChromeSurface` in dark, pitch-black, and light glass themes; `CircleShape` `surfaceContainerHigh` in strict Material 3 mode), paired with `GlassSlabCard` / pitch-black result cards, `TopAmbientGlow`, and active `WallpaperBackground` support on Search.
+
+### Fixed
+- **Search screen edge-to-edge padding.** Added status bar, navigation bar, and IME insets so the search pill, empty state, and result list never sit under system bars or the keyboard.
+
 ## [1.6.14] — 2026-12-03
 
 ### Added
