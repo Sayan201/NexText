@@ -1565,17 +1565,7 @@ private fun SettingsToggleRowItem(
             } else {
                 LiquidGlassSwitch(
                     checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    surfaceColor = if (isLight) {
-                        containerColor.let {
-                            androidx.compose.ui.graphics.Color(
-                                red = it.red * it.alpha + MaterialTheme.colorScheme.background.red * (1f - it.alpha),
-                                green = it.green * it.alpha + MaterialTheme.colorScheme.background.green * (1f - it.alpha),
-                                blue = it.blue * it.alpha + MaterialTheme.colorScheme.background.blue * (1f - it.alpha),
-                                alpha = 1f
-                            )
-                        }
-                    } else Color(0xFF0E0E11)
+                    onCheckedChange = onCheckedChange
                 )
             }
         }
@@ -1701,8 +1691,7 @@ private fun ToggleRow(
         } else {
             LiquidGlassSwitch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
-                surfaceColor = MaterialTheme.colorScheme.background
+                onCheckedChange = onCheckedChange
             )
         }
     }

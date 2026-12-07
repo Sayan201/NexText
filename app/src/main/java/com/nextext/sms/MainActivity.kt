@@ -407,9 +407,6 @@ private fun NexTextApp(
         var backdropOriginInRoot by remember { mutableStateOf(Offset.Zero) }
         val menuHostState = remember { com.nextext.sms.ui.components.GlassMenuHostState() }
         val dialogHostState = remember { com.nextext.sms.ui.components.GlassDialogHostState() }
-        LaunchedEffect(currentRoute) {
-            menuHostState.clearAll()
-        }
         val glassBackdropInfo = remember(
             hazeState,
             backdropLayer,

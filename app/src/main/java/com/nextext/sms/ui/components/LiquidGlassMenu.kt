@@ -3,15 +3,10 @@ package com.nextext.sms.ui.components
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,28 +39,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -92,9 +71,6 @@ import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Matches the navigation capsule's corner language (30 dp capsule, 28 dp droplet). */
@@ -136,8 +112,6 @@ internal class GlassMenuEntry(
     var accentColor by mutableStateOf(Color.Unspecified)
     var onDismissRequest by mutableStateOf({})
     var content by mutableStateOf<@Composable ColumnScope.() -> Unit>({})
-    /** Set when the menu is asked to close; the panel plays its exit, then the host removes it. */
-    var exitRequested by mutableStateOf(false)
 }
 
 internal class GlassDialogEntry(
@@ -192,22 +166,10 @@ class GlassMenuHostState {
         entry.accentColor = accentColor
         entry.onDismissRequest = onDismissRequest
         entry.content = content
-        entry.exitRequested = false
     }
 
-    /** Ask the panel to play its close; it calls [remove] when the motion has landed. */
     internal fun dismiss(key: Any) {
-        entries.firstOrNull { it.key === key }?.exitRequested = true
-    }
-
-    /** Take the panel out of the overlay once it has finished closing. */
-    internal fun remove(key: Any) {
         entries.removeAll { it.key === key }
-    }
-
-    /** Immediately clear all overlays (e.g., on navigation route change). */
-    internal fun clearAll() {
-        entries.clear()
     }
 }
 
@@ -283,7 +245,7 @@ fun LiquidGlassMenu(
 
         DisposableEffect(host, menuKey) {
             onDispose {
-                host.remove(menuKey)
+                host.dismiss(menuKey)
             }
         }
         return
@@ -316,206 +278,6 @@ fun LiquidGlassMenu(
                 content = content
             )
         }
-    }
-}
-
-/**
- * Liquid Glass 3-dot / overflow icon trigger modeled after `bilalgursen/liquid-glass` `GLOW` &
- * `LIGHT`: tactile spring micro-swell plus a luminous multi-ring glass ripple radiating from the
- * touch point. Falls back to standard Material `IconButton` in strict Material 3 mode.
- */
-@Composable
-fun LiquidGlassIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    if (LocalUseMaterial3Design.current) {
-        IconButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            content = content
-        )
-        return
-    }
-
-    val view = LocalView.current
-    val viewConfig = LocalViewConfiguration.current
-    val onLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val latestOnClick by rememberUpdatedState(onClick)
-    var pressed by remember { mutableStateOf(false) }
-    var pressOrigin by remember { mutableStateOf(Offset.Unspecified) }
-    var rippleTrigger by remember { mutableStateOf(0) }
-    val pressScale = remember { Animatable(1f) }
-    val rippleProgress = remember { Animatable(1f) }
-    val pressGlow = remember { Animatable(0f) }
-
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            coroutineScope {
-                launch {
-                    pressScale.animateTo(
-                        targetValue = 0.90f,
-                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 550f)
-                    )
-                }
-                launch {
-                    pressGlow.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)
-                    )
-                }
-            }
-        } else {
-            coroutineScope {
-                launch {
-                    pressScale.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 0.42f, stiffness = 380f)
-                    )
-                }
-                launch {
-                    pressGlow.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
-                    )
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(rippleTrigger) {
-        if (rippleTrigger > 0) {
-            rippleProgress.snapTo(0f)
-            rippleProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .graphicsLayer {
-                val s = pressScale.value
-                scaleX = s
-                scaleY = s
-                alpha = if (enabled) 1f else 0.38f
-            }
-            .semantics {
-                role = Role.Button
-                if (!enabled) {
-                    disabled()
-                } else {
-                    onClick {
-                        com.nextext.sms.ui.util.Haptics.tap(view)
-                        latestOnClick()
-                        true
-                    }
-                }
-            }
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
-                val slop = viewConfig.touchSlop
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    pressOrigin = down.position
-                    pressed = true
-                    rippleTrigger++
-                    var cancelled = false
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) {
-                            val inside = !cancelled &&
-                                change.position.x in -12f..(size.width + 12f) &&
-                                change.position.y in -12f..(size.height + 12f)
-                            pressed = false
-                            if (inside) {
-                                change.consume()
-                                com.nextext.sms.ui.util.Haptics.tap(view)
-                                latestOnClick()
-                            }
-                            break
-                        }
-                        if (change.isConsumed || (change.position - down.position).getDistance() > slop * 1.6f) {
-                            cancelled = true
-                            pressed = false
-                        }
-                    }
-                }
-            },
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val c = if (pressOrigin != Offset.Unspecified) pressOrigin else center
-            val maxR = size.minDimension * 0.44f
-            val g = pressGlow.value
-            val p = rippleProgress.value
-
-            // Held press LIGHT wash strictly inside the 44dp circular glass cap
-            if (g > 0.01f) {
-                val glowColor = if (onLight) Color(0xFF0F172A) else Color.White
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.22f * g),
-                            accentColor.copy(alpha = 0.18f * g),
-                            glowColor.copy(alpha = 0.06f * g),
-                            Color.Transparent
-                        ),
-                        center = c,
-                        radius = maxR
-                    ),
-                    radius = maxR,
-                    center = c
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = (if (onLight) 0.55f else 0.36f) * g),
-                    radius = maxR * 0.94f,
-                    center = center,
-                    style = Stroke(width = 1.dp.toPx())
-                )
-            }
-
-            // Contained liquid-glass GLOW wave fading cleanly inside the cap perimeter
-            if (p < 0.995f) {
-                val fade = (1f - p) * (1f - p)
-                val ringRadius = (maxR * (0.28f + 0.68f * p)).coerceAtLeast(1f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.36f * fade),
-                            accentColor.copy(alpha = 0.28f * fade),
-                            Color.Transparent
-                        ),
-                        center = c,
-                        radius = ringRadius
-                    ),
-                    radius = ringRadius,
-                    center = c
-                )
-                val strokeColor = if (onLight) accentColor else Color.White
-                drawCircle(
-                    color = strokeColor.copy(alpha = 0.72f * fade),
-                    radius = (ringRadius * 0.90f).coerceAtLeast(1f),
-                    center = c,
-                    style = Stroke(width = (2.0f * (1f - 0.45f * p)).dp.toPx())
-                )
-                drawCircle(
-                    color = accentColor.copy(alpha = 0.45f * fade),
-                    radius = (ringRadius * 0.62f).coerceAtLeast(1f),
-                    center = c,
-                    style = Stroke(width = 1.1.dp.toPx())
-                )
-            }
-        }
-        content()
     }
 }
 
@@ -565,8 +327,6 @@ fun GlassMenuHostOverlay(
             bottom = activeEntry.anchorBoundsInRoot.bottom - originY
         )
 
-        var computedPanelPosInRoot by remember(activeEntry.key) { mutableStateOf(IntOffset.Zero) }
-
         Layout(
             content = {
                 androidx.compose.runtime.key(activeEntry.key) {
@@ -575,10 +335,6 @@ fun GlassMenuHostOverlay(
                         origin = activeEntry.origin,
                         accentColor = activeEntry.accentColor,
                         backdrop = backdrop,
-                        anchorBoundsInRoot = activeEntry.anchorBoundsInRoot,
-                        panelPosInRootHint = computedPanelPosInRoot,
-                        exitRequested = activeEntry.exitRequested,
-                        onExited = { state.remove(activeEntry.key) },
                         content = activeEntry.content
                     )
                 }
@@ -597,7 +353,6 @@ fun GlassMenuHostOverlay(
                 density = density,
                 layoutDirection = layoutDirection
             )
-            computedPanelPosInRoot = IntOffset(originX + pos.x, originY + pos.y)
             layout(constraints.maxWidth, constraints.maxHeight) {
                 panelPlaceable.placeRelative(pos.x, pos.y)
             }
@@ -611,54 +366,40 @@ internal fun LowerCapsuleGlassSurface(
     accentColor: Color,
     backdrop: GlassBackdropInfo?,
     modifier: Modifier = Modifier,
-    darkVeilAlpha: Float = 0.20f,
-    lightVeilAlpha: Float = 0.18f,
-    overlayContent: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
+    darkVeilAlpha: Float = 0.56f,
+    lightVeilAlpha: Float = 0.58f,
     content: @Composable () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
     val shape = RoundedCornerShape(cornerRadius)
 
-    // Match the bottom capsule's crisp optical frost & guaranteed 3D bevel instead of opaque heavy paint
-    val userFrost = ((backdrop?.frostPercent ?: 50).coerceIn(0, 100) / 100f)
-    val frost = (0.34f + 0.22f * userFrost).coerceIn(0.32f, 0.56f)
-    val rimBrightness = maxOf(((backdrop?.rimBrightnessPercent ?: 0).coerceIn(0, 100) / 100f), 0.30f)
+    // Fly-out menus and glass boxes stay at 85% frost (lower capsule remains user-configured)
+    val frost = 0.85f
+    val rimBrightness = ((backdrop?.rimBrightnessPercent ?: 0).coerceIn(0, 100) / 100f)
 
     val highContrastInk = if (onLight) Color(0xFF06080C) else Color.White
     val highContrastSubInk = if (onLight) Color(0xFF1E293B) else Color(0xFFE5EAF2)
 
-    val legibilityBrush = if (onLight) {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = (lightVeilAlpha + 0.08f).coerceAtMost(0.42f)),
-                Color(0xFFF1F5F9).copy(alpha = lightVeilAlpha),
-                Color.White.copy(alpha = (lightVeilAlpha + 0.04f).coerceAtMost(0.38f))
-            )
-        )
+    val legibilityVeil = if (onLight) {
+        Color.White.copy(alpha = lightVeilAlpha)
     } else {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.06f),
-                Color(0xFF0B0E16).copy(alpha = darkVeilAlpha),
-                Color(0xFF080A10).copy(alpha = (darkVeilAlpha + 0.06f).coerceAtMost(0.38f))
-            )
-        )
+        Color(0xFF0A0D14).copy(alpha = darkVeilAlpha)
     }
     val rimBrush = if (onLight) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.92f),
-                Color(0xFF0F172A).copy(alpha = 0.14f),
-                Color.White.copy(alpha = 0.55f)
+                Color.White.copy(alpha = 0.90f),
+                Color(0xFF0F172A).copy(alpha = 0.16f),
+                Color(0xFF0F172A).copy(alpha = 0.10f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = (0.34f + rimBrightness * 0.36f).coerceAtMost(0.84f)),
+                Color.White.copy(alpha = (0.28f + rimBrightness * 0.40f).coerceAtMost(0.80f)),
                 Color.White.copy(alpha = 0.10f),
-                Color.White.copy(alpha = 0.22f)
+                Color.White.copy(alpha = 0.16f)
             )
         )
     }
@@ -674,13 +415,12 @@ internal fun LowerCapsuleGlassSurface(
                 expandProgress = 0f,
                 frost = frost,
                 rimBrightness = rimBrightness,
-                flat = 0.20f,
                 modifier = Modifier.matchParentSize()
             )
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(legibilityBrush)
+                    .background(legibilityVeil)
                     .border(width = 0.9.dp, brush = rimBrush, shape = shape)
             )
         } else if (backdrop != null) {
@@ -691,21 +431,21 @@ internal fun LowerCapsuleGlassSurface(
                         state = backdrop.hazeState,
                         style = HazeDefaults.style(
                             backgroundColor = if (onLight) {
-                                Color.White.copy(alpha = (lightVeilAlpha + 0.10f).coerceAtMost(0.45f))
+                                Color.White.copy(alpha = (lightVeilAlpha + 0.06f).coerceAtMost(0.82f))
                             } else {
-                                Color(0xFF0A0D14).copy(alpha = (darkVeilAlpha + 0.10f).coerceAtMost(0.45f))
+                                Color(0xFF0A0D14).copy(alpha = (darkVeilAlpha + 0.06f).coerceAtMost(0.82f))
                             },
-                            blurRadius = (10f + 16f * frost).dp,
+                            blurRadius = (8f + 16f * frost).dp,
                             tint = HazeTint(
-                                if (onLight) Color.White.copy(alpha = 0.18f)
-                                else Color(0xFF0E131E).copy(alpha = 0.22f)
+                                if (onLight) Color.White.copy(alpha = 0.36f)
+                                else Color(0xFF0E131E).copy(alpha = 0.38f)
                             )
                         )
                     )
                     .border(width = 0.9.dp, brush = rimBrush, shape = shape)
             )
         } else {
-            val fallbackBody = if (onLight) Color(0xFFF8FAFC).copy(alpha = 0.86f) else Color(0xFF101520).copy(alpha = 0.82f)
+            val fallbackBody = if (onLight) Color.White.copy(alpha = 0.92f) else Color(0xFF0F131C).copy(alpha = 0.90f)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -729,114 +469,31 @@ internal fun LowerCapsuleGlassSurface(
                 content()
             }
         }
-
-        if (overlayContent != null) {
-            overlayContent()
-        }
     }
 }
 
-/**
- * The repo's `opening: 'grow'` morph (MORPH in engine.ts): the panel's own outline pours out of
- * the control it was opened from. The edge nearest the anchor leads on a fast spring; the far edge
- * follows on a slower, bouncier one, so the glass spreads instead of scaling. The material itself
- * is never scaled or distorted — the full-size glass is simply revealed through the growing
- * outline — and closing runs the same path back on `closeSpeed` before the host drops the entry.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LiquidGlassMenuPanel(
     modifier: Modifier,
     origin: MenuOrigin,
     accentColor: Color,
     backdrop: GlassBackdropInfo?,
-    anchorBoundsInRoot: IntRect = IntRect.Zero,
-    panelPosInRootHint: IntOffset = IntOffset.Zero,
-    exitRequested: Boolean = false,
-    onExited: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
-    val density = LocalDensity.current
-    val onLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val seedFallbackPx = with(density) { 44.dp.toPx() }
-    val pourTravelPx = with(density) { 10.dp.toPx() }
 
-    val panelScale = remember { Animatable(0f) }
-    val contentAlpha = remember { Animatable(0f) }
-    val openRipple = remember { Animatable(0f) }
-    val itemRipple = remember { Animatable(1f) }
-    val itemHoldGlow = remember { Animatable(0f) }
-    var itemTapPoint by remember { mutableStateOf(Offset.Unspecified) }
-    var itemPressed by remember { mutableStateOf(false) }
-    var itemRippleTrigger by remember { mutableStateOf(0) }
-    var panelPosInRoot by remember { mutableStateOf(Offset.Zero) }
-
+    // One clock drives the whole pop so the axes can never desynchronise.
+    val stretch = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        openRipple.snapTo(0f)
-        openRipple.animateTo(
+        stretch.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
+            animationSpec = spring(
+                dampingRatio = 0.48f,
+                stiffness = Spring.StiffnessMediumLow
+            )
         )
     }
-
-    LaunchedEffect(itemPressed) {
-        if (itemPressed) {
-            itemHoldGlow.animateTo(1f, tween(durationMillis = 120, easing = FastOutSlowInEasing))
-        } else {
-            itemHoldGlow.animateTo(0f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
-        }
-    }
-
-    LaunchedEffect(itemRippleTrigger) {
-        if (itemRippleTrigger > 0) {
-            itemRipple.snapTo(0f)
-            itemRipple.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    LaunchedEffect(exitRequested) {
-        if (exitRequested) {
-            // Content fades out ahead of the glass shell (MENU.closeFade) so items are never clipped mid-row.
-            coroutineScope {
-                launch {
-                    contentAlpha.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(durationMillis = 85, easing = FastOutSlowInEasing)
-                    )
-                }
-                launch {
-                    panelScale.animateTo(
-                        targetValue = 0f,
-                        animationSpec = tween(durationMillis = 175, easing = FastOutSlowInEasing)
-                    )
-                }
-            }
-            onExited()
-        } else {
-            coroutineScope {
-                launch {
-                    panelScale.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f)
-                    )
-                }
-                launch {
-                    contentAlpha.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 170, delayMillis = 30, easing = FastOutSlowInEasing)
-                    )
-                }
-            }
-        }
-    }
-
-    val effectivePosX = if (panelPosInRootHint != IntOffset.Zero) panelPosInRootHint.x.toFloat() else panelPosInRoot.x
-    val effectivePosY = if (panelPosInRootHint != IntOffset.Zero) panelPosInRootHint.y.toFloat() else panelPosInRoot.y
 
     LowerCapsuleGlassSurface(
         cornerRadius = MenuCornerRadius,
@@ -845,182 +502,25 @@ private fun LiquidGlassMenuPanel(
         modifier = modifier
             .widthIn(min = 196.dp, max = 280.dp)
             .width(IntrinsicSize.Max)
-            .onGloballyPositioned { panelPosInRoot = it.positionInRoot() }
             .graphicsLayer {
-                val p = panelScale.value.coerceIn(0f, 1.06f)
-                val w = size.width.coerceAtLeast(1f)
-                val h = size.height.coerceAtLeast(1f)
-                val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosX != 0f || effectivePosY != 0f)
-                val ax = if (hasAnchor) (anchorBoundsInRoot.center.x - effectivePosX).coerceIn(0f, w) else if (origin == MenuOrigin.End) w else 0f
-                val ay = if (hasAnchor) anchorBoundsInRoot.center.y - effectivePosY else -20f
-                val above = ay < h * 0.5f
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
-                    pivotFractionX = (ax / w).coerceIn(0.08f, 0.92f),
-                    pivotFractionY = if (above) 0f else 1f
+                val p = stretch.value
+                transformOrigin = TransformOrigin(
+                    if (origin == MenuOrigin.End) 1f else 0f,
+                    0.5f
                 )
-                scaleX = 0.74f + 0.26f * p
-                scaleY = 0.58f + 0.42f * p
-                translationY = (if (above) -1f else 1f) * pourTravelPx * (1f - p.coerceIn(0f, 1f))
-                alpha = (p * 3.2f).coerceIn(0f, 1f)
-            },
-        overlayContent = {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val w = size.width
-                val h = size.height
-                val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosX != 0f || effectivePosY != 0f)
-                val ax = if (hasAnchor) anchorBoundsInRoot.center.x - effectivePosX else if (origin == MenuOrigin.End) w * 0.9f else w * 0.1f
-                val ay = if (hasAnchor) anchorBoundsInRoot.center.y - effectivePosY else 0f
-                val seedW = (if (hasAnchor) anchorBoundsInRoot.width.toFloat() else seedFallbackPx).coerceIn(min(seedFallbackPx, w), w)
-                val seedH = (if (hasAnchor) anchorBoundsInRoot.height.toFloat() else seedFallbackPx).coerceIn(min(seedFallbackPx, h), h)
-                val sx = (ax - seedW * 0.5f).coerceIn(0f, w - seedW)
-                val sy = (ay - seedH * 0.5f).coerceIn(0f, h - seedH)
-
-                drawMenuRipples(
-                    cornerRadiusPx = MenuCornerRadius.toPx(),
-                    anchorCenter = Offset(sx + seedW * 0.5f, sy + seedH * 0.5f),
-                    openRipple = openRipple.value,
-                    itemTap = itemTapPoint,
-                    itemRipple = itemRipple.value,
-                    itemHold = itemHoldGlow.value,
-                    accentColor = accentColor,
-                    onLight = onLight
-                )
+                scaleX = 0.68f + 0.32f * p
+                scaleY = 0.92f + 0.08f * p
+                alpha = (p * 2.4f).coerceIn(0f, 1f)
             }
-        }
     ) {
-        CompositionLocalProvider(LocalRippleConfiguration provides null) {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = maxPanelHeight)
-                    .verticalScroll(rememberScrollState())
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = PointerEventPass.Initial
-                            )
-                            itemTapPoint = down.position
-                            itemPressed = true
-                            itemRippleTrigger++
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) {
-                                    itemPressed = false
-                                    break
-                                }
-                            }
-                        }
-                    }
-                    .graphicsLayer {
-                        alpha = contentAlpha.value.coerceIn(0f, 1f)
-                    }
-            ) {
-                content()
-            }
+        Column(
+            modifier = Modifier
+                .heightIn(max = maxPanelHeight)
+                .verticalScroll(rememberScrollState())
+        ) {
+            content()
         }
     }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
-    cornerRadiusPx: Float,
-    anchorCenter: Offset,
-    openRipple: Float,
-    itemTap: Offset,
-    itemRipple: Float,
-    itemHold: Float,
-    accentColor: Color,
-    onLight: Boolean
-) {
-    val slabPath = Path().apply {
-        addRoundRect(
-            RoundRect(
-                left = 0f,
-                top = 0f,
-                right = size.width,
-                bottom = size.height,
-                cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
-            )
-        )
-    }
-    clipPath(slabPath) {
-        val diag = kotlin.math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat().coerceAtLeast(1f)
-        // 1. Opening ripple strictly inside the glass menu slab
-        if (openRipple < 0.995f) {
-            val fade = (1f - openRipple) * (1f - openRipple)
-            val radius = (28.dp.toPx() + diag * 0.85f * openRipple).coerceAtLeast(1f)
-            val core = if (onLight) accentColor else Color.White
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        core.copy(alpha = (if (onLight) 0.24f else 0.26f) * fade),
-                        accentColor.copy(alpha = 0.24f * fade),
-                        Color.Transparent
-                    ),
-                    center = anchorCenter,
-                    radius = radius
-                ),
-                radius = radius,
-                center = anchorCenter
-            )
-            drawCircle(
-                color = (if (onLight) accentColor else Color.White).copy(alpha = 0.42f * fade),
-                radius = radius * 0.86f,
-                center = anchorCenter,
-                style = Stroke(width = 1.8.dp.toPx())
-            )
-        }
-
-        // 2. Choice light / item ripple at the exact touched item position inside the slab
-        if (itemTap != Offset.Unspecified && (itemHold > 0.01f || itemRipple < 0.995f)) {
-            val holdR = 96.dp.toPx()
-            if (itemHold > 0.01f) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = (if (onLight) 0.22f else 0.18f) * itemHold),
-                            accentColor.copy(alpha = 0.16f * itemHold),
-                            Color.Transparent
-                        ),
-                        center = itemTap,
-                        radius = holdR
-                    ),
-                    radius = holdR,
-                    center = itemTap
-                )
-            }
-            if (itemRipple < 0.995f) {
-                val fade = (1f - itemRipple) * (1f - itemRipple)
-                val waveR = (18.dp.toPx() + 140.dp.toPx() * itemRipple).coerceAtLeast(1f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = (if (onLight) 0.30f else 0.24f) * fade),
-                            accentColor.copy(alpha = 0.26f * fade),
-                            Color.Transparent
-                        ),
-                        center = itemTap,
-                        radius = waveR
-                    ),
-                    radius = waveR,
-                    center = itemTap
-                )
-                drawCircle(
-                    color = (if (onLight) accentColor else Color.White).copy(alpha = 0.36f * fade),
-                    radius = waveR * 0.88f,
-                    center = itemTap,
-                    style = Stroke(width = 1.6.dp.toPx())
-                )
-            }
-        }
-    }
-}
-
-private fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
-
-private fun smoothstepF(a: Float, b: Float, x: Float): Float {
-    val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
 }
 
 private fun calculateMenuPosition(
@@ -1181,8 +681,8 @@ fun LiquidGlassCustomDialog(
             cornerRadius = cornerRadius,
             accentColor = accent,
             backdrop = backdrop,
-            darkVeilAlpha = 0.28f,
-            lightVeilAlpha = 0.26f,
+            darkVeilAlpha = 0.62f,
+            lightVeilAlpha = 0.64f,
             modifier = modifier
                 .widthIn(min = 280.dp, max = 420.dp)
                 .heightIn(max = maxDialogHeight)

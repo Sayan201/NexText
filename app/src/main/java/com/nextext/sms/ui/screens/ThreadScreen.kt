@@ -86,7 +86,6 @@ import com.nextext.sms.domain.model.SimInfo
 import com.nextext.sms.domain.parser.QuickReplyGenerator
 import com.nextext.sms.domain.parser.SenderIdUtils
 import com.nextext.sms.ui.components.HyperOsSmartSmsCard
-import com.nextext.sms.ui.components.LiquidGlassIconButton
 import com.nextext.sms.ui.components.LiquidGlassMenu
 import com.nextext.sms.ui.components.MenuOrigin
 import com.nextext.sms.ui.components.SmartSmsCardParser
@@ -373,8 +372,9 @@ fun ThreadScreen(
                         }
                     }
                     Box {
-                        LiquidGlassIconButton(
+                        IconButton(
                             onClick = {
+                                Haptics.tap(view)
                                 showTopMenu = true
                             }
                         ) {
