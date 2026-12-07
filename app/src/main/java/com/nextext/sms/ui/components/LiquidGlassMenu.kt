@@ -204,6 +204,11 @@ class GlassMenuHostState {
     internal fun remove(key: Any) {
         entries.removeAll { it.key === key }
     }
+
+    /** Immediately clear all overlays (e.g., on navigation route change). */
+    internal fun clearAll() {
+        entries.clear()
+    }
 }
 
 val LocalGlassMenuHost = compositionLocalOf<GlassMenuHostState?> { null }
@@ -278,7 +283,7 @@ fun LiquidGlassMenu(
 
         DisposableEffect(host, menuKey) {
             onDispose {
-                host.dismiss(menuKey)
+                host.remove(menuKey)
             }
         }
         return
@@ -471,15 +476,15 @@ fun LiquidGlassIconButton(
                 )
             }
 
-            // Expanding liquid-glass GLOW wave + Fresnel rim ring
+            // Expanding liquid-glass GLOW wave + crisp double Fresnel rim rings
             if (p < 0.995f) {
                 val fade = (1f - p) * (1f - p)
-                val ringRadius = maxR * (0.20f + 0.95f * p)
+                val ringRadius = maxR * (0.25f + 1.05f * p)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.28f * fade),
-                            accentColor.copy(alpha = 0.26f * fade),
+                            Color.White.copy(alpha = 0.42f * fade),
+                            accentColor.copy(alpha = 0.34f * fade),
                             Color.Transparent
                         ),
                         center = c,
@@ -490,10 +495,16 @@ fun LiquidGlassIconButton(
                 )
                 val strokeColor = if (onLight) accentColor else Color.White
                 drawCircle(
-                    color = strokeColor.copy(alpha = 0.55f * fade),
-                    radius = (ringRadius * 0.88f).coerceAtLeast(1f),
+                    color = strokeColor.copy(alpha = 0.78f * fade),
+                    radius = (ringRadius * 0.90f).coerceAtLeast(1f),
                     center = c,
-                    style = Stroke(width = (2.2f * (1f - 0.5f * p)).dp.toPx())
+                    style = Stroke(width = (2.4f * (1f - 0.45f * p)).dp.toPx())
+                )
+                drawCircle(
+                    color = accentColor.copy(alpha = 0.50f * fade),
+                    radius = (ringRadius * 0.65f).coerceAtLeast(1f),
+                    center = c,
+                    style = Stroke(width = 1.2.dp.toPx())
                 )
             }
         }
@@ -723,12 +734,11 @@ private fun LiquidGlassMenuPanel(
     val maxPanelHeight = (screenHeight - 96.dp).coerceAtLeast(180.dp)
     val density = LocalDensity.current
     val onLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val cornerPx = with(density) { MenuCornerRadius.toPx() }
     val seedFallbackPx = with(density) { 44.dp.toPx() }
-    val pourTravelPx = with(density) { 12.dp.toPx() }
+    val pourTravelPx = with(density) { 10.dp.toPx() }
 
-    val lead = remember { Animatable(0f) }
-    val follow = remember { Animatable(0f) }
+    val panelScale = remember { Animatable(0f) }
+    val contentAlpha = remember { Animatable(0f) }
     val openRipple = remember { Animatable(0f) }
     val itemRipple = remember { Animatable(1f) }
     val itemHoldGlow = remember { Animatable(0f) }
@@ -741,15 +751,15 @@ private fun LiquidGlassMenuPanel(
         openRipple.snapTo(0f)
         openRipple.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 540, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
         )
     }
 
     LaunchedEffect(itemPressed) {
         if (itemPressed) {
-            itemHoldGlow.animateTo(1f, tween(durationMillis = 130, easing = FastOutSlowInEasing))
+            itemHoldGlow.animateTo(1f, tween(durationMillis = 120, easing = FastOutSlowInEasing))
         } else {
-            itemHoldGlow.animateTo(0f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
+            itemHoldGlow.animateTo(0f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
         }
     }
 
@@ -758,24 +768,25 @@ private fun LiquidGlassMenuPanel(
             itemRipple.snapTo(0f)
             itemRipple.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 440, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
             )
         }
     }
 
     LaunchedEffect(exitRequested) {
         if (exitRequested) {
+            // Content fades out ahead of the glass shell (MENU.closeFade) so items are never clipped mid-row.
             coroutineScope {
                 launch {
-                    follow.animateTo(
+                    contentAlpha.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 1f, stiffness = 14f * 14f)
+                        animationSpec = tween(durationMillis = 85, easing = FastOutSlowInEasing)
                     )
                 }
                 launch {
-                    lead.animateTo(
+                    panelScale.animateTo(
                         targetValue = 0f,
-                        animationSpec = spring(dampingRatio = 1f, stiffness = 16f * 16f)
+                        animationSpec = tween(durationMillis = 175, easing = FastOutSlowInEasing)
                     )
                 }
             }
@@ -783,15 +794,15 @@ private fun LiquidGlassMenuPanel(
         } else {
             coroutineScope {
                 launch {
-                    follow.animateTo(
+                    panelScale.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 0.62f, stiffness = 16f * 16f)
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f)
                     )
                 }
                 launch {
-                    lead.animateTo(
+                    contentAlpha.animateTo(
                         targetValue = 1f,
-                        animationSpec = spring(dampingRatio = 1f, stiffness = 28f * 28f)
+                        animationSpec = tween(durationMillis = 170, delayMillis = 30, easing = FastOutSlowInEasing)
                     )
                 }
             }
@@ -810,88 +821,43 @@ private fun LiquidGlassMenuPanel(
             .width(IntrinsicSize.Max)
             .onGloballyPositioned { panelPosInRoot = it.positionInRoot() }
             .graphicsLayer {
-                val fp = follow.value.coerceIn(0f, 1.08f)
-                val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosY != 0f || effectivePosX != 0f)
+                val p = panelScale.value.coerceIn(0f, 1.06f)
+                val w = size.width.coerceAtLeast(1f)
+                val h = size.height.coerceAtLeast(1f)
+                val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosX != 0f || effectivePosY != 0f)
+                val ax = if (hasAnchor) (anchorBoundsInRoot.center.x - effectivePosX).coerceIn(0f, w) else if (origin == MenuOrigin.End) w else 0f
                 val ay = if (hasAnchor) anchorBoundsInRoot.center.y - effectivePosY else -20f
-                val dir = if (ay < size.height * 0.5f) -1f else 1f
-                translationY = dir * pourTravelPx * (1f - fp.coerceIn(0f, 1f))
+                val above = ay < h * 0.5f
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                    pivotFractionX = (ax / w).coerceIn(0.08f, 0.92f),
+                    pivotFractionY = if (above) 0f else 1f
+                )
+                scaleX = 0.74f + 0.26f * p
+                scaleY = 0.58f + 0.42f * p
+                translationY = (if (above) -1f else 1f) * pourTravelPx * (1f - p.coerceIn(0f, 1f))
+                alpha = (p * 3.2f).coerceIn(0f, 1f)
             }
             .drawWithContent {
+                drawContent()
                 val w = size.width
                 val h = size.height
-                val lp = lead.value.coerceIn(0f, 1f)
-                val fp = follow.value.coerceIn(0f, 1f)
-
                 val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosX != 0f || effectivePosY != 0f)
-                val ax = if (hasAnchor) {
-                    anchorBoundsInRoot.center.x - effectivePosX
-                } else {
-                    if (origin == MenuOrigin.End) w * 0.9f else w * 0.1f
-                }
-                val ay = if (hasAnchor) {
-                    anchorBoundsInRoot.center.y - effectivePosY
-                } else {
-                    0f
-                }
-
-                val seedW = (if (hasAnchor) anchorBoundsInRoot.width.toFloat() else seedFallbackPx)
-                    .coerceIn(min(seedFallbackPx, w), w)
-                val seedH = (if (hasAnchor) anchorBoundsInRoot.height.toFloat() else seedFallbackPx)
-                    .coerceIn(min(seedFallbackPx, h), h)
+                val ax = if (hasAnchor) anchorBoundsInRoot.center.x - effectivePosX else if (origin == MenuOrigin.End) w * 0.9f else w * 0.1f
+                val ay = if (hasAnchor) anchorBoundsInRoot.center.y - effectivePosY else 0f
+                val seedW = (if (hasAnchor) anchorBoundsInRoot.width.toFloat() else seedFallbackPx).coerceIn(min(seedFallbackPx, w), w)
+                val seedH = (if (hasAnchor) anchorBoundsInRoot.height.toFloat() else seedFallbackPx).coerceIn(min(seedFallbackPx, h), h)
                 val sx = (ax - seedW * 0.5f).coerceIn(0f, w - seedW)
                 val sy = (ay - seedH * 0.5f).coerceIn(0f, h - seedH)
 
-                val above = ay < h * 0.5f
-                val leftSide = ax < w * 0.5f
-
-                if (w > 1f && h > 1f && (lp <= 0.999f || fp <= 0.999f)) {
-                    // Opening 'grow': near anchor edge holds/anchors while the far vertical edge pours first (lead),
-                    // and the cross horizontal edge expands smoothly on the softer spring (follow).
-                    val left = lerpF(sx, 0f, if (leftSide) lp else fp)
-                    val right = lerpF(sx + seedW, w, if (leftSide) fp else lp)
-                    val top = lerpF(sy, 0f, if (above) lp else fp)
-                    val bottom = lerpF(sy + seedH, h, if (above) fp else lp)
-
-                    val shortSide = min(right - left, bottom - top).coerceAtLeast(1f)
-                    val r = lerpF(min(seedW, seedH) * 0.45f, cornerPx, smoothstepF(0.35f, 0.8f, fp))
-                        .coerceIn(0f, shortSide * 0.5f)
-
-                    val path = Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                left = left,
-                                top = top,
-                                right = right,
-                                bottom = bottom,
-                                radiusX = r,
-                                radiusY = r
-                            )
-                        )
-                    }
-                    clipPath(path) {
-                        this@drawWithContent.drawContent()
-                        drawMenuRipples(
-                            anchorCenter = Offset(sx + seedW * 0.5f, sy + seedH * 0.5f),
-                            openRipple = openRipple.value,
-                            itemTap = itemTapPoint,
-                            itemRipple = itemRipple.value,
-                            itemHold = itemHoldGlow.value,
-                            accentColor = accentColor,
-                            onLight = onLight
-                        )
-                    }
-                } else {
-                    drawContent()
-                    drawMenuRipples(
-                        anchorCenter = Offset(sx + seedW * 0.5f, sy + seedH * 0.5f),
-                        openRipple = openRipple.value,
-                        itemTap = itemTapPoint,
-                        itemRipple = itemRipple.value,
-                        itemHold = itemHoldGlow.value,
-                        accentColor = accentColor,
-                        onLight = onLight
-                    )
-                }
+                drawMenuRipples(
+                    anchorCenter = Offset(sx + seedW * 0.5f, sy + seedH * 0.5f),
+                    openRipple = openRipple.value,
+                    itemTap = itemTapPoint,
+                    itemRipple = itemRipple.value,
+                    itemHold = itemHoldGlow.value,
+                    accentColor = accentColor,
+                    onLight = onLight
+                )
             }
     ) {
         CompositionLocalProvider(LocalRippleConfiguration provides null) {
@@ -919,7 +885,7 @@ private fun LiquidGlassMenuPanel(
                         }
                     }
                     .graphicsLayer {
-                        alpha = smoothstepF(0.35f, 0.88f, follow.value)
+                        alpha = contentAlpha.value.coerceIn(0f, 1f)
                     }
             ) {
                 content()
@@ -938,16 +904,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
     onLight: Boolean
 ) {
     val diag = kotlin.math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat().coerceAtLeast(1f)
-    // 1. Opening ripple spreading out of the 3-dot anchor corner across the menu glass
+    // 1. Opening ripple spreading smoothly out of the 3-dot anchor corner across the glass menu
     if (openRipple < 0.995f) {
         val fade = (1f - openRipple) * (1f - openRipple)
-        val radius = (24.dp.toPx() + diag * 0.72f * openRipple).coerceAtLeast(1f)
+        val radius = (28.dp.toPx() + diag * 0.85f * openRipple).coerceAtLeast(1f)
         val core = if (onLight) Color.White else accentColor
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = (if (onLight) 0.34f else 0.22f) * fade),
-                    core.copy(alpha = 0.20f * fade),
+                    Color.White.copy(alpha = (if (onLight) 0.42f else 0.30f) * fade),
+                    core.copy(alpha = 0.28f * fade),
                     Color.Transparent
                 ),
                 center = anchorCenter,
@@ -957,10 +923,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
             center = anchorCenter
         )
         drawCircle(
-            color = Color.White.copy(alpha = 0.26f * fade),
-            radius = radius * 0.82f,
+            color = Color.White.copy(alpha = 0.44f * fade),
+            radius = radius * 0.86f,
             center = anchorCenter,
-            style = Stroke(width = 1.6.dp.toPx())
+            style = Stroke(width = 1.8.dp.toPx())
         )
     }
 
@@ -971,8 +937,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = (if (onLight) 0.22f else 0.16f) * itemHold),
-                        accentColor.copy(alpha = 0.14f * itemHold),
+                        Color.White.copy(alpha = (if (onLight) 0.24f else 0.18f) * itemHold),
+                        accentColor.copy(alpha = 0.16f * itemHold),
                         Color.Transparent
                     ),
                     center = itemTap,
@@ -984,12 +950,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
         }
         if (itemRipple < 0.995f) {
             val fade = (1f - itemRipple) * (1f - itemRipple)
-            val waveR = (18.dp.toPx() + 130.dp.toPx() * itemRipple).coerceAtLeast(1f)
+            val waveR = (18.dp.toPx() + 140.dp.toPx() * itemRipple).coerceAtLeast(1f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = (if (onLight) 0.30f else 0.22f) * fade),
-                        accentColor.copy(alpha = 0.24f * fade),
+                        Color.White.copy(alpha = (if (onLight) 0.36f else 0.26f) * fade),
+                        accentColor.copy(alpha = 0.28f * fade),
                         Color.Transparent
                     ),
                     center = itemTap,
@@ -999,10 +965,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
                 center = itemTap
             )
             drawCircle(
-                color = (if (onLight) accentColor else Color.White).copy(alpha = 0.28f * fade),
-                radius = waveR * 0.86f,
+                color = (if (onLight) accentColor else Color.White).copy(alpha = 0.36f * fade),
+                radius = waveR * 0.88f,
                 center = itemTap,
-                style = Stroke(width = 1.4.dp.toPx())
+                style = Stroke(width = 1.6.dp.toPx())
             )
         }
     }
