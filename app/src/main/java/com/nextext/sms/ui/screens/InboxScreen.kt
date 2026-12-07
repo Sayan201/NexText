@@ -114,6 +114,7 @@ import com.nextext.sms.data.local.MessageEntity
 import com.nextext.sms.data.preferences.SwipeAction
 import com.nextext.sms.data.local.ThreadSummary
 import com.nextext.sms.domain.model.MessageCategory
+import com.nextext.sms.ui.components.LiquidGlassIconButton
 import com.nextext.sms.ui.components.LiquidGlassMenu
 import com.nextext.sms.ui.components.TopAmbientGlow
 import com.nextext.sms.ui.components.TopCategoryFilterTabs
@@ -230,11 +231,11 @@ fun InboxScreen(
                             Icon(Icons.Default.Search, contentDescription = "Search")
                         }
                         Box {
-                            IconButton(
+                            LiquidGlassIconButton(
                                 onClick = {
-                                    Haptics.tap(view)
                                     showTopOverflowMenu = true
-                                }
+                                },
+                                accentColor = accentColor
                             ) {
                                 Icon(Icons.Default.MoreVert, contentDescription = "More options")
                             }

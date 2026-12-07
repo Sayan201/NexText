@@ -468,7 +468,7 @@ private fun NexTextApp(
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                 )
-                if (!prefs.useMaterial3Design && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB)) {
+                if (!prefs.useMaterial3Design && currentRoute in listOf(Routes.INBOX, Routes.FINANCE, Routes.SMART_HUB, Routes.SEARCH)) {
                     WallpaperBackground(
                         preset = activeAppWallpaper,
                         customUri = activeAppWallpaperUri,

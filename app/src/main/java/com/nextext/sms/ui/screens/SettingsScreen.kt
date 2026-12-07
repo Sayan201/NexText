@@ -1565,7 +1565,8 @@ private fun SettingsToggleRowItem(
             } else {
                 LiquidGlassSwitch(
                     checked = checked,
-                    onCheckedChange = onCheckedChange
+                    onCheckedChange = onCheckedChange,
+                    surfaceColor = if (isLight) Color(0xFFF6F7FA) else Color(0xFF0E0E11)
                 )
             }
         }
@@ -1689,9 +1690,11 @@ private fun ToggleRow(
                 onCheckedChange = onCheckedChange
             )
         } else {
+            val rowIsLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
             LiquidGlassSwitch(
                 checked = checked,
-                onCheckedChange = onCheckedChange
+                onCheckedChange = onCheckedChange,
+                surfaceColor = if (rowIsLight) Color(0xFFF6F7FA) else Color(0xFF0E0E11)
             )
         }
     }
