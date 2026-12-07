@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -58,35 +59,32 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * 1:1 port of bilalgursen/liquid-glass Switch (`controls/Switch.tsx`, `controls/glass/physics.ts`,
- * `controls/glass/draw.ts`, and `controls/glass/runtime.ts`) tuned with clear-lens optical
- * meniscus magnification matching iOS 26 / Liquid Glass visual reference.
+ * Toggle switch combining `bilalgursen/liquid-glass` spring & flick physics with NexText's
+ * bottom-capsule 3D Liquid Glass double-bevel optics (`LIQUID_GLASS_REFRACTION_AGSL`).
  *
- * Geometry fix: uses an explicit Compose `Layout` placing the oversized shader node at exact
- * `(leftPx, topPx)` while reporting the track's own `62 × 28 dp` bounds to parent rows, eliminating
- * `requiredSize` auto-centering drift that shifted switches above their row.
+ * Uses an explicit Compose `Layout` placing the expanded shader node at exact `(leftPx, topPx)`
+ * while reporting the track's own `62 × 28 dp` bounds to parent rows so alignment never drifts.
  */
 
 private const val REPO_TRACK_W = 133f
 private const val REPO_TRACK_H = 60f
-private const val REPO_KNOB_W = 81f
-private const val REPO_KNOB_H = 51f
-private const val LENS_SCALE = 1.48f
-private const val KNOB_BOUNCE = 0.30f
+private const val REPO_KNOB_W = 78f
+private const val REPO_KNOB_H = 48f
+private const val LENS_SCALE = 1.42f
+private const val KNOB_BOUNCE = 0.28f
 private const val FLICK_SPEED = 0.11f
 private const val FLICK_WINDOW_MS = 80L
 
-// Sustained clear-lens pulse so quick taps visibly swell into the crystal droplet while crossing
-private const val TAP_LENS_HOLD_MS = 380L
+// Crisp tap-pulse matching the lower capsule's 120ms latch so toggles feel immediate, never sluggish
+private const val TAP_LENS_HOLD_MS = 125L
 
-// LIGHT in engine.ts: 2*pi/0.24 rise (zeta 0.8), 2*pi/0.42 fade
-private const val LIGHT_RISE_OMEGA = 26f
-private const val LIGHT_RISE_ZETA = 0.8f
-private const val LIGHT_FADE_OMEGA = 15f
-private const val LIGHT_STRENGTH_LIGHT = 0.28f
-private const val LIGHT_STRENGTH_DARK = 0.20f
+// LIGHT pointer wash dynamics
+private const val LIGHT_RISE_OMEGA = 32f
+private const val LIGHT_RISE_ZETA = 0.82f
+private const val LIGHT_FADE_OMEGA = 22f
+private const val LIGHT_STRENGTH_LIGHT = 0.26f
+private const val LIGHT_STRENGTH_DARK = 0.22f
 
-/** `k = (KNOB.h * lensScale) / 120` from Switch.tsx. */
 private const val OPTIC_K = (REPO_KNOB_H * LENS_SCALE) / 120f
 
 private const val SWITCH_LENS_AGSL = """
@@ -101,12 +99,12 @@ uniform float uRefract;
 uniform float uMag;
 uniform float uDisp;
 uniform float uFrost;
-uniform float uInner;
-uniform float uTopRefl;
+uniform float uClear;
 uniform float uRim;
 uniform float uCaustic;
 uniform float uDevicePx;
 uniform float3 uSurface;
+uniform float3 uAccent;
 uniform float3 uFrostCenter;
 uniform float3 uFrostEdge;
 uniform float uShadow;
@@ -146,7 +144,7 @@ half4 main(float2 fragCoord) {
     float aa = max(uDevicePx, 0.0001);
     float mask = ss(aa, -aa, d);
 
-    // Soft glass drop shadow (tight lobe + ambient lobe), fading before RenderNode edges.
+    // Soft glass drop shadow fading cleanly before node boundaries.
     float shadow = 0.0;
     if (uShadow > 0.001) {
         float2 qN = abs(local - float2(0.0, uShOff)) - uHalf + float2(uRadius);
@@ -167,58 +165,77 @@ half4 main(float2 fragCoord) {
 
     float3 glass = float3(0.0);
     if (mask > 0.001) {
+        float distIn = max(-d * uUnit, 0.0);
+        float thickness = mix(20.0, 30.0, uClear);
+        float edgeRatio = clamp(distIn / thickness, 0.0, 1.0);
+
         float h = heightAt(local, uHalf, uRadius, uBevel);
         float depth = clamp(1.0 - h, 0.0, 1.0);
-        float edge = ss(uBevel * 0.45, 0.0, -d);
-
-        float hx = heightAt(local + float2(1.25, 0.0), uHalf, uRadius, uBevel);
-        float hy = heightAt(local + float2(0.0, 1.25), uHalf, uRadius, uBevel);
-        float3 normal = normalize(float3(-(float2(hx - h, hy - h) / 1.25) * 42.0, 1.0));
+        float edge = 1.0 - edgeRatio;
 
         float dX = sdRB(local + float2(1.25, 0.0), uHalf, uRadius);
         float dY = sdRB(local + float2(0.0, 1.25), uHalf, uRadius);
         float2 sdfDir = normalize(float2(dX - d, dY - d) + float2(0.000001));
+        float2 n = -sdfDir;
 
-        // Convex center magnification + curved bevel Snell refraction + chromatic dispersion.
-        // At the thick meniscus rim, edge refraction pulls the track color into the curved wall.
-        float2 magnified = local * (1.0 / (1.0 + uMag * h));
-        float2 refr = -sdfDir * uRefract * pow(edge, 1.35);
-        float disp = uDisp * 0.40;
-        float2 atG = (uCenter + magnified + refr) * uUnit;
-        float2 atR = (uCenter + magnified + refr * (1.0 + disp)) * uUnit;
-        float2 atB = (uCenter + magnified + refr * (1.0 - disp)) * uUnit;
+        // Bottom-capsule style vertical demagnification pinch + curved Snell wall bending + chromatic dispersion.
+        float2 pinched = float2(
+            local.x / (1.0 + uMag * h * 0.55),
+            local.y * (1.0 + 0.20 * uClear * h)
+        );
+        float2 refr = n * uRefract * pow(edge, 1.85);
+        float disp = uDisp * 0.35;
+        float2 atG = (uCenter + pinched + refr) * uUnit;
+        float2 atR = (uCenter + pinched + refr * (1.0 + disp)) * uUnit;
+        float2 atB = (uCenter + pinched + refr * (1.0 - disp)) * uUnit;
         glass = float3(backAt(atR).r, backAt(atG).g, backAt(atB).b);
 
-        // Gentle glass body reflection (bright clear dome sheen across top half).
-        float nx = local.x / max(uHalf.x, 1.0);
-        float clearAmt = 1.0 - uFrost;
-        float topSheen = ss(0.25, -0.95, local.y / max(uHalf.y, 1.0)) * (1.0 - abs(nx) * 0.25) * 0.14 * clearAmt;
-        glass = mix(glass, float3(1.0), topSheen);
+        // Optical rim softness in the curved bevel wall (matches LIQUID_GLASS_REFRACTION_AGSL).
+        float rimBlur = 1.8 * edge * (0.4 + 0.6 * uClear);
+        if (rimBlur > 0.25) {
+            float bStep = rimBlur * uUnit;
+            float3 s1 = backAt(atG + float2(bStep, 0.0));
+            float3 s2 = backAt(atG - float2(bStep, 0.0));
+            float3 s3 = backAt(atG + float2(0.0, bStep));
+            float3 s4 = backAt(atG - float2(0.0, bStep));
+            glass = mix(glass, (glass + s1 + s2 + s3 + s4) * 0.2, 0.55);
+        }
 
-        // Resting frosted pearl pill -> transparent clear glass droplet when active.
-        glass = mix(glass, mix(uFrostCenter, uFrostEdge, pow(depth, 1.5)), uFrost);
+        // Gentle saturation lift + curved milky mist so the droplet has real optical density (never a flat clear film).
+        float luma = dot(glass, float3(0.299, 0.587, 0.114));
+        glass = mix(float3(luma), glass, 1.14);
 
-        // Meniscus groove & inner depth bands along the curved rim.
-        float up = clamp(-sdfDir.y, 0.0, 1.0);
-        float left = clamp(-sdfDir.x, 0.0, 1.0);
-        float right = clamp(sdfDir.x, 0.0, 1.0);
-        float down = clamp(sdfDir.y, 0.0, 1.0);
+        float3 frostTone = mix(uFrostCenter, uFrostEdge, pow(depth, 1.35));
+        glass = mix(glass, frostTone, uFrost);
 
-        float groove = ss(uBevel * -0.22, uBevel * -0.02, d) * (up + left * 0.65 + right * 0.35 + down * 0.25) * uInner;
-        glass *= pow(clamp(float3(1.0) - groove * 1.85, 0.0, 1.0), float3(0.4545454545));
-        float band3 = exp(-pow((d + uBevel * 0.36) / max(uBevel * 0.22, 0.5), 2.0)) * uInner;
-        glass *= pow(clamp(float3(1.0) - band3 * 1.15, 0.0, 1.0), float3(0.4545454545));
+        // Convex 3D dome highlight across top + subtle lower curvature depth shading.
+        float ny = clamp(local.y / max(uHalf.y, 1.0), -1.0, 1.0);
+        float nx = clamp(local.x / max(uHalf.x, 1.0), -1.0, 1.0);
+        float topDome = ss(0.15, -0.92, ny) * (1.0 - abs(nx) * 0.22);
+        glass = mix(glass, float3(1.0), topDome * (0.12 + 0.14 * uClear));
+        float bodyShade = ss(-0.1, 1.0, ny) * (0.08 + 0.06 * uClear);
+        glass *= (1.0 - bodyShade);
 
-        // Full-perimeter crisp crystal rim + directional key & bounce arcs (popping on dark & light).
-        float rimW = max(uDevicePx * 1.25, 1.1);
-        float edgeRing = ss(rimW * 2.1, 0.0, abs(d + rimW * 1.3));
-        float fullLoop = edgeRing * (0.34 + 0.32 * (up * 0.8 + down * 0.7 + right * 0.65 + left * 0.65));
-        float fresnel = pow(clamp(1.0 - normal.z, 0.0, 1.0), 3.6) * 0.28;
-        float3 rimCol = mix(float3(0.95, 0.97, 1.0), float3(0.84, 0.93, 1.0), left * 0.4);
-        glass += rimCol * (fullLoop + fresnel) * uRim;
+        // Signature Bottom-Capsule 3D Double-Band Bevel: outer hairline -> dark TIR groove -> bright directional inner bevel.
+        float outerHairline = ss(2.6, 0.0, distIn);
+        float groove = ss(1.3, 3.8, distIn) * (1.0 - ss(3.8, 8.2, distIn));
+        glass *= (1.0 - (0.34 + 0.24 * uClear) * groove * clamp(uRim, 0.0, 1.2));
+        float innerBevelBand = ss(3.4, 8.4, distIn) * (1.0 - ss(8.4, 21.0, distIn));
+
+        float topLeftLight = clamp(dot(-n, normalize(float2(0.35, 0.94))), 0.0, 1.0);
+        float bottomLight = clamp(n.y, 0.0, 1.0);
+        float dirLight = pow(topLeftLight, 1.3) * 0.95 + pow(bottomLight, 1.6) * 0.55;
+
+        float fresnelGlow = pow(edge, 2.8) * (0.28 + 0.34 * uClear);
+        float hairline = outerHairline * (0.48 + 0.32 * uClear + 0.25 * dirLight);
+        float bead = innerBevelBand * dirLight * (0.26 + 0.58 * uClear) + fresnelGlow * 0.28;
+        float spec = (hairline + bead) * uRim;
+
+        float3 rimColor = mix(float3(0.95, 0.97, 1.0), mix(uAccent, float3(1.0), 0.55), 0.22 * uClear);
+        glass += rimColor * spec;
 
         // Soft caustic glow along bottom bevel.
-        glass += float3(1.0, 0.95, 0.90) * (ss(0.60, 0.96, depth) * (down * 0.85 + 0.15) * uCaustic);
+        glass += float3(1.0, 0.95, 0.90) * (ss(0.58, 0.95, depth) * (bottomLight * 0.85 + 0.15) * uCaustic);
 
         // Internal LIGHT pointer glow under the touch point.
         if (uLight.w > 0.001) {
@@ -288,8 +305,8 @@ fun LiquidGlassSwitch(
 
     val trackW = 62.dp
     val trackH = 28.dp
-    val knobW = 38.dp
-    val knobH = 24.dp
+    val knobW = 36.dp
+    val knobH = 22.dp
     val inset = (trackH - knobH) / 2
     val travel = trackW - knobW - inset * 2
     val travelPx = with(density) { travel.toPx() }
@@ -300,6 +317,7 @@ fun LiquidGlassSwitch(
     val press = remember { SpringState() }
     val lightGlow = remember { SpringState() }
     var posValue by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
+    var posVelocity by remember { mutableFloatStateOf(0f) }
     var pressValue by remember { mutableFloatStateOf(0f) }
     var lightGlowValue by remember { mutableFloatStateOf(0f) }
 
@@ -314,7 +332,6 @@ fun LiquidGlassSwitch(
     val latestChecked by rememberUpdatedState(checked)
     val latestOnCheckedChange by rememberUpdatedState(onCheckedChange)
 
-    // Hold the swelled clear glass droplet briefly whenever checked toggles (including row clicks).
     LaunchedEffect(checked) {
         if (!mounted) {
             mounted = true
@@ -331,14 +348,14 @@ fun LiquidGlassSwitch(
         }
     }
 
-    // Geometry in dp relative to the track's top-left (0, 0)
-    val maxHalfW = mix(REPO_KNOB_W / 2f, REPO_KNOB_W * LENS_SCALE / 2f, 1.15f) * unitDp
-    val maxHalfH = mix(REPO_KNOB_H / 2f, REPO_KNOB_H * LENS_SCALE / 2f, 1.15f) * unitDp
+    // Geometry in dp relative to the track's top-left (0, 0), giving headroom for jelly stretch
+    val maxHalfW = mix(REPO_KNOB_W / 2f, REPO_KNOB_W * LENS_SCALE / 2f, 1.18f) * unitDp * 1.14f
+    val maxHalfH = mix(REPO_KNOB_H / 2f, REPO_KNOB_H * LENS_SCALE / 2f, 1.18f) * unitDp * 1.10f
     val minCenterX = inset.value + knobW.value / 2f
     val maxCenterX = minCenterX + travel.value * 1.1f
     val padX = 16f
     val padTop = 14f
-    val padBottom = 20f
+    val padBottom = 18f
     val nodeLeftDp = minCenterX - maxHalfW - padX
     val nodeTopDp = trackH.value / 2f - maxHalfH - padTop
     val nodeWDp = (maxCenterX + maxHalfW + padX) - nodeLeftDp
@@ -356,18 +373,19 @@ fun LiquidGlassSwitch(
             val target = if (dragging) dragPos else if (checked) 1f else 0f
             val travelling = !dragging && abs(pos.x - target) > 0.06f
             val a = if (dragging) {
-                stepSpring(pos, target, 40f, 0.999f, dt)
+                stepSpring(pos, target, 48f, 0.999f, dt)
             } else {
-                stepSpring(pos, target, 14.5f, 1f - KNOB_BOUNCE, dt)
+                stepSpring(pos, target, 26f, 1f - KNOB_BOUNCE, dt)
             }
             val lensOpen = pressed || dragging || travelling || pulseActive
-            val b = stepSpring(press, if (lensOpen) 1f else 0f, 19f, 0.62f, dt)
+            val b = stepSpring(press, if (lensOpen) 1f else 0f, 28f, 0.70f, dt)
             val c = if (pressed) {
                 stepSpring(lightGlow, 1f, LIGHT_RISE_OMEGA, LIGHT_RISE_ZETA, dt)
             } else {
                 stepSpring(lightGlow, 0f, LIGHT_FADE_OMEGA, 1f, dt)
             }
             posValue = pos.x
+            posVelocity = pos.v
             pressValue = press.x
             lightGlowValue = lightGlow.x
             if (!a && !b && !c && !dragging && !pulseActive) break
@@ -494,25 +512,31 @@ fun LiquidGlassSwitch(
         Modifier
     }
 
-    // Optics tuned to show clear water-drop lens + colored meniscus rim matching reference photos.
-    val p = pressValue.coerceIn(-0.10f, 1.12f)
+    // Bottom-capsule double-bevel optics + IndicatorJellyPhysics velocity stretch
+    val p = pressValue.coerceIn(-0.08f, 1.10f)
     val pc = pressValue.coerceIn(0f, 1f)
     val clear = pc
-    val frost = (1f - clear)
-    val hx = mix(REPO_KNOB_W / 2f, REPO_KNOB_W * LENS_SCALE / 2f, p)
-    val hy = mix(REPO_KNOB_H / 2f, REPO_KNOB_H * LENS_SCALE / 2f, p)
+
+    val slideTarget = if (dragging) dragPos else if (checked) 1f else 0f
+    val speedNorm = (abs(posVelocity) / 9.5f).coerceIn(0f, 1f)
+    val approaching = (slideTarget - posValue) * posVelocity > 0f
+    val jellyX = if (approaching) speedNorm * 0.14f else -speedNorm * 0.08f
+    val jellyY = if (approaching) -speedNorm * 0.07f else speedNorm * 0.08f
+
+    // Retain subtle frosted glass body even at full pop (0.54f -> 0.16f) so it never looks like an empty sheet
+    val frost = mix(0.54f, 0.16f, clear)
+    val hx = mix(REPO_KNOB_W / 2f, REPO_KNOB_W * LENS_SCALE / 2f, p) * (1f + jellyX)
+    val hy = mix(REPO_KNOB_H / 2f, REPO_KNOB_H * LENS_SCALE / 2f, p) * (1f + jellyY)
     val radius = min(mix(REPO_KNOB_H / 2f, 999f, pc), min(hx, hy) - 1f)
-    val bevel = max(mix(REPO_KNOB_H * 0.40f, 56f * OPTIC_K, pc), 2f)
-    val refract = mix(6f * OPTIC_K, 28f, pc) * mix(0.08f, 1f, clear)
-    val mag = 0.16f * clear
+    val bevel = max(mix(REPO_KNOB_H * 0.42f, 54f * OPTIC_K, pc), 2f)
+    val refract = mix(8f * OPTIC_K, 24f, pc) * mix(0.22f, 1f, clear)
+    val mag = 0.14f * mix(0.20f, 1f, clear)
     val disp = 0.16f * clear
-    val rim = mix(0.18f, 0.92f, clear)
+    val rim = mix(0.52f, 0.96f, clear)
     val caustic = 0.14f * clear
-    val inner = 0.18f * clear
-    val topRefl = 0.30f * clear
-    val shadowOp = mix(0.08f, 0.18f, pc)
+    val shadowOp = mix(0.10f, 0.18f, pc)
     val shSoft = 34f * OPTIC_K
-    val shOff = mix(8f, 20f, pc) * OPTIC_K
+    val shOff = mix(7f, 18f, pc) * OPTIC_K
     val lightStrength = (if (isLight) LIGHT_STRENGTH_LIGHT else LIGHT_STRENGTH_DARK) * lightGlowValue.coerceIn(0f, 1f)
     val lightRadiusDesign = max(hx, hy) * 1.8f
 
@@ -522,7 +546,6 @@ fun LiquidGlassSwitch(
         (trackH.value / 2f - nodeTopDp) / unitDp
     )
     val trackInNode = Offset(-nodeLeftDp, -nodeTopDp)
-    val offTrack = if (isLight) Color(0xFFC6C5C9) else Color(0xFF34353B)
 
     Box(
         modifier = modifier
@@ -540,7 +563,7 @@ fun LiquidGlassSwitch(
                 nodeWDp = nodeWDp,
                 nodeHDp = nodeHDp,
                 trackInNode = trackInNode,
-                offTrack = offTrack,
+                isLight = isLight,
                 accent = accent,
                 fill = posValue.coerceIn(0f, 1f),
                 center = centerDesign,
@@ -552,8 +575,7 @@ fun LiquidGlassSwitch(
                 mag = mag,
                 disp = disp,
                 frost = frost,
-                inner = inner,
-                topRefl = topRefl,
+                clear = clear,
                 rim = rim,
                 caustic = caustic,
                 shadowOp = shadowOp,
@@ -575,7 +597,6 @@ fun LiquidGlassSwitch(
                 travel = travel.value,
                 pos = posValue.coerceIn(0f, 1f),
                 lensScale = mix(1f, 1.38f, pc),
-                offTrack = offTrack,
                 accent = accent,
                 isLight = isLight
             )
@@ -593,7 +614,7 @@ private fun LensNode(
     nodeWDp: Float,
     nodeHDp: Float,
     trackInNode: Offset,
-    offTrack: Color,
+    isLight: Boolean,
     accent: Color,
     fill: Float,
     center: Offset,
@@ -605,8 +626,7 @@ private fun LensNode(
     mag: Float,
     disp: Float,
     frost: Float,
-    inner: Float,
-    topRefl: Float,
+    clear: Float,
     rim: Float,
     caustic: Float,
     shadowOp: Float,
@@ -627,7 +647,6 @@ private fun LensNode(
     val leftPx = with(density) { nodeLeftDp.dp.roundToPx() }
     val topPx = with(density) { nodeTopDp.dp.roundToPx() }
 
-    // Measure & place at exact pixel offsets so Compose never auto-centers the oversized node.
     Layout(
         content = {
             Canvas(
@@ -646,14 +665,14 @@ private fun LensNode(
                             sh.setFloatUniform("uMag", mag.coerceIn(0f, 0.5f))
                             sh.setFloatUniform("uDisp", disp.coerceIn(0f, 0.4f))
                             sh.setFloatUniform("uFrost", frost.coerceIn(0f, 1f))
-                            sh.setFloatUniform("uInner", inner.coerceIn(0f, 1f))
-                            sh.setFloatUniform("uTopRefl", topRefl.coerceIn(0f, 1f))
-                            sh.setFloatUniform("uRim", rim.coerceIn(0f, 1f))
+                            sh.setFloatUniform("uClear", clear.coerceIn(0f, 1f))
+                            sh.setFloatUniform("uRim", rim.coerceIn(0f, 1.2f))
                             sh.setFloatUniform("uCaustic", caustic.coerceIn(0f, 1f))
                             sh.setFloatUniform("uDevicePx", 1f / safeUnit)
                             sh.setFloatUniform("uSurface", surface.red, surface.green, surface.blue)
-                            sh.setFloatUniform("uFrostCenter", 1f, 1f, 1f)
-                            sh.setFloatUniform("uFrostEdge", 0.9137f, 0.9216f, 0.9373f)
+                            sh.setFloatUniform("uAccent", accent.red, accent.green, accent.blue)
+                            sh.setFloatUniform("uFrostCenter", 0.98f, 0.99f, 1.0f)
+                            sh.setFloatUniform("uFrostEdge", 0.84f, 0.87f, 0.92f)
                             sh.setFloatUniform("uShadow", shadowOp.coerceIn(0f, 1f))
                             sh.setFloatUniform("uShSoft", max(shSoft, 1f))
                             sh.setFloatUniform("uShOff", shOff)
@@ -671,7 +690,7 @@ private fun LensNode(
                     }
             ) {
                 translate(left = trackInNode.x.dp.toPx(), top = trackInNode.y.dp.toPx()) {
-                    drawTrack(trackW, trackH, offTrack, accent, fill)
+                    drawTrack(trackW, trackH, isLight, accent, fill)
                 }
                 if (shader == null) {
                     val cx = center.x * unitPx
@@ -679,7 +698,7 @@ private fun LensNode(
                     val hw = halfW * unitPx
                     val hh = halfH * unitPx
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.25f + 0.72f * frost),
+                        color = Color.White.copy(alpha = 0.25f + 0.55f * frost),
                         topLeft = Offset(cx - hw, cy - hh),
                         size = Size(hw * 2f, hh * 2f),
                         cornerRadius = CornerRadius(hh, hh)
@@ -698,22 +717,93 @@ private fun LensNode(
 private fun DrawScope.drawTrack(
     trackWDp: Float,
     trackHDp: Float,
-    offTrack: Color,
+    isLight: Boolean,
     accent: Color,
     fill: Float
 ) {
     val w = trackWDp.dp.toPx()
     val h = trackHDp.dp.toPx()
     val r = h * 0.5f
-    drawRoundRect(color = offTrack, topLeft = Offset.Zero, size = Size(w, h), cornerRadius = CornerRadius(r, r))
+
+    // Bottom-capsule style glass track: layered vertical body gradient + crisp specular hairline rim
+    val offBrush = if (isLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFD5DCE6),
+                Color(0xFFC2CBD8),
+                Color(0xFFDDE3EC)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFF232734),
+                Color(0xFF171A24),
+                Color(0xFF1F2330)
+            )
+        )
+    }
+    drawRoundRect(brush = offBrush, topLeft = Offset.Zero, size = Size(w, h), cornerRadius = CornerRadius(r, r))
+
     if (fill > 0.001f) {
+        val accentTop = Color(
+            red = (accent.red * 1.12f).coerceAtMost(1f),
+            green = (accent.green * 1.12f).coerceAtMost(1f),
+            blue = (accent.blue * 1.12f).coerceAtMost(1f),
+            alpha = fill
+        )
+        val accentMid = accent.copy(alpha = fill)
+        val accentBot = Color(
+            red = accent.red * 0.78f,
+            green = accent.green * 0.78f,
+            blue = accent.blue * 0.78f,
+            alpha = fill
+        )
         drawRoundRect(
-            color = accent.copy(alpha = fill),
+            brush = Brush.verticalGradient(listOf(accentTop, accentMid, accentBot)),
             topLeft = Offset.Zero,
             size = Size(w, h),
             cornerRadius = CornerRadius(r, r)
         )
     }
+
+    // Subtle glass top inner sheen ribbon
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = if (isLight) 0.36f else 0.18f),
+            0.45f to Color.Transparent,
+            1f to Color.Transparent
+        ),
+        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+        size = Size(w - 2.dp.toPx(), h - 2.dp.toPx()),
+        cornerRadius = CornerRadius(r, r)
+    )
+
+    // Capsule perimeter hairline rim matching LiquidGlassNavBottomBar
+    val rimBrush = if (isLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.85f),
+                Color(0xFF0F172A).copy(alpha = 0.10f),
+                Color.White.copy(alpha = 0.55f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.38f + 0.16f * fill),
+                Color.White.copy(alpha = 0.08f),
+                Color.White.copy(alpha = 0.22f)
+            )
+        )
+    }
+    drawRoundRect(
+        brush = rimBrush,
+        topLeft = Offset(0.5.dp.toPx(), 0.5.dp.toPx()),
+        size = Size(w - 1.dp.toPx(), h - 1.dp.toPx()),
+        cornerRadius = CornerRadius(r, r),
+        style = Stroke(width = 1.dp.toPx())
+    )
 }
 
 @Composable
@@ -726,22 +816,12 @@ private fun FallbackSwitch(
     travel: Float,
     pos: Float,
     lensScale: Float,
-    offTrack: Color,
     accent: Color,
     isLight: Boolean
 ) {
     Canvas(Modifier.fillMaxSize()) {
-        val w = trackW.dp.toPx()
+        drawTrack(trackW, trackH, isLight, accent, pos)
         val h = trackH.dp.toPx()
-        val r = h * 0.5f
-        drawRoundRect(color = offTrack, size = Size(w, h), cornerRadius = CornerRadius(r, r))
-        if (pos > 0.001f) {
-            drawRoundRect(
-                color = accent.copy(alpha = pos),
-                size = Size(w, h),
-                cornerRadius = CornerRadius(r, r)
-            )
-        }
         val kw = knobW.dp.toPx() * lensScale
         val kh = knobH.dp.toPx() * lensScale
         val cx = inset.dp.toPx() + knobW.dp.toPx() * 0.5f + travel.dp.toPx() * pos
@@ -755,13 +835,13 @@ private fun FallbackSwitch(
             cornerRadius = CornerRadius(kh * 0.5f, kh * 0.5f)
         )
         drawRoundRect(
-            color = Color.White.copy(alpha = mix(0.97f, 0.22f, clearFrac)),
+            color = Color.White.copy(alpha = mix(0.84f, 0.24f, clearFrac)),
             topLeft = Offset(left, top),
             size = Size(kw, kh),
             cornerRadius = CornerRadius(kh * 0.5f, kh * 0.5f)
         )
         drawRoundRect(
-            color = Color.White.copy(alpha = mix(0.35f, 0.85f, clearFrac)),
+            color = Color.White.copy(alpha = mix(0.50f, 0.90f, clearFrac)),
             topLeft = Offset(left, top),
             size = Size(kw, kh),
             cornerRadius = CornerRadius(kh * 0.5f, kh * 0.5f),

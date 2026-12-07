@@ -454,18 +454,19 @@ fun LiquidGlassIconButton(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = if (pressOrigin != Offset.Unspecified) pressOrigin else center
-            val maxR = size.minDimension * 0.72f
+            val maxR = size.minDimension * 0.44f
             val g = pressGlow.value
             val p = rippleProgress.value
 
-            // Held press LIGHT wash inside the glass cap
+            // Held press LIGHT wash strictly inside the 44dp circular glass cap
             if (g > 0.01f) {
                 val glowColor = if (onLight) Color(0xFF0F172A) else Color.White
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            accentColor.copy(alpha = 0.24f * g),
-                            glowColor.copy(alpha = 0.16f * g),
+                            Color.White.copy(alpha = 0.22f * g),
+                            accentColor.copy(alpha = 0.18f * g),
+                            glowColor.copy(alpha = 0.06f * g),
                             Color.Transparent
                         ),
                         center = c,
@@ -474,37 +475,43 @@ fun LiquidGlassIconButton(
                     radius = maxR,
                     center = c
                 )
+                drawCircle(
+                    color = Color.White.copy(alpha = (if (onLight) 0.55f else 0.36f) * g),
+                    radius = maxR * 0.94f,
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx())
+                )
             }
 
-            // Expanding liquid-glass GLOW wave + crisp double Fresnel rim rings
+            // Contained liquid-glass GLOW wave fading cleanly inside the cap perimeter
             if (p < 0.995f) {
                 val fade = (1f - p) * (1f - p)
-                val ringRadius = maxR * (0.25f + 1.05f * p)
+                val ringRadius = (maxR * (0.28f + 0.68f * p)).coerceAtLeast(1f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.42f * fade),
-                            accentColor.copy(alpha = 0.34f * fade),
+                            Color.White.copy(alpha = 0.36f * fade),
+                            accentColor.copy(alpha = 0.28f * fade),
                             Color.Transparent
                         ),
                         center = c,
-                        radius = ringRadius.coerceAtLeast(1f)
+                        radius = ringRadius
                     ),
                     radius = ringRadius,
                     center = c
                 )
                 val strokeColor = if (onLight) accentColor else Color.White
                 drawCircle(
-                    color = strokeColor.copy(alpha = 0.78f * fade),
+                    color = strokeColor.copy(alpha = 0.72f * fade),
                     radius = (ringRadius * 0.90f).coerceAtLeast(1f),
                     center = c,
-                    style = Stroke(width = (2.4f * (1f - 0.45f * p)).dp.toPx())
+                    style = Stroke(width = (2.0f * (1f - 0.45f * p)).dp.toPx())
                 )
                 drawCircle(
-                    color = accentColor.copy(alpha = 0.50f * fade),
-                    radius = (ringRadius * 0.65f).coerceAtLeast(1f),
+                    color = accentColor.copy(alpha = 0.45f * fade),
+                    radius = (ringRadius * 0.62f).coerceAtLeast(1f),
                     center = c,
-                    style = Stroke(width = 1.2.dp.toPx())
+                    style = Stroke(width = 1.1.dp.toPx())
                 )
             }
         }
@@ -604,40 +611,54 @@ internal fun LowerCapsuleGlassSurface(
     accentColor: Color,
     backdrop: GlassBackdropInfo?,
     modifier: Modifier = Modifier,
-    darkVeilAlpha: Float = 0.56f,
-    lightVeilAlpha: Float = 0.58f,
+    darkVeilAlpha: Float = 0.20f,
+    lightVeilAlpha: Float = 0.18f,
+    overlayContent: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val onLight = scheme.background.luminance() > 0.5f
     val shape = RoundedCornerShape(cornerRadius)
 
-    // Fly-out menus and glass boxes stay at 85% frost (lower capsule remains user-configured)
-    val frost = 0.85f
-    val rimBrightness = ((backdrop?.rimBrightnessPercent ?: 0).coerceIn(0, 100) / 100f)
+    // Match the bottom capsule's crisp optical frost & guaranteed 3D bevel instead of opaque heavy paint
+    val userFrost = ((backdrop?.frostPercent ?: 50).coerceIn(0, 100) / 100f)
+    val frost = (0.34f + 0.22f * userFrost).coerceIn(0.32f, 0.56f)
+    val rimBrightness = maxOf(((backdrop?.rimBrightnessPercent ?: 0).coerceIn(0, 100) / 100f), 0.30f)
 
     val highContrastInk = if (onLight) Color(0xFF06080C) else Color.White
     val highContrastSubInk = if (onLight) Color(0xFF1E293B) else Color(0xFFE5EAF2)
 
-    val legibilityVeil = if (onLight) {
-        Color.White.copy(alpha = lightVeilAlpha)
-    } else {
-        Color(0xFF0A0D14).copy(alpha = darkVeilAlpha)
-    }
-    val rimBrush = if (onLight) {
+    val legibilityBrush = if (onLight) {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.90f),
-                Color(0xFF0F172A).copy(alpha = 0.16f),
-                Color(0xFF0F172A).copy(alpha = 0.10f)
+                Color.White.copy(alpha = (lightVeilAlpha + 0.08f).coerceAtMost(0.42f)),
+                Color(0xFFF1F5F9).copy(alpha = lightVeilAlpha),
+                Color.White.copy(alpha = (lightVeilAlpha + 0.04f).coerceAtMost(0.38f))
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = (0.28f + rimBrightness * 0.40f).coerceAtMost(0.80f)),
+                Color.White.copy(alpha = 0.06f),
+                Color(0xFF0B0E16).copy(alpha = darkVeilAlpha),
+                Color(0xFF080A10).copy(alpha = (darkVeilAlpha + 0.06f).coerceAtMost(0.38f))
+            )
+        )
+    }
+    val rimBrush = if (onLight) {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.92f),
+                Color(0xFF0F172A).copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.55f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = (0.34f + rimBrightness * 0.36f).coerceAtMost(0.84f)),
                 Color.White.copy(alpha = 0.10f),
-                Color.White.copy(alpha = 0.16f)
+                Color.White.copy(alpha = 0.22f)
             )
         )
     }
@@ -653,12 +674,13 @@ internal fun LowerCapsuleGlassSurface(
                 expandProgress = 0f,
                 frost = frost,
                 rimBrightness = rimBrightness,
+                flat = 0.20f,
                 modifier = Modifier.matchParentSize()
             )
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(legibilityVeil)
+                    .background(legibilityBrush)
                     .border(width = 0.9.dp, brush = rimBrush, shape = shape)
             )
         } else if (backdrop != null) {
@@ -669,21 +691,21 @@ internal fun LowerCapsuleGlassSurface(
                         state = backdrop.hazeState,
                         style = HazeDefaults.style(
                             backgroundColor = if (onLight) {
-                                Color.White.copy(alpha = (lightVeilAlpha + 0.06f).coerceAtMost(0.82f))
+                                Color.White.copy(alpha = (lightVeilAlpha + 0.10f).coerceAtMost(0.45f))
                             } else {
-                                Color(0xFF0A0D14).copy(alpha = (darkVeilAlpha + 0.06f).coerceAtMost(0.82f))
+                                Color(0xFF0A0D14).copy(alpha = (darkVeilAlpha + 0.10f).coerceAtMost(0.45f))
                             },
-                            blurRadius = (8f + 16f * frost).dp,
+                            blurRadius = (10f + 16f * frost).dp,
                             tint = HazeTint(
-                                if (onLight) Color.White.copy(alpha = 0.36f)
-                                else Color(0xFF0E131E).copy(alpha = 0.38f)
+                                if (onLight) Color.White.copy(alpha = 0.18f)
+                                else Color(0xFF0E131E).copy(alpha = 0.22f)
                             )
                         )
                     )
                     .border(width = 0.9.dp, brush = rimBrush, shape = shape)
             )
         } else {
-            val fallbackBody = if (onLight) Color.White.copy(alpha = 0.92f) else Color(0xFF0F131C).copy(alpha = 0.90f)
+            val fallbackBody = if (onLight) Color(0xFFF8FAFC).copy(alpha = 0.86f) else Color(0xFF101520).copy(alpha = 0.82f)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -706,6 +728,10 @@ internal fun LowerCapsuleGlassSurface(
             CompositionLocalProvider(LocalContentColor provides highContrastInk) {
                 content()
             }
+        }
+
+        if (overlayContent != null) {
+            overlayContent()
         }
     }
 }
@@ -836,9 +862,9 @@ private fun LiquidGlassMenuPanel(
                 scaleY = 0.58f + 0.42f * p
                 translationY = (if (above) -1f else 1f) * pourTravelPx * (1f - p.coerceIn(0f, 1f))
                 alpha = (p * 3.2f).coerceIn(0f, 1f)
-            }
-            .drawWithContent {
-                drawContent()
+            },
+        overlayContent = {
+            Canvas(modifier = Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
                 val hasAnchor = anchorBoundsInRoot != IntRect.Zero && (effectivePosX != 0f || effectivePosY != 0f)
@@ -850,6 +876,7 @@ private fun LiquidGlassMenuPanel(
                 val sy = (ay - seedH * 0.5f).coerceIn(0f, h - seedH)
 
                 drawMenuRipples(
+                    cornerRadiusPx = MenuCornerRadius.toPx(),
                     anchorCenter = Offset(sx + seedW * 0.5f, sy + seedH * 0.5f),
                     openRipple = openRipple.value,
                     itemTap = itemTapPoint,
@@ -859,6 +886,7 @@ private fun LiquidGlassMenuPanel(
                     onLight = onLight
                 )
             }
+        }
     ) {
         CompositionLocalProvider(LocalRippleConfiguration provides null) {
             Column(
@@ -895,6 +923,7 @@ private fun LiquidGlassMenuPanel(
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
+    cornerRadiusPx: Float,
     anchorCenter: Offset,
     openRipple: Float,
     itemTap: Offset,
@@ -903,73 +932,86 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMenuRipples(
     accentColor: Color,
     onLight: Boolean
 ) {
-    val diag = kotlin.math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat().coerceAtLeast(1f)
-    // 1. Opening ripple spreading smoothly out of the 3-dot anchor corner across the glass menu
-    if (openRipple < 0.995f) {
-        val fade = (1f - openRipple) * (1f - openRipple)
-        val radius = (28.dp.toPx() + diag * 0.85f * openRipple).coerceAtLeast(1f)
-        val core = if (onLight) Color.White else accentColor
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = (if (onLight) 0.42f else 0.30f) * fade),
-                    core.copy(alpha = 0.28f * fade),
-                    Color.Transparent
-                ),
-                center = anchorCenter,
-                radius = radius
-            ),
-            radius = radius,
-            center = anchorCenter
-        )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.44f * fade),
-            radius = radius * 0.86f,
-            center = anchorCenter,
-            style = Stroke(width = 1.8.dp.toPx())
+    val slabPath = Path().apply {
+        addRoundRect(
+            RoundRect(
+                left = 0f,
+                top = 0f,
+                right = size.width,
+                bottom = size.height,
+                cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+            )
         )
     }
-
-    // 2. Choice light / item ripple at the exact touched item position
-    if (itemTap != Offset.Unspecified && (itemHold > 0.01f || itemRipple < 0.995f)) {
-        val holdR = 96.dp.toPx()
-        if (itemHold > 0.01f) {
+    clipPath(slabPath) {
+        val diag = kotlin.math.hypot(size.width.toDouble(), size.height.toDouble()).toFloat().coerceAtLeast(1f)
+        // 1. Opening ripple strictly inside the glass menu slab
+        if (openRipple < 0.995f) {
+            val fade = (1f - openRipple) * (1f - openRipple)
+            val radius = (28.dp.toPx() + diag * 0.85f * openRipple).coerceAtLeast(1f)
+            val core = if (onLight) accentColor else Color.White
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = (if (onLight) 0.24f else 0.18f) * itemHold),
-                        accentColor.copy(alpha = 0.16f * itemHold),
+                        core.copy(alpha = (if (onLight) 0.24f else 0.26f) * fade),
+                        accentColor.copy(alpha = 0.24f * fade),
                         Color.Transparent
                     ),
-                    center = itemTap,
-                    radius = holdR
+                    center = anchorCenter,
+                    radius = radius
                 ),
-                radius = holdR,
-                center = itemTap
+                radius = radius,
+                center = anchorCenter
+            )
+            drawCircle(
+                color = (if (onLight) accentColor else Color.White).copy(alpha = 0.42f * fade),
+                radius = radius * 0.86f,
+                center = anchorCenter,
+                style = Stroke(width = 1.8.dp.toPx())
             )
         }
-        if (itemRipple < 0.995f) {
-            val fade = (1f - itemRipple) * (1f - itemRipple)
-            val waveR = (18.dp.toPx() + 140.dp.toPx() * itemRipple).coerceAtLeast(1f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = (if (onLight) 0.36f else 0.26f) * fade),
-                        accentColor.copy(alpha = 0.28f * fade),
-                        Color.Transparent
+
+        // 2. Choice light / item ripple at the exact touched item position inside the slab
+        if (itemTap != Offset.Unspecified && (itemHold > 0.01f || itemRipple < 0.995f)) {
+            val holdR = 96.dp.toPx()
+            if (itemHold > 0.01f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = (if (onLight) 0.22f else 0.18f) * itemHold),
+                            accentColor.copy(alpha = 0.16f * itemHold),
+                            Color.Transparent
+                        ),
+                        center = itemTap,
+                        radius = holdR
                     ),
+                    radius = holdR,
+                    center = itemTap
+                )
+            }
+            if (itemRipple < 0.995f) {
+                val fade = (1f - itemRipple) * (1f - itemRipple)
+                val waveR = (18.dp.toPx() + 140.dp.toPx() * itemRipple).coerceAtLeast(1f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = (if (onLight) 0.30f else 0.24f) * fade),
+                            accentColor.copy(alpha = 0.26f * fade),
+                            Color.Transparent
+                        ),
+                        center = itemTap,
+                        radius = waveR
+                    ),
+                    radius = waveR,
+                    center = itemTap
+                )
+                drawCircle(
+                    color = (if (onLight) accentColor else Color.White).copy(alpha = 0.36f * fade),
+                    radius = waveR * 0.88f,
                     center = itemTap,
-                    radius = waveR
-                ),
-                radius = waveR,
-                center = itemTap
-            )
-            drawCircle(
-                color = (if (onLight) accentColor else Color.White).copy(alpha = 0.36f * fade),
-                radius = waveR * 0.88f,
-                center = itemTap,
-                style = Stroke(width = 1.6.dp.toPx())
-            )
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
         }
     }
 }
@@ -1139,8 +1181,8 @@ fun LiquidGlassCustomDialog(
             cornerRadius = cornerRadius,
             accentColor = accent,
             backdrop = backdrop,
-            darkVeilAlpha = 0.62f,
-            lightVeilAlpha = 0.64f,
+            darkVeilAlpha = 0.28f,
+            lightVeilAlpha = 0.26f,
             modifier = modifier
                 .widthIn(min = 280.dp, max = 420.dp)
                 .heightIn(max = maxDialogHeight)
