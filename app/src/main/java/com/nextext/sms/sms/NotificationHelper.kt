@@ -4,9 +4,12 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -157,12 +160,18 @@ object NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            val isNight = isSystemNightMode(context)
+            val otpPrimaryColor = if (isNight) Color.WHITE else Color.parseColor("#111827")
+            val otpSecondaryColor = if (isNight) Color.parseColor("#D1D5DB") else Color.parseColor("#4B5563")
+
             val remoteViews = android.widget.RemoteViews(
                 context.packageName,
                 com.nextext.sms.R.layout.notification_otp
             ).apply {
                 setTextViewText(com.nextext.sms.R.id.otp_code, otpCode)
+                setTextColor(com.nextext.sms.R.id.otp_code, otpPrimaryColor)
                 setTextViewText(com.nextext.sms.R.id.otp_sender, "OTP from $senderTitle")
+                setTextColor(com.nextext.sms.R.id.otp_sender, otpSecondaryColor)
                 setOnClickPendingIntent(com.nextext.sms.R.id.btn_copy, copyPending)
                 setOnClickPendingIntent(com.nextext.sms.R.id.btn_delete, deletePending)
             }
@@ -276,5 +285,19 @@ object NotificationHelper {
         } else {
             true
         }
+    }
+
+    /**
+     * Resolves whether System Dark Mode is active so custom notification RemoteViews
+     * (both in the notification shade and OEM floating/heads-up banners) always invert text
+     * against the system surface rather than falling back to the app's base Light theme.
+     */
+    private fun isSystemNightMode(context: Context): Boolean {
+        val uiMode = context.applicationContext.resources.configuration.uiMode
+        if ((uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) {
+            return true
+        }
+        val uiModeManager = context.getSystemService(UiModeManager::class.java)
+        return uiModeManager?.nightMode == UiModeManager.MODE_NIGHT_YES
     }
 }

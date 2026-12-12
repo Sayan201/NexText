@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="@color/notification_otp_primary"
             android:maxLines="1" />
 
         <TextView
@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="13sp"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="@color/notification_otp_secondary"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
@@ -78,7 +78,7 @@
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:src="@android:drawable/ic_menu_delete"
-            android:tint="#9CA3AF"
+            android:tint="@color/notification_otp_delete_icon"
             android:contentDescription="Delete" />
 
         <TextView

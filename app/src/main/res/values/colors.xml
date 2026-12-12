@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notification_otp_primary">#FF111827</color>
+    <color name="notification_otp_secondary">#FF4B5563</color>
+    <color name="notification_otp_delete_icon">#FF6B7280</color>
+</resources>
