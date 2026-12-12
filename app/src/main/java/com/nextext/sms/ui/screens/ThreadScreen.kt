@@ -729,11 +729,6 @@ private fun Photo3SendBar(
                 thickness = 0.7.dp,
                 color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
             val showQuickReplyStrip = quickReplies.isNotEmpty() &&
                 attachmentPath == null &&
                 (draft.isBlank() || quickReplies.contains(draft))
@@ -742,7 +737,7 @@ private fun Photo3SendBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(top = 4.dp, bottom = 4.dp),
+                        .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -792,6 +787,16 @@ private fun Photo3SendBar(
                     }
                 }
             }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 14.dp,
+                        end = 14.dp,
+                        top = if (showQuickReplyStrip) 2.dp else 6.dp,
+                        bottom = 6.dp
+                    )
+            ) {
             if (attachmentPath != null) {
                 Row(
                     modifier = Modifier
