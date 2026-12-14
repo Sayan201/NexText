@@ -2,6 +2,12 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.16] — 2026-12-14
+
+### Fixed
+- **OTP notification & floating notification contrast.** Replaced `?android:attr/textColorPrimary` / `textColorSecondary` in `notification_otp.xml` with explicit Day/Night color resources (`values` and `values-night`), added `values-night/themes.xml` (`Theme.Material.NoActionBar`), and resolved explicit light/dark colors in `NotificationHelper` from system night mode so OTP codes and sender subtitles render crisp white on dark system shades and dark charcoal on light system shades.
+- **Quick-reply chip bar scrolls edge-to-edge.** Moved the quick-reply strip in `Photo3SendBar` (`ThreadScreen`) outside the inner horizontally padded column with inner `14.dp` scroll padding so chips glide cleanly to the screen edges instead of clipping inside composer margins.
+
 ## [1.6.15] — 2026-12-07
 
 ### Changed
