@@ -48,3 +48,7 @@ gradle --no-daemon assembleRelease     # Needs KEYSTORE_* env vars for signed AP
 
 - **Note**: Repo has no `gradlew` wrapper checked in — CI installs Gradle `8.10.2` via `gradle/actions/setup-gradle@v4`.
 - **CI (`.github/workflows/build.yml`)**: Runs on push/PR to `main`, tags (`v*`, `[0-9]*`), and `workflow_dispatch` (optional `tag` input). Publishes GitHub Release via separate `publish` job on tags only.
+
+## Maintenance Rule (Required)
+
+- **Always keep `AGENTS.md` up to date**: Any modification to this repo — including `-dev` / prerelease bumps, code/layout/DB changes, dependency updates, new screens, or CI/workflow edits — MUST update this file in the same commit with the latest verified info (version, files, gotchas, commands). Keep it compact and token-efficient.
