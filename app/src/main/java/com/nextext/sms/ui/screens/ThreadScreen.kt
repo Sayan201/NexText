@@ -557,7 +557,6 @@ fun ThreadScreen(
                         is ThreadListItem.DateHeader -> {
                             DateDividerPill(
                                 label = item.label,
-                                hazeState = threadHazeState,
                                 isLight = isLight,
                                 useMaterial3 = useMaterial3,
                                 modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
@@ -979,7 +978,6 @@ private fun ContactAvatar(
 @Composable
 private fun DateDividerPill(
     label: String,
-    hazeState: HazeState,
     isLight: Boolean,
     useMaterial3: Boolean,
     modifier: Modifier = Modifier
@@ -991,8 +989,8 @@ private fun DateDividerPill(
         val shape = RoundedCornerShape(50)
         val bg = when {
             useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)
-            isLight -> Color(0xFFF6FAFF).copy(alpha = 0.86f)
-            else -> Color(0xFF1F2633).copy(alpha = 0.78f)
+            isLight -> Color(0xFFF6FAFF).copy(alpha = 0.88f)
+            else -> Color(0xFF1F2633).copy(alpha = 0.84f)
         }
         val textColor = when {
             useMaterial3 -> MaterialTheme.colorScheme.onSurface
@@ -1000,10 +998,12 @@ private fun DateDividerPill(
             else -> Color.White.copy(alpha = 0.92f)
         }
         val borderColor = if (isLight) {
-            Color.White.copy(alpha = 0.9f)
+            Color.White.copy(alpha = 0.92f)
         } else {
-            Color.White.copy(alpha = 0.16f)
+            Color.White.copy(alpha = 0.18f)
         }
+        // Keep DateDividerPill free of hazeChild because it renders inside the LazyColumn
+        // that owns threadHazeState; nesting a hazeChild inside its own haze source crashes Haze.
         Box(
             modifier = Modifier
                 .shadow(
@@ -1013,22 +1013,7 @@ private fun DateDividerPill(
                     spotColor = Color.Black.copy(alpha = 0.08f)
                 )
                 .clip(shape)
-                .then(
-                    if (useMaterial3) {
-                        Modifier.background(bg, shape)
-                    } else {
-                        Modifier
-                            .hazeChild(
-                                state = hazeState,
-                                style = HazeDefaults.style(
-                                    backgroundColor = bg,
-                                    blurRadius = 12.dp,
-                                    tint = HazeTint(bg)
-                                )
-                            )
-                            .background(bg.copy(alpha = if (isLight) 0.55f else 0.45f), shape)
-                    }
-                )
+                .background(bg, shape)
                 .border(0.7.dp, borderColor, shape)
                 .padding(horizontal = 14.dp, vertical = 4.dp)
         ) {
@@ -1412,6 +1397,7 @@ private class ChatBubbleShape(
     ): Outline {
         val w = size.width
         val h = size.height
+        if (w <= 0f || h <= 0f) return Outline.Generic(Path())
         val tail = if (showTail) with(density) { tailWidth.toPx() }.coerceAtMost(w * 0.25f) else 0f
         val r = with(density) { cornerRadius.toPx() }
             .coerceAtMost(minOf((w - tail) * 0.5f, h * 0.5f))
