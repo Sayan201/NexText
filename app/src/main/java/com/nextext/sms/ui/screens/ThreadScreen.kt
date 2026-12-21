@@ -313,13 +313,14 @@ fun ThreadScreen(
     }
 
     val listItems = remember(messages) { buildThreadListItems(messages) }
+    val reversedListItems = remember(listItems) { listItems.asReversed() }
 
     LaunchedEffect(threadId) {
         onMarkRead()
     }
     LaunchedEffect(threadId, listItems.size) {
         if (listItems.isNotEmpty()) {
-            listState.scrollToItem(listItems.lastIndex)
+            listState.scrollToItem(0)
         }
     }
 
@@ -544,6 +545,7 @@ fun ThreadScreen(
             }
             LazyColumn(
                 state = listState,
+                reverseLayout = true,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     top = scaffoldPadding.calculateTopPadding() + 8.dp,
@@ -552,7 +554,7 @@ fun ThreadScreen(
                     bottom = scaffoldPadding.calculateBottomPadding() + 8.dp
                 )
             ) {
-                items(listItems, key = { it.key }) { item ->
+                items(reversedListItems, key = { it.key }) { item ->
                     when (item) {
                         is ThreadListItem.DateHeader -> {
                             DateDividerPill(
@@ -566,48 +568,53 @@ fun ThreadScreen(
                         is ThreadListItem.MessageRow -> {
                             val msg = item.message
                             val topGap = if (item.sameSenderAsPrevious) 3.dp else 9.dp
-                            Spacer(Modifier.height(topGap))
                             val smartCard = remember(msg.id, msg.body, msg.otpCode) {
                                 SmartSmsCardParser.parse(msg)
                             }
-                            if (smartCard != null) {
-                                HyperOsSmartSmsCard(
-                                    message = msg,
-                                    card = smartCard,
-                                    onCopyOtp = { otp ->
-                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                        onShowMessage("OTP $otp copied")
-                                    },
-                                    onCopyCode = { code, label ->
-                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
-                                        onShowMessage("$label $code copied")
-                                    },
-                                    onLongClick = {}
-                                )
-                            } else {
-                                ChatMessageBubble(
-                                    message = msg,
-                                    showTail = item.showTail,
-                                    isLight = isLight,
-                                    useMaterial3 = useMaterial3,
-                                    onCopyOtp = { otp ->
-                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                        onShowMessage("OTP $otp copied")
-                                    },
-                                    onCopyBody = {
-                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                        clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
-                                        onShowMessage("Message copied")
-                                    },
-                                    onShare = {
-                                        shareMessage(context, msg, onShowMessage)
-                                    },
-                                    onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
-                                    onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
-                                )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = topGap)
+                            ) {
+                                if (smartCard != null) {
+                                    HyperOsSmartSmsCard(
+                                        message = msg,
+                                        card = smartCard,
+                                        onCopyOtp = { otp ->
+                                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                            onShowMessage("OTP $otp copied")
+                                        },
+                                        onCopyCode = { code, label ->
+                                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
+                                            onShowMessage("$label $code copied")
+                                        },
+                                        onLongClick = {}
+                                    )
+                                } else {
+                                    ChatMessageBubble(
+                                        message = msg,
+                                        showTail = item.showTail,
+                                        isLight = isLight,
+                                        useMaterial3 = useMaterial3,
+                                        onCopyOtp = { otp ->
+                                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                            onShowMessage("OTP $otp copied")
+                                        },
+                                        onCopyBody = {
+                                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                            clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
+                                            onShowMessage("Message copied")
+                                        },
+                                        onShare = {
+                                            shareMessage(context, msg, onShowMessage)
+                                        },
+                                        onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
+                                        onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
+                                    )
+                                }
                             }
                         }
                     }
