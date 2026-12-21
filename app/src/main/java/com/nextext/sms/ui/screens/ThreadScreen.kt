@@ -1,15 +1,38 @@
 package com.nextext.sms.ui.screens
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.ContactsContract
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,27 +45,40 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -53,84 +89,109 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.nextext.sms.data.local.MessageEntity
+import com.nextext.sms.data.preferences.QuickReplyLanguage
+import com.nextext.sms.data.preferences.WallpaperPreset
+import com.nextext.sms.domain.model.MessageCategory
+import com.nextext.sms.domain.model.SimInfo
+import com.nextext.sms.domain.parser.QuickReplyGenerator
+import com.nextext.sms.domain.parser.SenderIdUtils
+import com.nextext.sms.mms.MmsSender
+import com.nextext.sms.ui.components.HyperOsSmartSmsCard
+import com.nextext.sms.ui.components.LiquidGlassMenu
+import com.nextext.sms.ui.components.LocalUseMaterial3Design
+import com.nextext.sms.ui.components.MenuOrigin
+import com.nextext.sms.ui.components.SmartSmsCardParser
+import com.nextext.sms.ui.components.WallpaperBackground
+import com.nextext.sms.ui.util.Formatters
+import com.nextext.sms.ui.util.Haptics
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.nextext.sms.data.local.MessageEntity
-import com.nextext.sms.data.preferences.QuickReplyLanguage
-import com.nextext.sms.domain.model.MessageCategory
-import com.nextext.sms.domain.model.SimInfo
-import com.nextext.sms.domain.parser.QuickReplyGenerator
-import com.nextext.sms.domain.parser.SenderIdUtils
-import com.nextext.sms.ui.components.HyperOsSmartSmsCard
-import com.nextext.sms.ui.components.LiquidGlassMenu
-import com.nextext.sms.ui.components.MenuOrigin
-import com.nextext.sms.ui.components.SmartSmsCardParser
-import com.nextext.sms.ui.util.Formatters
-import com.nextext.sms.ui.util.Haptics
-import android.content.Context
-import android.net.Uri
-import android.provider.ContactsContract
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.SimCard
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.core.content.FileProvider
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import com.nextext.sms.mms.MmsSender
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+private val ChatOutgoingBlue = Color(0xFF426DDE)
+private val ChatOutgoingFooterBlue = Color(0xFF3355AF)
+private val ChatActionBlue = Color(0xFF3C68E3)
+private val ChatUrlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+private val ChatBubbleTailWidth = 7.dp
+
+private sealed interface ThreadListItem {
+    val key: String
+
+    data class DateHeader(
+        override val key: String,
+        val label: String
+    ) : ThreadListItem
+
+    data class MessageRow(
+        val message: MessageEntity,
+        val showTail: Boolean,
+        val sameSenderAsPrevious: Boolean
+    ) : ThreadListItem {
+        override val key: String = "msg_${message.id}"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,7 +219,7 @@ fun ThreadScreen(
     quickReplyLanguage: QuickReplyLanguage = QuickReplyLanguage.AUTO,
     useLocalLlmReplies: Boolean = false,
     onGenerateAiReplies: suspend (List<MessageEntity>, Boolean) -> List<String> = { _, _ -> emptyList() },
-    chatWallpaper: com.nextext.sms.data.preferences.WallpaperPreset = com.nextext.sms.data.preferences.WallpaperPreset.NONE,
+    chatWallpaper: WallpaperPreset = WallpaperPreset.NONE,
     chatWallpaperUri: String? = null,
     wallpaperDimPercent: Int = 45
 ) {
@@ -166,14 +227,11 @@ fun ThreadScreen(
     var showTopMenu by remember { mutableStateOf(false) }
     var showSimMenu by remember { mutableStateOf(false) }
     var showScheduleDialog by remember { mutableStateOf(false) }
+    var showAttachMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val view = LocalView.current
 
-    // --- Attachment sources -------------------------------------------------
-    // A pick is copied into app-private storage the moment it lands, so the
-    // draft keeps its thumbnail, the send path never depends on a transient
-    // picker grant, and the bubble renders exactly the file that was sent.
     var pendingAttachmentPath by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -199,7 +257,6 @@ fun ThreadScreen(
             runCatching { context.contentResolver.delete(uri, null, null) }
         }
     }
-    var showAttachMenu by remember { mutableStateOf(false) }
     val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap != null) {
             scope.launch(Dispatchers.IO) {
@@ -242,13 +299,29 @@ fun ThreadScreen(
             }
         }
     }
+    val speechToText = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                draft = if (draft.isBlank()) spoken else "${draft.trimEnd()} $spoken"
+                Haptics.tick(view)
+            }
+        }
+    }
+
+    val listItems = remember(messages) { buildThreadListItems(messages) }
 
     LaunchedEffect(threadId) {
         onMarkRead()
     }
-    LaunchedEffect(threadId, messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.scrollToItem(messages.lastIndex)
+    LaunchedEffect(threadId, listItems.size) {
+        if (listItems.isNotEmpty()) {
+            listState.scrollToItem(listItems.lastIndex)
         }
     }
 
@@ -286,28 +359,17 @@ fun ThreadScreen(
     }
     val quickReplies = if (aiQuickReplies.size >= 2) aiQuickReplies else instantQuickReplies
 
-    val useMaterial3 = com.nextext.sms.ui.components.LocalUseMaterial3Design.current
-    val hasWallpaper = !useMaterial3 && chatWallpaper != com.nextext.sms.data.preferences.WallpaperPreset.NONE
+    val useMaterial3 = LocalUseMaterial3Design.current
+    val hasWallpaper = !useMaterial3 && chatWallpaper != WallpaperPreset.NONE
     val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val threadHazeState = remember { HazeState() }
 
-    val topBarGlassModifier = if (useMaterial3) {
-        Modifier.background(MaterialTheme.colorScheme.surface)
-    } else {
-        threadBarGlassModifier(
-            hazeState = threadHazeState,
-            isLight = isLight,
-            isTop = true
-        )
-    }
-    val bottomBarGlassModifier = if (useMaterial3) {
-        Modifier.background(MaterialTheme.colorScheme.surface)
-    } else {
-        threadBarGlassModifier(
-            hazeState = threadHazeState,
-            isLight = isLight,
-            isTop = false
-        )
+    val contactPhoto by produceState<Bitmap?>(initialValue = null, effectiveAddress) {
+        value = if (effectiveAddress.isBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) { loadContactPhoto(context, effectiveAddress) }
+        }
     }
 
     Scaffold(
@@ -317,132 +379,48 @@ fun ThreadScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            // Upper frosted glass bar overlaying wallpaper + scrolled messages
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(topBarGlassModifier)
-            ) {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+            FloatingGlassTopBar(
+                title = effectiveTitle,
+                subtitle = effectiveAddress.takeIf { it.isNotBlank() && it != effectiveTitle },
+                contactPhoto = contactPhoto,
+                canReply = canReply,
+                isBlocked = isBlocked,
+                hazeState = threadHazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
+                showMenu = showTopMenu,
+                onShowMenuChange = { showTopMenu = it },
+                onBack = {
+                    Haptics.tap(view)
+                    onBack()
                 },
-                title = {
-                    Column {
-                        Text(
-                            text = effectiveTitle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                onCall = {
+                    Haptics.tap(view)
+                    runCatching {
+                        val dialIntent = Intent(
+                            Intent.ACTION_DIAL,
+                            Uri.parse("tel:$effectiveAddress")
                         )
-                        if (effectiveTitle != effectiveAddress && effectiveAddress.isNotBlank()) {
-                            Text(
-                                text = effectiveAddress,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        context.startActivity(dialIntent)
+                    }.onFailure {
+                        onShowMessage("No phone app available")
                     }
                 },
-                actions = {
-                    if (canReply && address.isNotBlank()) {
-                        IconButton(onClick = {
-                            Haptics.tap(view)
-                            runCatching {
-                                val dialIntent = android.content.Intent(
-                                    android.content.Intent.ACTION_DIAL,
-                                    android.net.Uri.parse("tel:$address")
-                                )
-                                context.startActivity(dialIntent)
-                            }.onFailure {
-                                onShowMessage("No phone app available")
-                            }
-                        }) {
-                            Icon(Icons.Default.Call, contentDescription = "Call")
-                        }
-                    }
-                    Box {
-                        IconButton(
-                            onClick = {
-                                Haptics.tap(view)
-                                showTopMenu = true
-                            }
-                        ) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Conversation options")
-                        }
-                        LiquidGlassMenu(
-                            expanded = showTopMenu,
-                            onDismissRequest = { showTopMenu = false },
-                            origin = MenuOrigin.End
-                        ) {
-                            MessageCategory.entries.forEach { cat ->
-                                DropdownMenuItem(
-                                    text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
-                                    onClick = {
-                                        showTopMenu = false
-                                        onOverrideCategory(cat)
-                                    }
-                                )
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            DropdownMenuItem(
-                                text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onArchiveThread()
-                                    onBack()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(if (isBlocked) "Unblock Sender" else "Block Sender", color = MaterialTheme.colorScheme.onSurface) },
-                                leadingIcon = { Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onToggleBlock()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
-                                onClick = {
-                                    showTopMenu = false
-                                    onDeleteThread()
-                                    onBack()
-                                }
-                            )
-                        }
-                    }
+                onOverrideCategory = onOverrideCategory,
+                onArchiveThread = {
+                    onArchiveThread()
+                    onBack()
+                },
+                onToggleBlock = onToggleBlock,
+                onDeleteThread = {
+                    onDeleteThread()
+                    onBack()
                 }
             )
-            HorizontalDivider(
-                thickness = 0.7.dp,
-                color = if (isLight) {
-                    Color(0xFF0F172A).copy(alpha = 0.10f)
-                } else {
-                    Color.White.copy(alpha = 0.18f)
-                }
-            )
-            }
         },
         bottomBar = {
-            // Lower frosted glass bar matching the upper bar across both Light and Dark themes
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(bottomBarGlassModifier)
-            ) {
             if (canReply) {
-                Photo3SendBar(
+                FloatingComposerBar(
                     draft = draft,
                     onDraftChange = { draft = it },
                     quickReplies = quickReplies,
@@ -452,60 +430,38 @@ fun ThreadScreen(
                         pendingAttachmentPath = null
                         Haptics.tick(view)
                     },
+                    hazeState = threadHazeState,
+                    isLight = isLight,
+                    useMaterial3 = useMaterial3,
                     activeSims = activeSims,
                     selectedSubId = selectedSubId,
                     showSimMenu = showSimMenu,
                     onShowSimMenu = { showSimMenu = it },
                     onSelectSim = onSelectSim,
-                    onAttachClick = {
+                    showAttachMenu = showAttachMenu,
+                    onShowAttachMenu = { showAttachMenu = it },
+                    onOpenCamera = {
                         Haptics.tap(view)
-                        showAttachMenu = true
+                        runCatching { takePhoto.launch(null) }
+                            .onFailure { onShowMessage("No camera available") }
                     },
-                    attachMenuContent = {
-                        LiquidGlassMenu(
-                            expanded = showAttachMenu,
-                            onDismissRequest = { showAttachMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Camera") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { takePhoto.launch(null) }
-                                        .onFailure { onShowMessage("No camera available") }
-                                }
+                    onPickPhoto = {
+                        Haptics.tap(view)
+                        runCatching {
+                            pickPhoto.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
-                            DropdownMenuItem(
-                                text = { Text("Photos") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching {
-                                        pickPhoto.launch(
-                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                        )
-                                    }.onFailure { onShowMessage("No photo picker available") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Contacts") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { pickContact.launch(null) }
-                                        .onFailure { onShowMessage("No contacts app available") }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Files") },
-                                onClick = {
-                                    Haptics.tap(view)
-                                    showAttachMenu = false
-                                    runCatching { pickFile.launch(arrayOf("*/*")) }
-                                        .onFailure { onShowMessage("No file picker available") }
-                                }
-                            )
-                        }
+                        }.onFailure { onShowMessage("No photo picker available") }
+                    },
+                    onPickContact = {
+                        Haptics.tap(view)
+                        runCatching { pickContact.launch(null) }
+                            .onFailure { onShowMessage("No contacts app available") }
+                    },
+                    onPickFile = {
+                        Haptics.tap(view)
+                        runCatching { pickFile.launch(arrayOf("*/*")) }
+                            .onFailure { onShowMessage("No file picker available") }
                     },
                     onScheduleClick = {
                         Haptics.tap(view)
@@ -515,6 +471,21 @@ fun ThreadScreen(
                             onShowMessage("Type a message to schedule")
                         } else {
                             showScheduleDialog = true
+                        }
+                    },
+                    onMicClick = {
+                        Haptics.tap(view)
+                        runCatching {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                )
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your message")
+                            }
+                            speechToText.launch(intent)
+                        }.onFailure {
+                            onShowMessage("Voice input unavailable")
                         }
                     },
                     onSend = {
@@ -531,25 +502,27 @@ fun ThreadScreen(
                     }
                 )
             } else {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(
-                        thickness = 0.7.dp,
-                        color = if (isLight) {
-                            Color(0xFF0F172A).copy(alpha = 0.10f)
-                        } else {
-                            Color.White.copy(alpha = 0.18f)
-                        }
-                    )
-                    Text(
-                        text = "Replies are unavailable for alphanumeric sender IDs.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(14.dp)
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    GlassPillSurface(
+                        shape = RoundedCornerShape(50),
+                        hazeState = threadHazeState,
+                        isLight = isLight,
+                        useMaterial3 = useMaterial3
+                    ) {
+                        Text(
+                            text = "Replies are unavailable for alphanumeric sender IDs.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = glassPrimaryInk(isLight, useMaterial3).copy(alpha = 0.80f),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
                 }
-            }
             }
         }
     ) { scaffoldPadding ->
@@ -564,7 +537,7 @@ fun ThreadScreen(
                     .background(MaterialTheme.colorScheme.background)
             )
             if (hasWallpaper) {
-                com.nextext.sms.ui.components.WallpaperBackground(
+                WallpaperBackground(
                     preset = chatWallpaper,
                     customUri = chatWallpaperUri,
                     dimPercent = wallpaperDimPercent,
@@ -575,49 +548,71 @@ fun ThreadScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = scaffoldPadding.calculateTopPadding() + 10.dp,
-                    start = 12.dp,
-                    end = 12.dp,
-                    bottom = scaffoldPadding.calculateBottomPadding() + 10.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    top = scaffoldPadding.calculateTopPadding() + 8.dp,
+                    start = 10.dp,
+                    end = 10.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + 8.dp
+                )
             ) {
-                items(messages, key = { it.id }) { msg ->
-                    val smartCard = remember(msg.id, msg.body, msg.otpCode) {
-                        SmartSmsCardParser.parse(msg)
-                    }
-                    if (smartCard != null) {
-                        HyperOsSmartSmsCard(
-                            message = msg,
-                            card = smartCard,
-                            onCopyOtp = { otp ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                onShowMessage("OTP $otp copied")
-                            },
-                            onCopyCode = { code, label ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
-                                onShowMessage("$label $code copied")
-                            },
-                            onLongClick = {}
-                        )
-                    } else {
-                        Photo4MessageBubble(
-                            message = msg,
-                            onCopyOtp = { otp ->
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
-                                onShowMessage("OTP $otp copied")
-                            },
-                            onCopyBody = {
-                                val clipboard = context.getSystemService(ClipboardManager::class.java)
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
-                                onShowMessage("Message copied")
-                            },
-                            onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
-                            onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
-                        )
+                items(listItems, key = { it.key }) { item ->
+                    when (item) {
+                        is ThreadListItem.DateHeader -> {
+                            DateDividerPill(
+                                label = item.label,
+                                hazeState = threadHazeState,
+                                isLight = isLight,
+                                useMaterial3 = useMaterial3,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
+                            )
+                        }
+
+                        is ThreadListItem.MessageRow -> {
+                            val msg = item.message
+                            val topGap = if (item.sameSenderAsPrevious) 3.dp else 9.dp
+                            Spacer(Modifier.height(topGap))
+                            val smartCard = remember(msg.id, msg.body, msg.otpCode) {
+                                SmartSmsCardParser.parse(msg)
+                            }
+                            if (smartCard != null) {
+                                HyperOsSmartSmsCard(
+                                    message = msg,
+                                    card = smartCard,
+                                    onCopyOtp = { otp ->
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                        onShowMessage("OTP $otp copied")
+                                    },
+                                    onCopyCode = { code, label ->
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText(label, code))
+                                        onShowMessage("$label $code copied")
+                                    },
+                                    onLongClick = {}
+                                )
+                            } else {
+                                ChatMessageBubble(
+                                    message = msg,
+                                    showTail = item.showTail,
+                                    isLight = isLight,
+                                    useMaterial3 = useMaterial3,
+                                    onCopyOtp = { otp ->
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("OTP", otp))
+                                        onShowMessage("OTP $otp copied")
+                                    },
+                                    onCopyBody = {
+                                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(ClipData.newPlainText("SMS", msg.body))
+                                        onShowMessage("Message copied")
+                                    },
+                                    onShare = {
+                                        shareMessage(context, msg, onShowMessage)
+                                    },
+                                    onToggleStar = { onToggleStar(msg.id, !msg.isStarred) },
+                                    onDelete = { onDeleteMessage(msg.id, msg.systemSmsId) }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -650,164 +645,509 @@ fun ThreadScreen(
     }
 }
 
-/**
- * Shared ~80% frosted glass surface treatment for the thread top and bottom bars.
- */
-private fun threadBarGlassModifier(
+@Composable
+private fun glassPrimaryInk(isLight: Boolean, useMaterial3: Boolean): Color =
+    when {
+        useMaterial3 -> MaterialTheme.colorScheme.onSurface
+        isLight -> Color(0xFF0F172A)
+        else -> Color.White
+    }
+
+@Composable
+private fun GlassPillSurface(
+    shape: Shape,
     hazeState: HazeState,
     isLight: Boolean,
-    isTop: Boolean
-): Modifier {
-    val edgeColors = if (isLight) {
-        if (isTop) {
-            listOf(Color.White.copy(alpha = 0.14f), Color(0xFFF8FAFC).copy(alpha = 0.06f))
-        } else {
-            listOf(Color(0xFFF8FAFC).copy(alpha = 0.06f), Color.White.copy(alpha = 0.14f))
-        }
-    } else {
-        if (isTop) {
-            listOf(Color.White.copy(alpha = 0.08f), Color(0xFF0A0D14).copy(alpha = 0.28f))
-        } else {
-            listOf(Color(0xFF0A0D14).copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f))
-        }
+    useMaterial3: Boolean,
+    modifier: Modifier = Modifier,
+    borderWidth: Dp = 0.9.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val borderBrush = when {
+        useMaterial3 -> SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        isLight -> Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.92f),
+                Color.White.copy(alpha = 0.42f),
+                Color(0xFF0F172A).copy(alpha = 0.14f)
+            )
+        )
+        else -> Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.34f),
+                Color.White.copy(alpha = 0.12f),
+                Color.White.copy(alpha = 0.08f)
+            )
+        )
     }
-    return Modifier
-        .hazeChild(
-            state = hazeState,
-            style = if (isLight) {
-                HazeDefaults.style(
-                    backgroundColor = Color(0xFFF8FAFC),
-                    blurRadius = 16.dp,
-                    tint = HazeTint(Color(0xFFF8FAFC).copy(alpha = 0.56f))
+
+    val backgroundModifier = when {
+        useMaterial3 -> Modifier.background(
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            shape
+        )
+        isLight -> Modifier
+            .hazeChild(
+                state = hazeState,
+                style = HazeDefaults.style(
+                    backgroundColor = Color(0xFFF6F9FF),
+                    blurRadius = 20.dp,
+                    tint = HazeTint(Color.White.copy(alpha = 0.56f))
                 )
-            } else {
-                HazeDefaults.style(
-                    backgroundColor = Color(0xFF101520),
-                    blurRadius = 16.dp,
-                    tint = HazeTint(Color(0xFF141924).copy(alpha = 0.72f))
+            )
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.32f),
+                        Color(0xFFF4F7FC).copy(alpha = 0.16f)
+                    )
+                ),
+                shape
+            )
+        else -> Modifier
+            .hazeChild(
+                state = hazeState,
+                style = HazeDefaults.style(
+                    backgroundColor = Color(0xFF111622),
+                    blurRadius = 20.dp,
+                    tint = HazeTint(Color(0xFF141926).copy(alpha = 0.60f))
+                )
+            )
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.12f),
+                        Color(0xFF0B0E17).copy(alpha = 0.22f)
+                    )
+                ),
+                shape
+            )
+    }
+
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = if (isLight) 4.dp else 6.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = if (isLight) 0.10f else 0.30f),
+                spotColor = Color.Black.copy(alpha = if (isLight) 0.10f else 0.30f)
+            )
+            .clip(shape)
+            .then(backgroundModifier)
+            .border(borderWidth, borderBrush, shape),
+        content = content
+    )
+}
+
+@Composable
+private fun FloatingGlassTopBar(
+    title: String,
+    subtitle: String?,
+    contactPhoto: Bitmap?,
+    canReply: Boolean,
+    isBlocked: Boolean,
+    hazeState: HazeState,
+    isLight: Boolean,
+    useMaterial3: Boolean,
+    showMenu: Boolean,
+    onShowMenuChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onCall: () -> Unit,
+    onOverrideCategory: (MessageCategory) -> Unit,
+    onArchiveThread: () -> Unit,
+    onToggleBlock: () -> Unit,
+    onDeleteThread: () -> Unit
+) {
+    val ink = glassPrimaryInk(isLight, useMaterial3)
+    val subInk = ink.copy(alpha = if (isLight) 0.68f else 0.72f)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Circular back button pill
+        GlassPillSurface(
+            shape = CircleShape,
+            hazeState = hazeState,
+            isLight = isLight,
+            useMaterial3 = useMaterial3,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onBack)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = "Back",
+                tint = ink,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(28.dp)
+            )
+        }
+
+        Spacer(Modifier.width(10.dp))
+
+        // Contact pill capsule wrapping avatar + title + subtitle
+        GlassPillSurface(
+            shape = RoundedCornerShape(50),
+            hazeState = hazeState,
+            isLight = isLight,
+            useMaterial3 = useMaterial3,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable { onShowMenuChange(true) }
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ContactAvatar(
+                    name = title,
+                    photo = contactPhoto,
+                    modifier = Modifier.size(34.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(verticalArrangement = Arrangement.Center) {
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.5.sp,
+                        lineHeight = 18.sp,
+                        color = ink
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            color = subInk
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+
+        // Compact trailing glass overflow button keeping Call / Category / Block / Delete accessible
+        Box {
+            GlassPillSurface(
+                shape = CircleShape,
+                hazeState = hazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable { onShowMenuChange(true) }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Conversation options",
+                    tint = ink,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(21.dp)
                 )
             }
+            LiquidGlassMenu(
+                expanded = showMenu,
+                onDismissRequest = { onShowMenuChange(false) },
+                origin = MenuOrigin.End
+            ) {
+                if (canReply) {
+                    DropdownMenuItem(
+                        text = { Text("Call", color = MaterialTheme.colorScheme.onSurface) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Call,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        },
+                        onClick = {
+                            onShowMenuChange(false)
+                            onCall()
+                        }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+                MessageCategory.entries.forEach { cat ->
+                    DropdownMenuItem(
+                        text = { Text("Move to ${cat.label}", color = MaterialTheme.colorScheme.onSurface) },
+                        onClick = {
+                            onShowMenuChange(false)
+                            onOverrideCategory(cat)
+                        }
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                DropdownMenuItem(
+                    text = { Text("Archive Conversation", color = MaterialTheme.colorScheme.onSurface) },
+                    onClick = {
+                        onShowMenuChange(false)
+                        onArchiveThread()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (isBlocked) "Unblock Sender" else "Block Sender",
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Block,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    onClick = {
+                        onShowMenuChange(false)
+                        onToggleBlock()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete Conversation", color = Color(0xFFFF5252)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = Color(0xFFFF5252)
+                        )
+                    },
+                    onClick = {
+                        onShowMenuChange(false)
+                        onDeleteThread()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactAvatar(
+    name: String,
+    photo: Bitmap?,
+    modifier: Modifier = Modifier
+) {
+    if (photo != null) {
+        Image(
+            bitmap = photo.asImageBitmap(),
+            contentDescription = name,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.clip(CircleShape)
         )
-        .background(Brush.verticalGradient(edgeColors))
+    } else {
+        val initials = remember(name) { Formatters.initialsFor(name) }
+        Box(
+            modifier = modifier
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF5D84EB), Color(0xFF3355AF))
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = initials,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun DateDividerPill(
+    label: String,
+    hazeState: HazeState,
+    isLight: Boolean,
+    useMaterial3: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val shape = RoundedCornerShape(50)
+        val bg = when {
+            useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)
+            isLight -> Color(0xFFF6FAFF).copy(alpha = 0.86f)
+            else -> Color(0xFF1F2633).copy(alpha = 0.78f)
+        }
+        val textColor = when {
+            useMaterial3 -> MaterialTheme.colorScheme.onSurface
+            isLight -> Color(0xFF111827)
+            else -> Color.White.copy(alpha = 0.92f)
+        }
+        val borderColor = if (isLight) {
+            Color.White.copy(alpha = 0.9f)
+        } else {
+            Color.White.copy(alpha = 0.16f)
+        }
+        Box(
+            modifier = Modifier
+                .shadow(
+                    elevation = 2.dp,
+                    shape = shape,
+                    ambientColor = Color.Black.copy(alpha = 0.08f),
+                    spotColor = Color.Black.copy(alpha = 0.08f)
+                )
+                .clip(shape)
+                .then(
+                    if (useMaterial3) {
+                        Modifier.background(bg, shape)
+                    } else {
+                        Modifier
+                            .hazeChild(
+                                state = hazeState,
+                                style = HazeDefaults.style(
+                                    backgroundColor = bg,
+                                    blurRadius = 12.dp,
+                                    tint = HazeTint(bg)
+                                )
+                            )
+                            .background(bg.copy(alpha = if (isLight) 0.55f else 0.45f), shape)
+                    }
+                )
+                .border(0.7.dp, borderColor, shape)
+                .padding(horizontal = 14.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor
+            )
+        }
+    }
 }
 
 /**
- * Message input bar matching Photo 3:
- * Top: "Message..."
- * Bottom: Paperclip attachment (left), Calendar/Clock schedule & SIM (left), Send paper airplane (right).
+ * Floating pill composer bar matching the reference design:
+ *  [+]  (  Message...        [schedule] )  [camera]  (mic/send)
  */
 @Composable
-private fun Photo3SendBar(
+private fun FloatingComposerBar(
     draft: String,
     onDraftChange: (String) -> Unit,
-    quickReplies: List<String> = emptyList(),
+    quickReplies: List<String>,
     attachmentPath: String?,
     onClearAttachment: () -> Unit,
+    hazeState: HazeState,
+    isLight: Boolean,
+    useMaterial3: Boolean,
     activeSims: List<SimInfo>,
     selectedSubId: Int,
     showSimMenu: Boolean,
     onShowSimMenu: (Boolean) -> Unit,
     onSelectSim: (Int) -> Unit,
-    onAttachClick: () -> Unit,
-    attachMenuContent: @Composable () -> Unit = {},
+    showAttachMenu: Boolean,
+    onShowAttachMenu: (Boolean) -> Unit,
+    onOpenCamera: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onPickContact: () -> Unit,
+    onPickFile: () -> Unit,
     onScheduleClick: () -> Unit,
+    onMicClick: () -> Unit,
     onSend: () -> Unit
 ) {
     val view = LocalView.current
-    val useMaterial3 = com.nextext.sms.ui.components.LocalUseMaterial3Design.current
-    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    Surface(
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
+    val ink = glassPrimaryInk(isLight, useMaterial3)
+    val placeholderColor = ink.copy(alpha = if (isLight) 0.52f else 0.56f)
+    val canSend = draft.isNotBlank() || attachmentPath != null
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = 8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-        ) {
-            HorizontalDivider(
-                thickness = 0.7.dp,
-                color = if (isLight) Color(0xFF0F172A).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.18f)
-            )
-            val showQuickReplyStrip = quickReplies.isNotEmpty() &&
-                attachmentPath == null &&
-                (draft.isBlank() || quickReplies.contains(draft))
-            if (showQuickReplyStrip) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val accent = MaterialTheme.colorScheme.primary
-                    quickReplies.forEach { reply ->
-                        val selected = draft == reply
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = when {
-                                useMaterial3 && selected -> MaterialTheme.colorScheme.primaryContainer
-                                useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant
-                                selected -> accent.copy(alpha = if (isLight) 0.18f else 0.28f)
-                                isLight -> Color.White.copy(alpha = 0.72f)
-                                else -> Color.White.copy(alpha = 0.12f)
-                            },
-                            border = BorderStroke(
-                                width = 0.9.dp,
-                                color = when {
-                                    useMaterial3 && selected -> accent
-                                    useMaterial3 -> MaterialTheme.colorScheme.outlineVariant
-                                    selected -> accent
-                                    isLight -> Color(0xFF0F172A).copy(alpha = 0.14f)
-                                    else -> Color.White.copy(alpha = 0.22f)
-                                }
-                            ),
-                            onClick = {
+        val showQuickReplyStrip = quickReplies.isNotEmpty() &&
+            attachmentPath == null &&
+            (draft.isBlank() || quickReplies.contains(draft))
+
+        if (showQuickReplyStrip) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                quickReplies.forEach { reply ->
+                    val selected = draft == reply
+                    GlassPillSurface(
+                        shape = RoundedCornerShape(50),
+                        hazeState = hazeState,
+                        isLight = isLight,
+                        useMaterial3 = useMaterial3,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable {
                                 Haptics.tap(view)
                                 onDraftChange(if (selected) "" else reply)
                             }
-                        ) {
-                            Text(
-                                text = reply,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = when {
-                                    useMaterial3 && selected -> MaterialTheme.colorScheme.onPrimaryContainer
-                                    useMaterial3 -> MaterialTheme.colorScheme.onSurface
-                                    selected -> if (isLight) accent else Color.White
-                                    isLight -> Color(0xFF06080C)
-                                    else -> Color.White
-                                },
-                                maxLines = 1
-                            )
-                        }
+                    ) {
+                        Text(
+                            text = reply,
+                            modifier = Modifier
+                                .then(
+                                    if (selected) {
+                                        Modifier.background(ChatOutgoingBlue.copy(alpha = 0.9f))
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) Color.White else ink,
+                            maxLines = 1
+                        )
                     }
                 }
             }
-            Column(
+        }
+
+        if (attachmentPath != null) {
+            GlassPillSurface(
+                shape = RoundedCornerShape(20.dp),
+                hazeState = hazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        top = if (showQuickReplyStrip) 2.dp else 6.dp,
-                        bottom = 6.dp
-                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-            if (attachmentPath != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AttachmentImage(
                         path = attachmentPath,
                         modifier = Modifier
-                            .size(54.dp)
+                            .size(48.dp)
                             .clip(RoundedCornerShape(12.dp))
                     )
                     Spacer(Modifier.width(10.dp))
@@ -815,188 +1155,455 @@ private fun Photo3SendBar(
                         Text(
                             text = "Photo attached",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = ink
                         )
                         Text(
                             text = "Sends as MMS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = ink.copy(alpha = 0.65f)
                         )
                     }
                     IconButton(onClick = onClearAttachment, modifier = Modifier.size(30.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Remove attachment",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = ink.copy(alpha = 0.72f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
+        }
 
-            // Row 1: "Message..." text field
-            BasicTextField(
-                value = draft,
-                onValueChange = onDraftChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                maxLines = 5,
-                decorationBox = { innerTextField ->
-                    if (draft.isEmpty()) {
-                        Text(
-                            text = "Message...",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 16.sp
-                        )
-                    }
-                    innerTextField()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Left circular "+" button
+            Box {
+                GlassPillSurface(
+                    shape = CircleShape,
+                    hazeState = hazeState,
+                    isLight = isLight,
+                    useMaterial3 = useMaterial3,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            Haptics.tap(view)
+                            onShowAttachMenu(true)
+                        }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Attach",
+                        tint = ink,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(26.dp)
+                    )
                 }
-            )
+                LiquidGlassMenu(
+                    expanded = showAttachMenu,
+                    onDismissRequest = { onShowAttachMenu(false) },
+                    origin = MenuOrigin.Start
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Camera") },
+                        onClick = {
+                            onShowAttachMenu(false)
+                            onOpenCamera()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Photos") },
+                        onClick = {
+                            onShowAttachMenu(false)
+                            onPickPhoto()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Contacts") },
+                        onClick = {
+                            onShowAttachMenu(false)
+                            onPickContact()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Files") },
+                        onClick = {
+                            onShowAttachMenu(false)
+                            onPickFile()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Schedule message") },
+                        onClick = {
+                            onShowAttachMenu(false)
+                            onScheduleClick()
+                        }
+                    )
+                    if (activeSims.isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        activeSims.forEach { sim ->
+                            val isSelected = sim.subId == selectedSubId
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "SIM ${sim.slotIndex + 1} (${sim.displayName})" + (if (isSelected) " ✓" else ""),
+                                        color = if (isSelected) ChatOutgoingBlue else MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    onSelectSim(sim.subId)
+                                    onShowAttachMenu(false)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
 
-            // Row 2: Attachment (left), Schedule/SIM (left), Send Arrow (right)
-            Row(
+            // Center elongated pill input bar
+            GlassPillSurface(
+                shape = RoundedCornerShape(22.dp),
+                hazeState = hazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box {
-                        IconButton(
-                            onClick = onAttachClick,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AttachFile,
-                                contentDescription = "Attach",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        attachMenuContent()
-                    }
-
-                    Box {
-                        IconButton(
-                            onClick = { onShowSimMenu(true) },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SimCard,
-                                contentDescription = "Select SIM",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        if (activeSims.isNotEmpty()) {
-                            LiquidGlassMenu(
-                                expanded = showSimMenu,
-                                onDismissRequest = { onShowSimMenu(false) }
-                            ) {
-                                activeSims.forEach { sim ->
-                                    val isSelected = sim.subId == selectedSubId
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "SIM ${sim.slotIndex + 1} (${sim.displayName})" + (if (isSelected) " ✓" else ""),
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        },
-                                        onClick = {
-                                            onSelectSim(sim.subId)
-                                            onShowSimMenu(false)
-                                        }
-                                    )
-                                }
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 4.dp),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = ink,
+                            fontSize = 16.sp
+                        ),
+                        cursorBrush = SolidColor(ChatActionBlue),
+                        maxLines = 5,
+                        decorationBox = { innerTextField ->
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = "Message",
+                                    color = placeholderColor,
+                                    fontSize = 16.sp
+                                )
                             }
+                            innerTextField()
                         }
-                    }
+                    )
+
+                    Spacer(Modifier.width(4.dp))
 
                     IconButton(
                         onClick = onScheduleClick,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Schedule,
+                            imageVector = Icons.Outlined.Schedule,
                             contentDescription = "Schedule message",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = ink.copy(alpha = 0.80f),
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+            }
+
+            // Camera circular glass button
+            GlassPillSurface(
+                shape = CircleShape,
+                hazeState = hazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onOpenCamera)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PhotoCamera,
+                    contentDescription = "Camera",
+                    tint = ink,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(22.dp)
+                )
+            }
+
+            // Far-right solid blue circular Mic / Send button
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .shadow(
+                        elevation = 4.dp,
+                        shape = CircleShape,
+                        ambientColor = ChatActionBlue.copy(alpha = 0.35f),
+                        spotColor = ChatActionBlue.copy(alpha = 0.35f)
+                    )
+                    .clip(CircleShape)
+                    .background(ChatActionBlue)
+                    .clickable {
+                        Haptics.tap(view)
+                        if (canSend) onSend() else onMicClick()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = canSend,
+                    transitionSpec = {
+                        (fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.72f)) togetherWith
+                            (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.72f))
+                    },
+                    label = "micSendIcon"
+                ) { showSend ->
+                    if (showSend) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = "Send",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Mic,
+                            contentDescription = "Voice input",
+                            tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                     }
-
-                    if (activeSims.size > 1) {
-                        val currentSim = activeSims.firstOrNull { it.subId == selectedSubId } ?: activeSims.first()
-                        Text(
-                            text = "SIM ${currentSim.slotIndex + 1}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = {
-                        Haptics.tap(view)
-                        onSend()
-                    },
-                    enabled = draft.isNotBlank() || attachmentPath != null,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send",
-                        tint = if (draft.isNotBlank() || attachmentPath != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                        modifier = Modifier.size(22.dp)
-                    )
                 }
             }
         }
+    }
+}
+
+private class ChatBubbleShape(
+    private val isOutgoing: Boolean,
+    private val showTail: Boolean,
+    private val cornerRadius: Dp = 18.dp,
+    private val tailWidth: Dp = ChatBubbleTailWidth
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val w = size.width
+        val h = size.height
+        val tail = if (showTail) with(density) { tailWidth.toPx() }.coerceAtMost(w * 0.25f) else 0f
+        val r = with(density) { cornerRadius.toPx() }
+            .coerceAtMost(minOf((w - tail) * 0.5f, h * 0.5f))
+            .coerceAtLeast(0f)
+
+        val path = Path().apply {
+            if (!showTail) {
+                addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        rect = Rect(0f, 0f, w, h),
+                        radiusX = r,
+                        radiusY = r
+                    )
+                )
+            } else if (isOutgoing) {
+                val bw = w - tail
+                val tailHeight = (h * 0.42f).coerceAtMost(with(density) { 18.dp.toPx() })
+                val tailBase = r.coerceAtMost((bw - r).coerceAtLeast(0f))
+                moveTo(r, 0f)
+                lineTo(bw - r, 0f)
+                arcTo(
+                    rect = Rect(bw - 2 * r, 0f, bw, 2 * r),
+                    startAngleDegrees = -90f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                lineTo(bw, h - tailHeight)
+                cubicTo(
+                    bw, h - tailHeight * 0.35f,
+                    bw + tail * 0.35f, h - tailHeight * 0.08f,
+                    w, h
+                )
+                cubicTo(
+                    bw + tail * 0.18f, h,
+                    bw - tail * 0.35f, h - tail * 0.14f,
+                    bw - tailBase, h
+                )
+                lineTo(r, h)
+                arcTo(
+                    rect = Rect(0f, h - 2 * r, 2 * r, h),
+                    startAngleDegrees = 90f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                lineTo(0f, r)
+                arcTo(
+                    rect = Rect(0f, 0f, 2 * r, 2 * r),
+                    startAngleDegrees = 180f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                close()
+            } else {
+                val bs = tail
+                val tailHeight = (h * 0.42f).coerceAtMost(with(density) { 18.dp.toPx() })
+                val tailBase = r.coerceAtMost((w - bs - r).coerceAtLeast(0f))
+                moveTo(bs + r, 0f)
+                lineTo(w - r, 0f)
+                arcTo(
+                    rect = Rect(w - 2 * r, 0f, w, 2 * r),
+                    startAngleDegrees = -90f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                lineTo(w, h - r)
+                arcTo(
+                    rect = Rect(w - 2 * r, h - 2 * r, w, h),
+                    startAngleDegrees = 0f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                lineTo(bs + tailBase, h)
+                cubicTo(
+                    bs + tail * 0.35f, h - tail * 0.14f,
+                    bs - tail * 0.18f, h,
+                    0f, h
+                )
+                cubicTo(
+                    bs - tail * 0.35f, h - tailHeight * 0.08f,
+                    bs, h - tailHeight * 0.35f,
+                    bs, h - tailHeight
+                )
+                lineTo(bs, r)
+                arcTo(
+                    rect = Rect(bs, 0f, bs + 2 * r, 2 * r),
+                    startAngleDegrees = 180f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false
+                )
+                close()
+            }
         }
+        return Outline.Generic(path)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Photo4MessageBubble(
+private fun ChatMessageBubble(
     message: MessageEntity,
+    showTail: Boolean,
+    isLight: Boolean,
+    useMaterial3: Boolean,
     onCopyOtp: (String) -> Unit,
     onCopyBody: () -> Unit,
+    onShare: () -> Unit,
     onToggleStar: () -> Unit,
     onDelete: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val view = LocalView.current
-    val alignment = if (message.isIncoming) Alignment.Start else Alignment.End
-    val containerColor = if (message.isIncoming) {
-        MaterialTheme.colorScheme.surfaceVariant
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
-    val textColor = MaterialTheme.colorScheme.onSurface
+    val isOutgoing = !message.isIncoming
+    val hasAttachment = !message.attachmentUri.isNullOrBlank()
 
-    Column(
+    val bubbleColor = when {
+        isOutgoing -> ChatOutgoingBlue
+        useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant
+        isLight -> Color.White.copy(alpha = 0.88f)
+        else -> Color(0xFF1F2430).copy(alpha = 0.86f)
+    }
+    val bubbleBorder = when {
+        isOutgoing -> null
+        useMaterial3 -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+        isLight -> BorderStroke(0.7.dp, Color.White.copy(alpha = 0.92f))
+        else -> BorderStroke(0.7.dp, Color.White.copy(alpha = 0.14f))
+    }
+    val textColor = when {
+        isOutgoing -> Color.White
+        useMaterial3 -> MaterialTheme.colorScheme.onSurface
+        isLight -> Color(0xFF0F172A)
+        else -> Color.White
+    }
+    val metaColor = when {
+        isOutgoing -> Color.White.copy(alpha = 0.78f)
+        useMaterial3 -> MaterialTheme.colorScheme.onSurfaceVariant
+        isLight -> Color(0xFF526071)
+        else -> Color.White.copy(alpha = 0.64f)
+    }
+    val linkColor = if (isOutgoing) Color.White else ChatOutgoingBlue
+    val timeText = remember(message.timestamp) { formatBubbleTime(message.timestamp) }
+
+    val bubbleShape = remember(isOutgoing, showTail) {
+        ChatBubbleShape(isOutgoing = isOutgoing, showTail = showTail)
+    }
+
+    // Reserve tail width on non-tail bubbles so stacked message edges align crisply.
+    val outerAlignModifier = when {
+        showTail -> Modifier
+        isOutgoing -> Modifier.padding(end = ChatBubbleTailWidth)
+        else -> Modifier.padding(start = ChatBubbleTailWidth)
+    }
+    val innerTailPadding = when {
+        !showTail -> Modifier
+        isOutgoing -> Modifier.padding(end = ChatBubbleTailWidth)
+        else -> Modifier.padding(start = ChatBubbleTailWidth)
+    }
+
+    val forwardCircleBg = if (isLight) {
+        Color(0xFFEBEFF5).copy(alpha = 0.88f)
+    } else {
+        Color(0xFF283040).copy(alpha = 0.86f)
+    }
+
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = alignment
+        horizontalArrangement = if (isOutgoing) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = containerColor,
+        if (isOutgoing && hasAttachment) {
+            Box(
                 modifier = Modifier
-                    .widthIn(max = 310.dp)
+                    .padding(end = 8.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(forwardCircleBg)
+                    .clickable {
+                        Haptics.tap(view)
+                        onShare()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Reply,
+                    contentDescription = "Share",
+                    tint = if (isLight) Color(0xFF475569) else Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer { scaleX = -1f }
+                )
+            }
+        }
+
+        Box(modifier = outerAlignModifier) {
+            Surface(
+                shape = bubbleShape,
+                color = bubbleColor,
+                border = bubbleBorder,
+                shadowElevation = if (isLight) 1.dp else 2.dp,
+                modifier = Modifier
+                    .widthIn(max = 304.dp)
                     .combinedClickable(
                         onClick = {},
                         onLongClick = {
@@ -1005,66 +1612,173 @@ private fun Photo4MessageBubble(
                         }
                     )
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    val attachment = message.attachmentUri
-                    if (!attachment.isNullOrBlank()) {
+                if (hasAttachment) {
+                    val path = message.attachmentUri!!
+                    val footerColor = if (isOutgoing) {
+                        ChatOutgoingFooterBlue
+                    } else if (isLight) {
+                        Color(0xFF0F172A).copy(alpha = 0.06f)
+                    } else {
+                        Color.White.copy(alpha = 0.07f)
+                    }
+                    val fileMeta = remember(path, message.attachmentMime) {
+                        describeAttachment(path, message.attachmentMime)
+                    }
+
+                    Column(modifier = innerTailPadding.widthIn(min = 210.dp, max = 276.dp)) {
                         AttachmentImage(
-                            path = attachment,
+                            path = path,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 240.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .padding(start = 4.dp, end = 4.dp, top = 4.dp)
+                                .heightIn(min = 120.dp, max = 220.dp)
+                                .clip(
+                                    RoundedCornerShape(
+                                        topStart = 14.dp,
+                                        topEnd = 14.dp,
+                                        bottomStart = 4.dp,
+                                        bottomEnd = 4.dp
+                                    )
+                                )
                         )
-                        Spacer(Modifier.height(8.dp))
-                    }
-
-                    if (!message.smartBadge.isNullOrBlank()) {
-                        Text(
-                            text = message.smartBadge,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(4.dp))
-                    }
-
-                    Text(
-                        text = message.body,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = textColor
-                    )
-
-                    if (!message.otpCode.isNullOrBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { onCopyOtp(message.otpCode) }) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(footerColor)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
-                                Icons.Default.ContentCopy,
+                                imageVector = Icons.Rounded.Description,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = if (isOutgoing) Color.White else ChatOutgoingBlue,
+                                modifier = Modifier.size(22.dp)
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Copy OTP ${message.otpCode}", color = MaterialTheme.colorScheme.onSurface)
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = message.body.takeIf { it.isNotBlank() } ?: fileMeta.first,
+                                    color = textColor,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = fileMeta.second,
+                                    color = metaColor,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 10.dp, end = 10.dp, bottom = 6.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BubbleTimestampRow(
+                                timeText = timeText,
+                                isOutgoing = isOutgoing,
+                                isStarred = message.isStarred,
+                                color = metaColor
+                            )
                         }
                     }
+                } else {
+                    val annotatedBody = remember(message.body, linkColor) {
+                        buildMessageAnnotatedText(message.body, linkColor)
+                    }
+                    val isCompactInline = message.body.length <= 24 &&
+                        !message.body.contains('\n') &&
+                        message.otpCode.isNullOrBlank() &&
+                        message.smartBadge.isNullOrBlank()
 
-                    Spacer(Modifier.height(4.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = Formatters.formatDateTime(message.timestamp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (message.isStarred) {
-                            Icon(
-                                Icons.Default.Star,
-                                contentDescription = "Starred",
-                                modifier = Modifier.size(12.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                    if (isCompactInline) {
+                        Row(
+                            modifier = Modifier
+                                .then(innerTailPadding)
+                                .padding(start = 13.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = annotatedBody,
+                                color = textColor,
+                                fontSize = 15.5.sp,
+                                lineHeight = 20.sp,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
+                            BubbleTimestampRow(
+                                timeText = timeText,
+                                isOutgoing = isOutgoing,
+                                isStarred = message.isStarred,
+                                color = metaColor
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .then(innerTailPadding)
+                                .width(IntrinsicSize.Max)
+                                .widthIn(min = 84.dp)
+                                .padding(start = 13.dp, end = 11.dp, top = 8.dp, bottom = 6.dp)
+                        ) {
+                            if (!message.smartBadge.isNullOrBlank()) {
+                                Text(
+                                    text = message.smartBadge,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isOutgoing) Color.White.copy(alpha = 0.92f) else ChatOutgoingBlue
+                                )
+                                Spacer(Modifier.height(3.dp))
+                            }
+
+                            Text(
+                                text = annotatedBody,
+                                color = textColor,
+                                fontSize = 15.5.sp,
+                                lineHeight = 20.5.sp
+                            )
+
+                            if (!message.otpCode.isNullOrBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = { onCopyOtp(message.otpCode) },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isOutgoing) Color.White.copy(alpha = 0.6f) else ChatOutgoingBlue
+                                    )
+                                ) {
+                                    Icon(
+                                        Icons.Default.ContentCopy,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = if (isOutgoing) Color.White else ChatOutgoingBlue
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Copy OTP ${message.otpCode}", color = textColor)
+                                }
+                            }
+
+                            Spacer(Modifier.height(3.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BubbleTimestampRow(
+                                    timeText = timeText,
+                                    isOutgoing = isOutgoing,
+                                    isStarred = message.isStarred,
+                                    color = metaColor
+                                )
+                            }
                         }
                     }
                 }
@@ -1073,20 +1787,44 @@ private fun Photo4MessageBubble(
             LiquidGlassMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
-                // Received bubbles sit on the left, sent ones on the right: the pane grows out
-                // of whichever side was actually held.
                 origin = if (message.isIncoming) MenuOrigin.Start else MenuOrigin.End
             ) {
                 DropdownMenuItem(
                     text = { Text("Copy Text", color = MaterialTheme.colorScheme.onSurface) },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.ContentCopy,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
                     onClick = {
                         showMenu = false
                         onCopyBody()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (message.isStarred) "Unstar" else "Star Message", color = MaterialTheme.colorScheme.onSurface) },
+                    text = { Text("Share", color = MaterialTheme.colorScheme.onSurface) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Reply,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.graphicsLayer { scaleX = -1f }
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onShare()
+                    }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (message.isStarred) "Unstar" else "Star Message",
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
                     leadingIcon = {
                         Icon(
                             if (message.isStarred) Icons.Default.StarBorder else Icons.Default.Star,
@@ -1101,7 +1839,13 @@ private fun Photo4MessageBubble(
                 )
                 DropdownMenuItem(
                     text = { Text("Delete", color = Color(0xFFFF5252)) },
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFFF5252)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = Color(0xFFFF5252)
+                        )
+                    },
                     onClick = {
                         showMenu = false
                         onDelete()
@@ -1109,8 +1853,223 @@ private fun Photo4MessageBubble(
                 )
             }
         }
+
+        if (!isOutgoing && hasAttachment) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(forwardCircleBg)
+                    .clickable {
+                        Haptics.tap(view)
+                        onShare()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Reply,
+                    contentDescription = "Share",
+                    tint = if (isLight) Color(0xFF475569) else Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer { scaleX = -1f }
+                )
+            }
+        }
     }
 }
+
+@Composable
+private fun BubbleTimestampRow(
+    timeText: String,
+    isOutgoing: Boolean,
+    isStarred: Boolean,
+    color: Color
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        if (isStarred) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = "Starred",
+                tint = color,
+                modifier = Modifier.size(11.dp)
+            )
+        }
+        Text(
+            text = timeText,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            color = color
+        )
+        if (isOutgoing) {
+            Icon(
+                imageVector = Icons.Rounded.DoneAll,
+                contentDescription = "Sent",
+                tint = color,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+private fun buildMessageAnnotatedText(body: String, linkColor: Color): AnnotatedString {
+    val matches = ChatUrlRegex.findAll(body).toList()
+    if (matches.isEmpty()) return AnnotatedString(body)
+    return buildAnnotatedString {
+        append(body)
+        val linkStyles = TextLinkStyles(
+            style = SpanStyle(
+                color = linkColor,
+                textDecoration = TextDecoration.Underline
+            )
+        )
+        matches.forEach { match ->
+            addLink(
+                url = LinkAnnotation.Url(
+                    url = match.value,
+                    styles = linkStyles
+                ),
+                start = match.range.first,
+                end = match.range.last + 1
+            )
+        }
+    }
+}
+
+private fun buildThreadListItems(messages: List<MessageEntity>): List<ThreadListItem> {
+    if (messages.isEmpty()) return emptyList()
+    val result = mutableListOf<ThreadListItem>()
+    var previousDayKey: String? = null
+    val dayKeyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    messages.forEachIndexed { index, msg ->
+        val dayKey = dayKeyFmt.format(Date(msg.timestamp))
+        val isNewDay = dayKey != previousDayKey
+        if (isNewDay) {
+            result.add(
+                ThreadListItem.DateHeader(
+                    key = "date_${dayKey}_$index",
+                    label = formatDateDivider(msg.timestamp)
+                )
+            )
+            previousDayKey = dayKey
+        }
+
+        val prev = messages.getOrNull(index - 1)
+        val next = messages.getOrNull(index + 1)
+        val sameAsPrev = !isNewDay && prev != null && prev.isIncoming == msg.isIncoming
+        val nextIsSameDay = next != null && dayKeyFmt.format(Date(next.timestamp)) == dayKey
+        val nextSameSender = nextIsSameDay && next != null && next.isIncoming == msg.isIncoming
+
+        result.add(
+            ThreadListItem.MessageRow(
+                message = msg,
+                showTail = !nextSameSender,
+                sameSenderAsPrevious = sameAsPrev
+            )
+        )
+    }
+    return result
+}
+
+private fun formatBubbleTime(timestamp: Long): String =
+    SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(timestamp))
+
+private fun formatDateDivider(timestamp: Long): String {
+    val now = Calendar.getInstance()
+    val target = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val sameYear = now.get(Calendar.YEAR) == target.get(Calendar.YEAR)
+    val dayDiff = now.get(Calendar.DAY_OF_YEAR) - target.get(Calendar.DAY_OF_YEAR)
+    return when {
+        sameYear && dayDiff == 0 -> "Today"
+        sameYear && dayDiff == 1 -> "Yesterday"
+        sameYear && dayDiff in 2..6 -> SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(timestamp))
+        sameYear -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(timestamp))
+        else -> SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(timestamp))
+    }
+}
+
+private fun describeAttachment(path: String, mime: String?): Pair<String, String> {
+    val file = File(path)
+    val name = file.name.ifBlank { "Attachment" }
+    val ext = file.extension.ifBlank {
+        mime?.substringAfter('/')?.substringBefore(';') ?: "file"
+    }.lowercase(Locale.getDefault())
+    val sizeLabel = if (file.exists()) {
+        val bytes = file.length()
+        when {
+            bytes >= 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024f * 1024f))
+            bytes >= 1024 -> "${bytes / 1024} KB"
+            else -> "$bytes B"
+        }
+    } else {
+        null
+    }
+    val meta = listOfNotNull(sizeLabel, ext).joinToString(" • ")
+    return name to meta
+}
+
+private fun shareMessage(
+    context: Context,
+    message: MessageEntity,
+    onShowMessage: (String) -> Unit
+) {
+    runCatching {
+        val shareIntent = Intent(Intent.ACTION_SEND)
+        val path = message.attachmentUri
+        if (!path.isNullOrBlank()) {
+            val file = File(path)
+            if (file.exists()) {
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    file
+                )
+                shareIntent.type = message.attachmentMime ?: "image/*"
+                shareIntent.putExtra(Intent.EXTRA_STREAM, uri)
+                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } else {
+            shareIntent.type = "text/plain"
+        }
+        if (message.body.isNotBlank()) {
+            shareIntent.putExtra(Intent.EXTRA_TEXT, message.body)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Share message"))
+    }.onFailure {
+        onShowMessage("Couldn't share message")
+    }
+}
+
+private fun loadContactPhoto(context: Context, address: String): Bitmap? = runCatching {
+    val lookupUri = Uri.withAppendedPath(
+        ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+        Uri.encode(address)
+    )
+    val contactId = context.contentResolver.query(
+        lookupUri,
+        arrayOf(ContactsContract.PhoneLookup._ID),
+        null,
+        null,
+        null
+    )?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getLong(0) else null
+    } ?: return null
+
+    val contactUri = android.content.ContentUris.withAppendedId(
+        ContactsContract.Contacts.CONTENT_URI,
+        contactId
+    )
+    ContactsContract.Contacts.openContactPhotoInputStream(
+        context.contentResolver,
+        contactUri,
+        true
+    )?.use { stream -> BitmapFactory.decodeStream(stream) }
+}.getOrNull()
 
 /**
  * Date + time sheet for a scheduled send. The date picker returns UTC midnight for the chosen
@@ -1139,12 +2098,12 @@ private fun ScheduleMessageDialog(
     var showTimePicker by remember { mutableStateOf(false) }
 
     val dateText = remember(selectedMillis) {
-        java.text.SimpleDateFormat("EEE, d MMM yyyy", java.util.Locale.getDefault())
-            .format(java.util.Date(selectedMillis))
+        SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault())
+            .format(Date(selectedMillis))
     }
     val timeText = remember(selectedMillis) {
         android.text.format.DateFormat.getTimeFormat(context)
-            .format(java.util.Date(selectedMillis))
+            .format(Date(selectedMillis))
     }
     val canSchedule = selectedMillis > System.currentTimeMillis()
 

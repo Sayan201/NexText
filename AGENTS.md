@@ -3,7 +3,7 @@
 Privacy-first Android SMS/MMS organizer with on-device parsing (OTPs, banking/transactions, reminders, transit/orders), optional MediaPipe local LLM quick replies, and zero cloud backend.
 
 - **Repo**: `Sayan201/NexText` (`main`) · **Package / appId**: `com.nextext.sms` · **License**: check `LICENSE`
-- **Version**: `versionName = "1.6.16"`, `versionCode = 82` (`app/build.gradle.kts`) — must match release git tag (`v<version>` or `<version>`)
+- **Version**: `versionName = "1.6.17-dev.1"`, `versionCode = 83` (`app/build.gradle.kts`) — must match release git tag (`v<version>` or `<version>`)
 - **Stack**: Kotlin 2.0.21 · Jetpack Compose (BOM `2024.12.01`, Material3 + Haze `1.1.1`) · AGP 8.7.3 · Gradle 8.10.2 · JDK 17 · `minSdk 26` / `targetSdk 35` / `compileSdk 35`
 - **Deps**: Navigation Compose `2.8.5`, Room `2.6.1` (KSP, `room.generateKotlin=true`), WorkManager `2.10.0`, DataStore Preferences `1.1.1`, kotlinx-serialization-json `1.7.3`, `android-smsmms:5.2.6`, MediaPipe `tasks-genai:0.10.35` (on-device LLM), JUnit `4.13.2` + `kotlinx-coroutines-test:1.9.0`
 
@@ -27,6 +27,7 @@ Privacy-first Android SMS/MMS organizer with on-device parsing (OTPs, banking/tr
 - **Room DB (`nextext.db`)**: `NexTextDatabase` is `version = 4`, `exportSchema = false`, with explicit migrations (`1->2`, `2->3`, `3->4`). Bump version and add a `Migration` for any entity change.
 - **Quirk — scheduled SMS**: `ScheduledMessageEntity` (in `Entities.kt`) and `ScheduledSmsWorker.kt` still exist in source, but `MIGRATION_3_4` ran `DROP TABLE IF EXISTS scheduled_messages` and `NexTextDatabase` no longer registers `ScheduledMessageEntity`. Check before modifying scheduling code.
 - **Two UI chrome modes**: `prefs.useMaterial3Design` switches between Material3 bottom nav bar and custom chrome (`PitchBlackChrome` / `LiquidGlass*`). Check both light/dark and system contrast (see notification contrast commit `3b92861`).
+- **`ThreadScreen` chat UI**: Uses floating liquid-glass pill top bar (circular back button, contact capsule with optional contact photo, trailing overflow button), date divider pills, tailed `ChatBubbleShape` bubbles (`#426DDE` outgoing with inline/bottom-right timestamp + double check, `#3355AF` attachment footer, share button beside media, clickable underlined URLs), and floating pill composer (`+` attach/schedule/SIM menu, input pill with schedule icon, camera circle, `#3C68E3` mic-to-send button using `ACTION_RECOGNIZE_SPEECH`). Background stays on `WallpaperBackground`.
 - **Release ABI & signing**: Release builds enable R8 minify + resource shrinking and set `ndk.abiFilters += "arm64-v8a"`. Signing reads env vars `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Never commit `.jks`/`.keystore`.
 - **In-app updater contract**: Release APKs are published as `app-release.apk` only (debug APKs break update installs due to signing mismatch). Prerelease tags contain `-dev`, `-alpha`, `-beta`, or `-rc`.
 - **Network privacy**: Keep network calls strictly limited to explicit user-triggered features (on-device model download, GitHub release update check); SMS content stays on-device.
