@@ -3,7 +3,7 @@
 Privacy-first Android SMS/MMS organizer with on-device parsing (OTPs, banking/transactions, reminders, transit/orders), optional MediaPipe local LLM quick replies, and zero cloud backend.
 
 - **Repo**: `Sayan201/NexText` (`main`) · **Package / appId**: `com.nextext.sms` · **License**: check `LICENSE`
-- **Version**: `versionName = "1.6.17-dev.4"`, `versionCode = 86` (`app/build.gradle.kts`) — must match release git tag (`v<version>` or `<version>`)
+- **Version**: `versionName = "1.6.17"`, `versionCode = 87` (`app/build.gradle.kts`) — must match release git tag (`v<version>` or `<version>`)
 - **Stack**: Kotlin 2.0.21 · Jetpack Compose (BOM `2024.12.01`, Material3 + Haze `1.1.1`) · AGP 8.7.3 · Gradle 8.10.2 · JDK 17 · `minSdk 26` / `targetSdk 35` / `compileSdk 35`
 - **Deps**: Navigation Compose `2.8.5`, Room `2.6.1` (KSP, `room.generateKotlin=true`), WorkManager `2.10.0`, DataStore Preferences `1.1.1`, kotlinx-serialization-json `1.7.3`, `android-smsmms:5.2.6`, MediaPipe `tasks-genai:0.10.35` (on-device LLM), JUnit `4.13.2` + `kotlinx-coroutines-test:1.9.0`
 

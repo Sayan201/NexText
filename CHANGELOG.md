@@ -2,6 +2,16 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.17] — 2026-12-21
+
+### Changed
+- **ThreadScreen chat UI redesigned.** Replaced the boxed top bar and composer with floating liquid-glass pills (circular back button, contact capsule with optional photo or theme-gradient initials, trailing overflow menu; `+` attach/schedule/SIM button, `Message` pill with schedule icon, camera circle, and theme-colored mic-to-send button using `ACTION_RECOGNIZE_SPEECH`), centered date divider pills, and tailed `ChatBubbleShape` bubbles with inline/bottom-right timestamps, read ticks, underlined clickable URLs, and attachment preview cards with share button. `WallpaperBackground` remains unchanged.
+- **Theme-driven chat coloring.** Outgoing bubbles, attachment footers, avatar fallbacks, links, OTP/badge accents, selected quick replies, and the composer action button all follow the active theme (`primary`/`onPrimary` in light mode, `primaryContainer`/`onPrimaryContainer` in dark mode) across all accent swatches and Material 3 dynamic color.
+
+### Fixed
+- **Crash when opening conversations.** Removed the nested `.hazeChild(state = threadHazeState)` from `DateDividerPill` inside the `LazyColumn` that owns `threadHazeState`, and added a zero-size guard in `ChatBubbleShape.createOutline`.
+- **Chat scrolling with keyboard.** Switched the thread `LazyColumn` to `reverseLayout = true` so the newest messages stay anchored above the composer and glide up smoothly with the keyboard.
+
 ## [1.6.16] — 2026-12-14
 
 ### Fixed
