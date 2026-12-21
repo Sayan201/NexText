@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -170,9 +171,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val ChatOutgoingBlue = Color(0xFF426DDE)
-private val ChatOutgoingFooterBlue = Color(0xFF3355AF)
-private val ChatActionBlue = Color(0xFF3C68E3)
 private val ChatUrlRegex = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 private val ChatBubbleTailWidth = 7.dp
 
@@ -953,19 +951,24 @@ private fun ContactAvatar(
         )
     } else {
         val initials = remember(name) { Formatters.initialsFor(name) }
+        val primary = MaterialTheme.colorScheme.primary
+        val onPrimary = MaterialTheme.colorScheme.onPrimary
         Box(
             modifier = modifier
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
-                        listOf(Color(0xFF5D84EB), Color(0xFF3355AF))
+                        listOf(
+                            lerp(primary, Color.White, 0.14f),
+                            lerp(primary, Color.Black, 0.24f)
+                        )
                     )
                 ),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = initials,
-                color = Color.White,
+                color = onPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -1069,6 +1072,11 @@ private fun FloatingComposerBar(
     onSend: () -> Unit
 ) {
     val view = LocalView.current
+    val colorScheme = MaterialTheme.colorScheme
+    val accent = colorScheme.primary
+    val onAccent = colorScheme.onPrimary
+    val selectedReplyBg = if (isLight) colorScheme.primary else colorScheme.primaryContainer
+    val selectedReplyText = if (isLight) colorScheme.onPrimary else colorScheme.onPrimaryContainer
     val ink = glassPrimaryInk(isLight, useMaterial3)
     val placeholderColor = ink.copy(alpha = if (isLight) 0.52f else 0.56f)
     val canSend = draft.isNotBlank() || attachmentPath != null
@@ -1111,7 +1119,7 @@ private fun FloatingComposerBar(
                             modifier = Modifier
                                 .then(
                                     if (selected) {
-                                        Modifier.background(ChatOutgoingBlue.copy(alpha = 0.9f))
+                                        Modifier.background(selectedReplyBg.copy(alpha = 0.94f))
                                     } else {
                                         Modifier
                                     }
@@ -1120,7 +1128,7 @@ private fun FloatingComposerBar(
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) Color.White else ink,
+                            color = if (selected) selectedReplyText else ink,
                             maxLines = 1
                         )
                     }
@@ -1254,7 +1262,7 @@ private fun FloatingComposerBar(
                                 text = {
                                     Text(
                                         "SIM ${sim.slotIndex + 1} (${sim.displayName})" + (if (isSelected) " ✓" else ""),
-                                        color = if (isSelected) ChatOutgoingBlue else MaterialTheme.colorScheme.onSurface
+                                        color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 onClick = {
@@ -1293,7 +1301,7 @@ private fun FloatingComposerBar(
                             color = ink,
                             fontSize = 16.sp
                         ),
-                        cursorBrush = SolidColor(ChatActionBlue),
+                        cursorBrush = SolidColor(accent),
                         maxLines = 5,
                         decorationBox = { innerTextField ->
                             if (draft.isEmpty()) {
@@ -1344,18 +1352,18 @@ private fun FloatingComposerBar(
                 )
             }
 
-            // Far-right solid blue circular Mic / Send button
+            // Far-right theme-colored circular Mic / Send button
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .shadow(
                         elevation = 4.dp,
                         shape = CircleShape,
-                        ambientColor = ChatActionBlue.copy(alpha = 0.35f),
-                        spotColor = ChatActionBlue.copy(alpha = 0.35f)
+                        ambientColor = accent.copy(alpha = 0.35f),
+                        spotColor = accent.copy(alpha = 0.35f)
                     )
                     .clip(CircleShape)
-                    .background(ChatActionBlue)
+                    .background(accent)
                     .clickable {
                         Haptics.tap(view)
                         if (canSend) onSend() else onMicClick()
@@ -1374,14 +1382,14 @@ private fun FloatingComposerBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Send,
                             contentDescription = "Send",
-                            tint = Color.White,
+                            tint = onAccent,
                             modifier = Modifier.size(20.dp)
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
                             contentDescription = "Voice input",
-                            tint = Color.White,
+                            tint = onAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -1517,32 +1525,41 @@ private fun ChatMessageBubble(
     val view = LocalView.current
     val isOutgoing = !message.isIncoming
     val hasAttachment = !message.attachmentUri.isNullOrBlank()
+    val colorScheme = MaterialTheme.colorScheme
+    val accent = colorScheme.primary
+    val outgoingBg = if (isLight) colorScheme.primary else colorScheme.primaryContainer
+    val outgoingFg = if (isLight) colorScheme.onPrimary else colorScheme.onPrimaryContainer
+    val outgoingFooterBg = if (isLight) {
+        lerp(colorScheme.primary, Color.Black, 0.22f)
+    } else {
+        lerp(colorScheme.primaryContainer, Color.Black, 0.28f)
+    }
 
     val bubbleColor = when {
-        isOutgoing -> ChatOutgoingBlue
-        useMaterial3 -> MaterialTheme.colorScheme.surfaceVariant
+        isOutgoing -> outgoingBg
+        useMaterial3 -> colorScheme.surfaceVariant
         isLight -> Color.White.copy(alpha = 0.88f)
         else -> Color(0xFF1F2430).copy(alpha = 0.86f)
     }
     val bubbleBorder = when {
         isOutgoing -> null
-        useMaterial3 -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+        useMaterial3 -> BorderStroke(0.5.dp, colorScheme.outlineVariant)
         isLight -> BorderStroke(0.7.dp, Color.White.copy(alpha = 0.92f))
         else -> BorderStroke(0.7.dp, Color.White.copy(alpha = 0.14f))
     }
     val textColor = when {
-        isOutgoing -> Color.White
-        useMaterial3 -> MaterialTheme.colorScheme.onSurface
+        isOutgoing -> outgoingFg
+        useMaterial3 -> colorScheme.onSurface
         isLight -> Color(0xFF0F172A)
         else -> Color.White
     }
     val metaColor = when {
-        isOutgoing -> Color.White.copy(alpha = 0.78f)
-        useMaterial3 -> MaterialTheme.colorScheme.onSurfaceVariant
+        isOutgoing -> outgoingFg.copy(alpha = 0.78f)
+        useMaterial3 -> colorScheme.onSurfaceVariant
         isLight -> Color(0xFF526071)
         else -> Color.White.copy(alpha = 0.64f)
     }
-    val linkColor = if (isOutgoing) Color.White else ChatOutgoingBlue
+    val linkColor = if (isOutgoing) outgoingFg else accent
     val timeText = remember(message.timestamp) { formatBubbleTime(message.timestamp) }
 
     val bubbleShape = remember(isOutgoing, showTail) {
@@ -1615,7 +1632,7 @@ private fun ChatMessageBubble(
                 if (hasAttachment) {
                     val path = message.attachmentUri!!
                     val footerColor = if (isOutgoing) {
-                        ChatOutgoingFooterBlue
+                        outgoingFooterBg
                     } else if (isLight) {
                         Color(0xFF0F172A).copy(alpha = 0.06f)
                     } else {
@@ -1653,7 +1670,7 @@ private fun ChatMessageBubble(
                             Icon(
                                 imageVector = Icons.Rounded.Description,
                                 contentDescription = null,
-                                tint = if (isOutgoing) Color.White else ChatOutgoingBlue,
+                                tint = if (isOutgoing) outgoingFg else accent,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(Modifier.width(8.dp))
@@ -1734,7 +1751,7 @@ private fun ChatMessageBubble(
                                     text = message.smartBadge,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isOutgoing) Color.White.copy(alpha = 0.92f) else ChatOutgoingBlue
+                                    color = if (isOutgoing) outgoingFg.copy(alpha = 0.92f) else accent
                                 )
                                 Spacer(Modifier.height(3.dp))
                             }
@@ -1752,14 +1769,14 @@ private fun ChatMessageBubble(
                                     onClick = { onCopyOtp(message.otpCode) },
                                     border = BorderStroke(
                                         1.dp,
-                                        if (isOutgoing) Color.White.copy(alpha = 0.6f) else ChatOutgoingBlue
+                                        if (isOutgoing) outgoingFg.copy(alpha = 0.6f) else accent
                                     )
                                 ) {
                                     Icon(
                                         Icons.Default.ContentCopy,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
-                                        tint = if (isOutgoing) Color.White else ChatOutgoingBlue
+                                        tint = if (isOutgoing) outgoingFg else accent
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text("Copy OTP ${message.otpCode}", color = textColor)
