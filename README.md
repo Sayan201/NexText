@@ -29,16 +29,11 @@
 <a href="https://github.com/Sayan201/NexText/releases/latest">
   <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_DOWNLOAD_NEXTEXT-A855F7?style=for-the-badge&logo=android&logoColor=white&labelColor=0A0F12" alt="Download NexText" height="44"/>
 </a>
-&nbsp;
-<a href="#-screenshots">
-  <img src="https://img.shields.io/badge/%F0%9F%93%B8_SEE_IT_RUNNING-A855F7?style=for-the-badge&logo=android&logoColor=0A0F12" alt="See it running — screenshots" height="44"/>
-</a>
 
 <br/><br/>
 
 <p align="center">
   <a href="#-overview"><b>Overview</b></a> ·
-  <a href="#-screenshots"><b>Screenshots</b></a> ·
   <a href="#-features"><b>Features</b></a> ·
   <a href="#-privacy--network"><b>Privacy</b></a> ·
   <a href="#-google-drive-backup"><b>Drive Backup</b></a> ·
@@ -68,91 +63,6 @@ Every message is parsed **on the device**. There is no account, no sync server, 
 | 💬 Organize | 🔐 Extract | 💸 Track | ⏰ Remember | ✨ Reply | ☁️ Back up |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | Every thread, sorted | OTPs, one tap | Spend, live | Bills & deliveries | On-device, 3 languages | One file, no stacking |
-
-</div>
-
----
-
-## 📸 Screenshots
-
-<div align="center">
-
-<table>
-<tr>
-<td align="center">
-<img src="docs/screenshots/inbox-messages.jpg" width="205" alt="Inbox"/>
-<br/><b>💬 Inbox</b>
-<br/><sub>Personal · Transactions · Promotions · Spam · Starred</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/thread-banking.jpg" width="205" alt="Banking thread"/>
-<br/><b>🏦 Banking thread</b>
-<br/><sub>Amount, account and channel parsed into a card</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/thread-otp.jpg" width="205" alt="OTP thread"/>
-<br/><b>🔐 OTP thread</b>
-<br/><sub>Code lifted out, one-tap COPY</sub>
-</td>
-</tr>
-<tr>
-<td align="center">
-<img src="docs/screenshots/thread-quick-replies.jpg" width="205" alt="Quick replies"/>
-<br/><b>✨ Quick replies</b>
-<br/><sub>On-device suggestions above the composer</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/reminders-trips.jpg" width="205" alt="Reminders &amp; Trips"/>
-<br/><b>⏰ Reminders &amp; Trips</b>
-<br/><sub>Bills, dues and orders with dates and amounts</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/passbook.jpg" width="205" alt="Passbook &amp; Expenses"/>
-<br/><b>💸 Passbook</b>
-<br/><sub>Monthly spend, accounts, categories</sub>
-</td>
-</tr>
-<tr>
-<td align="center">
-<img src="docs/screenshots/inbox-promotions.jpg" width="205" alt="Promotions tab"/>
-<br/><b>🚫 Spam &amp; Promos</b>
-<br/><sub>Promotions sorted, Spam one tap away</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/settings-ai.jpg" width="205" alt="Quick replies &amp; AI settings"/>
-<br/><b>🤖 Quick replies &amp; AI</b>
-<br/><sub>Instant pills, or an optional local model</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/settings-wallpaper.jpg" width="205" alt="Wallpaper picker"/>
-<br/><b>🖼️ Wallpaper</b>
-<br/><sub>App and message box, separately, with dim</sub>
-</td>
-</tr>
-<tr>
-<td align="center">
-<img src="docs/screenshots/settings-theme.jpg" width="205" alt="Theme settings"/>
-<br/><b>🎨 Theme</b>
-<br/><sub>Dark · Light · System, five accents, M3 toggle</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/settings-backup.jpg" width="205" alt="Backup &amp; restore settings"/>
-<br/><b>☁️ Backup &amp; restore</b>
-<br/><sub>Daily to Drive, one file, or local JSON</sub>
-</td>
-<td align="center">
-<img src="docs/screenshots/inbox-amoled.jpg" width="205" alt="AMOLED inbox"/>
-<br/><b>🖤 AMOLED</b>
-<br/><sub>True black surfaces, glass dock still on</sub>
-</td>
-</tr>
-</table>
-
-<br/>
-
-<a href="#-privacy--network"><img src="https://img.shields.io/badge/network-updates%20%2B%20optional%20AI%20model-A855F7?style=flat-square&labelColor=0A0F12" alt="Network used for updates and an optional model download"/></a>
-<br/>
-<sub>every request is listed below — no exceptions</sub>
 
 </div>
 
