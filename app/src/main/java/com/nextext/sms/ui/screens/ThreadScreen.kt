@@ -795,53 +795,56 @@ private fun FloatingGlassTopBar(
 
         Spacer(Modifier.width(10.dp))
 
-        // Contact pill capsule wrapping avatar + title + subtitle
-        GlassPillSurface(
-            shape = RoundedCornerShape(50),
-            hazeState = hazeState,
-            isLight = isLight,
-            useMaterial3 = useMaterial3,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .heightIn(min = 44.dp)
-                .clip(RoundedCornerShape(50))
-                .clickable { onShowMenuChange(true) }
+        // Contact pill capsule wrapping avatar + title + subtitle (uses full width between buttons)
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart
         ) {
-            Row(
-                modifier = Modifier.padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
+            GlassPillSurface(
+                shape = RoundedCornerShape(50),
+                hazeState = hazeState,
+                isLight = isLight,
+                useMaterial3 = useMaterial3,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable { onShowMenuChange(true) }
             ) {
-                ContactAvatar(
-                    name = title,
-                    photo = contactPhoto,
-                    modifier = Modifier.size(34.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(verticalArrangement = Arrangement.Center) {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.5.sp,
-                        lineHeight = 18.sp,
-                        color = ink
+                Row(
+                    modifier = Modifier.padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ContactAvatar(
+                        name = title,
+                        photo = contactPhoto,
+                        modifier = Modifier.size(34.dp)
                     )
-                    if (!subtitle.isNullOrBlank()) {
+                    Spacer(Modifier.width(10.dp))
+                    Column(verticalArrangement = Arrangement.Center) {
                         Text(
-                            text = subtitle,
+                            text = title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            fontSize = 12.sp,
-                            lineHeight = 14.sp,
-                            color = subInk
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.5.sp,
+                            lineHeight = 18.sp,
+                            color = ink
                         )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                text = subtitle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 12.sp,
+                                lineHeight = 14.sp,
+                                color = subInk
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
 
         // Compact trailing glass overflow button keeping Call / Category / Block / Delete accessible
