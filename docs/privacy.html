@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — NexText Android SMS Organizer</title>
+  <meta name="description" content="Complete privacy and network disclosure for NexText, a privacy-first open-source Android SMS/MMS organizer. Messages, contacts, and OTPs never leave your phone." />
+  <link rel="canonical" href="https://sayan201.github.io/NexText/privacy.html" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#04050a" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <style>
+    :root {
+      --bg: #04050a;
+      --card: rgba(20, 22, 32, 0.72);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f3f4f6;
+      --muted: #a6adba;
+      --accent: #a855f7;
+      --accent-soft: #d8b4fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse 70% 40% at 15% 0%, rgba(59, 130, 246, 0.14), transparent 70%),
+        radial-gradient(ellipse 65% 45% at 85% 0%, rgba(168, 85, 247, 0.16), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent-soft); }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px 80px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 40px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; }
+    .brand img { width: 36px; height: 36px; border-radius: 9px; }
+    .back { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 0.9rem; background: rgba(255,255,255,0.04); }
+    h1 { font-size: clamp(2rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 12px; }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 28px; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 24px; margin-bottom: 20px; backdrop-filter: blur(18px); }
+    h2 { margin: 0 0 12px; font-size: 1.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+    th { color: var(--accent-soft); font-weight: 600; }
+    code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; font-size: 0.86em; word-break: break-word; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    footer { color: var(--muted); font-size: 0.88rem; text-align: center; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./"><img src="assets/logo.png" alt="NexText logo" />NexText</a>
+      <a class="back" href="./">← Back to home</a>
+    </header>
+
+    <h1>Privacy Policy &amp; Network Disclosure</h1>
+    <p class="meta">Last updated: December 26, 2026 · Applies to NexText Android v1.6.17 (<code>com.nextext.sms</code>)</p>
+
+    <section>
+      <h2>Summary</h2>
+      <p><strong>Your messages, contacts, OTPs, transactions, and reminders never leave your device.</strong> NexText has no user accounts, no developer-operated backend servers, no analytics SDKs, no advertising IDs, and no crash reporters.</p>
+    </section>
+
+    <section>
+      <h2>Data Stored Locally on Your Phone</h2>
+      <ul>
+        <li>SMS and MMS content (Android SMS provider + local Room database <code>nextext.db</code>)</li>
+        <li>Sender names, category overrides, starred threads, and blocked senders</li>
+        <li>Extracted OTP codes, banking transactions, balances, reminders, and transit/order cards</li>
+        <li>Offline SQLite FTS4 search index and DataStore preferences</li>
+        <li>Optional downloaded on-device LLM model file (stored in app-private storage)</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Every Network Request NexText Can Make</h2>
+      <p>NexText uses the Android <code>INTERNET</code> permission solely in two files (<code>AppUpdater.kt</code> and <code>LocalLlmManager.kt</code>):</p>
+      <table>
+        <thead>
+          <tr><th>Destination</th><th>When</th><th>What Is Sent</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>api.github.com/repos/Sayan201/NexText/releases/latest</code></td>
+            <td>App launch &amp; manual update check</td>
+            <td>Plain anonymous <code>GET</code> with <code>NexText-Android</code> user agent. No version, message data, or identifier.</td>
+          </tr>
+          <tr>
+            <td>GitHub Releases APK URL</td>
+            <td>Only when you tap Download &amp; install</td>
+            <td>Anonymous download of the public signed <code>app-release.apk</code>.</td>
+          </tr>
+          <tr>
+            <td><code>huggingface.co/litert-community/…/*.task</code></td>
+            <td>Only when you tap a model download button</td>
+            <td>Static file download of optional Qwen 2.5 0.5B or 1.5B weights. Inference runs offline on CPU with zero sockets open.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="color:var(--muted);font-size:0.9rem;margin-top:12px;">Google Drive backup uses Android's Storage Access Framework (<code>ContentProvider</code>); the Google Drive app handles authentication and upload of the single <code>nextext-backup.json</code> file you authorize.</p>
+    </section>
+
+    <section>
+      <h2>Android Permissions</h2>
+      <ul>
+        <li><strong>SMS &amp; MMS permissions</strong> — required to act as your default SMS/MMS app.</li>
+        <li><strong>READ_CONTACTS</strong> — displays contact names and photos on threads.</li>
+        <li><strong>READ_PHONE_STATE</strong> — dual-SIM slot detection when sending messages.</li>
+        <li><strong>POST_NOTIFICATIONS &amp; VIBRATE</strong> — message, 1-tap Copy OTP, and reminder alerts.</li>
+        <li><strong>RECEIVE_BOOT_COMPLETED</strong> — reschedules reminders and backup jobs after reboot.</li>
+        <li><strong>INTERNET</strong> — update check, APK download, and opt-in local AI model download only.</li>
+        <li><strong>REQUEST_INSTALL_PACKAGES</strong> — hands downloaded release APKs to Android's package installer.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Open Source &amp; Contact</h2>
+      <p>NexText is MIT-licensed and fully auditable on <a href="https://github.com/Sayan201/NexText">GitHub</a>. Questions or privacy concerns can be submitted via <a href="https://github.com/Sayan201/NexText/issues">GitHub Issues</a>.</p>
+    </section>
+
+    <footer>© 2026 Sayan Chakraborty · MIT License</footer>
+  </div>
+</body>
+</html>

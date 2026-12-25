@@ -1,0 +1,30 @@
+name: Feature Request
+description: Suggest an improvement, parser rule, or UI feature for NexText
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature idea
+      description: What problem would this solve, and how should it behave?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - SMS parsing (OTP / Banking / Reminders / Transit)
+        - Chat UI & theming
+        - On-device AI & quick replies
+        - Backup & restore
+        - Notifications & privacy
+        - Other
+    validations:
+      required: false
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional context or mockups (optional)
+      description: Redact any real SMS samples before pasting.

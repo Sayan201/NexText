@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NexText — Privacy-First Android SMS Organizer, OTP Copy &amp; Bank Passbook</title>
+  <meta name="description" content="NexText is a free, open-source, privacy-first Android SMS/MMS organizer with 1-tap OTP copy, automatic bank SMS passbook &amp; expense tracker, bill reminders, liquid glass UI, and offline on-device AI quick replies." />
+  <meta name="keywords" content="NexText, Android SMS app, privacy-first SMS organizer, OTP extractor Android, bank SMS expense tracker, Indian DLT SMS filter, offline AI SMS replies, MediaPipe Android, open source SMS app, liquid glass Android" />
+  <link rel="canonical" href="https://sayan201.github.io/NexText/" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#04050a" />
+  <meta name="author" content="Sayan Chakraborty" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="NexText" />
+  <meta property="og:title" content="NexText — Privacy-First Android SMS Organizer with On-Device AI" />
+  <meta property="og:description" content="Auto-sorts Personal, Transactions, Promotions &amp; Spam. Extracts OTPs, tracks bank SMS expenses, manages bill reminders, and generates offline AI replies — zero cloud backend." />
+  <meta property="og:url" content="https://sayan201.github.io/NexText/" />
+  <meta property="og:image" content="https://sayan201.github.io/NexText/assets/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="NexText privacy-first Android SMS organizer showcase" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NexText — Privacy-First Android SMS Organizer" />
+  <meta name="twitter:description" content="1-tap OTP copy, automatic bank SMS passbook, bill &amp; trip reminders, liquid glass UI, and offline AI quick replies. MIT open source." />
+  <meta name="twitter:image" content="https://sayan201.github.io/NexText/assets/social-preview.png" />
+
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="apple-touch-icon" href="assets/logo.png" />
+
+  <!-- Structured Data: SoftwareApplication + FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "NexText",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "Android 8.0+",
+        "softwareVersion": "1.6.17",
+        "fileSize": "32MB",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://sayan201.github.io/NexText/",
+        "downloadUrl": "https://github.com/Sayan201/NexText/releases/latest",
+        "codeRepository": "https://github.com/Sayan201/NexText",
+        "screenshot": "https://sayan201.github.io/NexText/assets/showcase.png",
+        "description": "Privacy-first open-source Android SMS/MMS organizer with smart categorization, 1-tap OTP copy, automatic bank SMS passbook and expense tracker, bill/trip reminders, liquid glass UI, and offline on-device AI quick replies.",
+        "author": {
+          "@type": "Person",
+          "name": "Sayan Chakraborty"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does NexText send my SMS messages or OTPs to any server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Categorization, OTP extraction, bank transaction parsing, reminders, full-text search, and optional local LLM inference all run directly on your phone. NexText has no accounts, no analytics, and no backend server."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does NexText support Indian DLT headers and bank SMS tracking?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. NexText recognizes Indian DLT sender headers (such as bank, telecom, and courier senders), separates Promotions and Spam, extracts 4-8 digit OTPs, and builds a live passbook with UPI, card, ATM, and transfer tracking across INR, USD, EUR, and GBP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to download an AI model to use quick replies?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Instant rule-based replies in English, Bengali, and Hindi (including Banglish and Hinglish) work out of the box with zero download. Optional quantized Qwen 2.5 0.5B or 1.5B models can be downloaded or sideloaded to run completely offline via MediaPipe."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I install and update NexText?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Download the signed app-release.apk from GitHub Releases (Android 8.0+). Later updates can be checked and installed directly inside NexText via Settings → Check for updates."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #04050a;
+      --surface: rgba(18, 20, 30, 0.72);
+      --surface-solid: #0f111a;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-hi: rgba(192, 132, 252, 0.35);
+      --text: #f3f4f6;
+      --muted: #a6adba;
+      --accent: #a855f7;
+      --accent-2: #5b86e5;
+      --accent-soft: #d8b4fe;
+      --green: #22c55e;
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 60% 42% at 10% 6%, rgba(59, 130, 246, 0.18), transparent 68%),
+        radial-gradient(ellipse 60% 46% at 88% 12%, rgba(168, 85, 247, 0.22), transparent 68%),
+        radial-gradient(ellipse 55% 40% at 50% 62%, rgba(139, 92, 246, 0.08), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Sticky glass navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 7, 14, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 68px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .nav-links a { text-decoration: none; transition: color 0.15s ease; }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: 0.95rem;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary {
+      background: linear-gradient(135deg, #9333ea 0%, #6366f1 100%);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(147, 51, 234, 0.32);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.055);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-sm { padding: 8px 16px; font-size: 0.86rem; }
+
+    /* Hero */
+    .hero { padding: 64px 0 42px; text-align: center; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      color: var(--accent-soft);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    h1 {
+      font-size: clamp(2.2rem, 5.4vw, 3.8rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      max-width: 860px;
+      margin: 0 auto 18px;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, #93c5fd 0%, #c084fc 52%, #f0abfc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p.lead {
+      font-size: clamp(1.02rem, 2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 30px;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 22px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 42px;
+    }
+    .showcase-card {
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      background: #07080f;
+    }
+
+    /* Sections */
+    section { padding: 64px 0; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 40px; }
+    .sec-head h2 {
+      font-size: clamp(1.65rem, 3.4vw, 2.35rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 10px;
+    }
+    .sec-head p { color: var(--muted); margin: 0; }
+
+    /* Bento features */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(91, 134, 229, 0.22));
+      border: 1px solid rgba(192, 132, 252, 0.26);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.12rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+    /* Screenshot gallery */
+    .shot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .shot {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      text-align: center;
+      text-decoration: none;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .shot:hover { border-color: var(--border-hi); transform: translateY(-3px); }
+    .shot img { margin: 0 auto 14px; max-height: 470px; width: auto; }
+    .shot strong { display: block; font-size: 0.98rem; margin-bottom: 3px; }
+    .shot span { color: var(--muted); font-size: 0.84rem; }
+    .disclaimer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 22px;
+    }
+
+    /* Privacy table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 18px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { color: var(--accent-soft); font-weight: 600; white-space: nowrap; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84em;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    /* FAQ */
+    .faq { max-width: 820px; margin: 0 auto; display: grid; gap: 12px; }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--accent-soft); font-size: 1.25rem; line-height: 1; }
+    details[open] summary::after { content: "−"; }
+    details p { margin: 10px 0 2px; color: var(--muted); font-size: 0.94rem; }
+
+    /* CTA banner */
+    .cta-box {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.18) 0%, rgba(59, 130, 246, 0.14) 100%);
+      border: 1px solid rgba(192, 132, 252, 0.34);
+      border-radius: 28px;
+      padding: 46px 24px;
+      text-align: center;
+    }
+    .cta-box h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+    .cta-box p { color: var(--muted); max-width: 560px; margin: 0 auto 24px; }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .foot-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .foot-links a { text-decoration: none; }
+    .foot-links a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .grid-3, .shot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .grid-3, .shot-grid { grid-template-columns: 1fr; }
+      .hero { padding: 44px 0 28px; }
+      section { padding: 48px 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav aria-label="Primary navigation">
+    <div class="container nav-inner">
+      <a class="brand" href="./">
+        <img src="assets/logo.png" alt="NexText app icon" width="34" height="34" />
+        <span>NexText</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Sayan201/NexText">GitHub</a>
+      </div>
+      <a class="btn btn-primary btn-sm" href="https://github.com/Sayan201/NexText/releases/latest">Download APK</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="dot" aria-hidden="true"></span> v1.6.17 · Free &amp; MIT Open Source</div>
+        <h1>The privacy-first Android <span class="gradient-text">SMS organizer</span> with on-device AI</h1>
+        <p class="lead">
+          Auto-sorts Personal, Transactions, Promotions, and Spam. Pulls out OTPs with 1-tap copy, turns bank SMS into a live passbook, catches bill &amp; trip reminders, and drafts replies locally — with zero cloud backend.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="https://github.com/Sayan201/NexText/releases/latest">⬇ Download v1.6.17 APK</a>
+          <a class="btn btn-ghost" href="https://github.com/Sayan201/NexText">View Source on GitHub</a>
+        </div>
+        <div class="trust-strip" aria-label="Highlights">
+          <span>✓ Android 8.0+ (arm64-v8a)</span>
+          <span>✓ No accounts or ads</span>
+          <span>✓ Zero telemetry</span>
+          <span>✓ ~32 MB signed APK</span>
+          <span>✓ Self-updates from GitHub</span>
+        </div>
+        <div class="showcase-card">
+          <img src="assets/showcase.png" alt="Five NexText v1.6.17 screen previews showing Smart Inbox, Chat Thread, OTP and Banking cards, Passbook and Expenses, and Reminders" width="1680" height="880" />
+        </div>
+      </div>
+    </header>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Built to replace your default SMS app</h2>
+          <p>Every parser, search index, and optional AI model runs locally on your phone in Kotlin, Jetpack Compose, and MediaPipe.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">💬</div>
+            <h3>Smart Categorization</h3>
+            <p>Splits your inbox into Personal, Transactions, Promotions, Spam, and Starred — with native support for Indian DLT headers, manual overrides, and blocking.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🔐</div>
+            <h3>1-Tap OTP Extraction</h3>
+            <p>Lifts 4–8 digit verification codes into inline cards and notification shade Copy OTP buttons, plus optional 24-hour auto-cleanup for unstarred OTPs.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">💸</div>
+            <h3>Live Bank Passbook</h3>
+            <p>Tracks UPI, card, ATM, and transfer alerts across INR, USD, EUR, and GBP with monthly spend vs. credit totals, category bars, and editable entries.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">⏰</div>
+            <h3>Reminders, Bills &amp; Trips</h3>
+            <p>Catches utility bills, EMIs, recharges, IRCTC PNRs, flights, and courier tracking alerts with due dates, reference copy, and local notification reminders.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">✨</div>
+            <h3>On-Device AI Replies</h3>
+            <p>Instant intent-based replies in English, Bengali, and Hindi (plus Banglish/Hinglish) — or download an optional Qwen 2.5 0.5B / 1.5B model to run offline via MediaPipe.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">🎨</div>
+            <h3>Liquid Glass &amp; 6 Accents</h3>
+            <p>True-black AMOLED Dark, Light, and System modes with Purple, Blue, Green, Rose, Cyan, and Amber accents, 10 built-in wallpapers, custom photos, or strict Material 3.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="container">
+        <div class="sec-head">
+          <h2>See NexText v1.6.17</h2>
+          <p>Refined liquid-glass chat bubbles, smart banking cards, passbook analytics, and theme controls — click any frame to view full size.</p>
+        </div>
+        <div class="shot-grid">
+          <a class="shot" href="screenshots/01-inbox-glass.png" target="_blank" rel="noopener">
+            <img src="screenshots/01-inbox-glass.png" alt="NexText Smart Inbox preview with Valley wallpaper and liquid glass bottom dock" loading="lazy" />
+            <strong>Smart Inbox &amp; Glass Dock</strong>
+            <span>DLT sender sorting, unread badges, floating capsule</span>
+          </a>
+          <a class="shot" href="screenshots/02-chat-thread.png" target="_blank" rel="noopener">
+            <img src="screenshots/02-chat-thread.png" alt="NexText v1.6.17 Chat Thread preview in Light Pearl mode with floating pill bar, tailed purple bubbles, PDF attachment card, and quick replies" loading="lazy" />
+            <strong>v1.6.17 Chat Thread</strong>
+            <span>Floating pills, theme-colored tailed bubbles, PDF footer</span>
+          </a>
+          <a class="shot" href="screenshots/03-smart-otp-banking.png" target="_blank" rel="noopener">
+            <img src="screenshots/03-smart-otp-banking.png" alt="NexText smart OTP copy card and banking credit and debit cards" loading="lazy" />
+            <strong>OTP &amp; Banking Cards</strong>
+            <span>1-tap copy codes, credit/debit cards, Full SMS toggle</span>
+          </a>
+          <a class="shot" href="screenshots/04-passbook-expenses.png" target="_blank" rel="noopener">
+            <img src="screenshots/04-passbook-expenses.png" alt="NexText Passbook and Expenses preview showing monthly spend, accounts, category bars, and filters" loading="lazy" />
+            <strong>Passbook &amp; Expenses</strong>
+            <span>Monthly overview, balances, category bars &amp; filters</span>
+          </a>
+          <a class="shot" href="screenshots/05-reminders-trips.png" target="_blank" rel="noopener">
+            <img src="screenshots/05-reminders-trips.png" alt="NexText Reminders and Trips screen preview showing bills, recharges, and PNR tracking" loading="lazy" />
+            <strong>Reminders &amp; Trips</strong>
+            <span>Bills, recharges, EMIs, IRCTC PNRs &amp; deliveries</span>
+          </a>
+          <a class="shot" href="screenshots/06-settings-ai-themes.png" target="_blank" rel="noopener">
+            <img src="screenshots/06-settings-ai-themes.png" alt="NexText Settings preview with 6 accent colors, wallpaper thumbnails, offline AI languages, and Google Drive backup" loading="lazy" />
+            <strong>Themes, AI &amp; Backup</strong>
+            <span>6 accents, wallpapers, Qwen 2.5 offline &amp; Drive SAF</span>
+          </a>
+        </div>
+        <p class="disclaimer">Illustrative UI previews generated with the real NexText icon, bundled wallpapers, and <code>v1.6.17</code> color tokens using sample data.</p>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Transparent privacy, zero guesswork</h2>
+          <p>SMS content stays in Android's SMS database and NexText's local Room database (<code>nextext.db</code>) with SQLite FTS4 search. Here is every network call the app can make.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Request</th><th>When it fires</th><th>What it carries</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET api.github.com/repos/Sayan201/NexText/releases/latest</code></td>
+                <td>Launch &amp; manual update check</td>
+                <td>Anonymous request only — no version, no ID, no message data.</td>
+              </tr>
+              <tr>
+                <td><code>GET</code> release <code>app-release.apk</code></td>
+                <td>Only when you tap Download &amp; install</td>
+                <td>Anonymous download of the public signed APK.</td>
+              </tr>
+              <tr>
+                <td><code>GET huggingface.co/litert-community/…/*.task</code></td>
+                <td>Only when you tap a model download button</td>
+                <td>Static Qwen 2.5 0.5B (521 MB) or 1.5B (1.49 GB) weights. CPU inference uses zero sockets.</td>
+              </tr>
+              <tr>
+                <td>Google Drive folder backup</td>
+                <td>On your 1 / 7 / 30 day schedule</td>
+                <td>Single <code>nextext-backup.json</code> written via Android SAF — uploaded by the Drive app itself, no OAuth client needed.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="disclaimer"><a href="privacy.html">Read the full Privacy Policy &amp; Permissions Breakdown →</a></p>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="sec-head">
+          <h2>Frequently asked questions</h2>
+          <p>Straight answers about privacy, offline AI, Indian DLT filtering, and updates.</p>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>Does NexText send my messages or OTPs anywhere?</summary>
+            <p>No. All categorization, OTP extraction, transaction parsing, reminders, full-text search, and optional LLM inference run strictly on your device. There are no accounts, no analytics SDKs, and no crash reporters.</p>
+          </details>
+          <details>
+            <summary>Does it work as a replacement SMS app for Indian banks and DLT headers?</summary>
+            <p>Yes. NexText recognizes Indian DLT headers, separates Promotions and Spam, extracts 4–8 digit OTPs, tracks UPI/card/ATM spends in INR (plus USD, EUR, and GBP), and parses utility bills and IRCTC PNRs.</p>
+          </details>
+          <details>
+            <summary>Do I need to download the AI model to get smart replies?</summary>
+            <p>No. Instant rule-based replies in English, Bengali, and Hindi (including Banglish and Hinglish) work immediately with zero download. The optional Qwen 2.5 0.5B / 1.5B models add context-aware offline generation via MediaPipe.</p>
+          </details>
+          <details>
+            <summary>How do updates install without Google Play?</summary>
+            <p>NexText checks GitHub Releases on launch (silent, 8-second timeout). When a newer signed <code>app-release.apk</code> is available, you can download and install it in-place from Settings or the inbox Update capsule without losing data.</p>
+          </details>
+          <details>
+            <summary>Can I use NexText without Google Drive?</summary>
+            <p>Yes. Leave Drive unlinked and use local JSON Export / Restore to any document provider, or skip backups completely.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="cta-box">
+          <h2>Take back your SMS inbox</h2>
+          <p>Free, open source, MIT licensed, and designed for Android 8.0+. Install once and receive future signed updates right inside the app.</p>
+          <div class="hero-cta" style="margin-bottom:0">
+            <a class="btn btn-primary" href="https://github.com/Sayan201/NexText/releases/latest">⬇ Download app-release.apk</a>
+            <a class="btn btn-ghost" href="https://github.com/Sayan201/NexText">★ Star on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <div>© 2026 Sayan Chakraborty · <a href="https://github.com/Sayan201/NexText/blob/main/LICENSE">MIT License</a></div>
+      <div class="foot-links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="https://github.com/Sayan201/NexText/releases">Releases</a>
+        <a href="https://github.com/Sayan201/NexText/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/Sayan201/NexText/issues">Report an Issue</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

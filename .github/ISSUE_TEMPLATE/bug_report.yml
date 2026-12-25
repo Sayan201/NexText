@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a crash, parsing error, or UI issue in NexText
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Please redact any personal phone numbers, OTPs, account numbers, or private message text** before submitting.
+  - type: input
+    id: version
+    attributes:
+      label: NexText version
+      placeholder: e.g. 1.6.17
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android version & device
+      placeholder: e.g. Android 15, Pixel 8
+    validations:
+      required: true
+  - type: dropdown
+    id: theme_mode
+    attributes:
+      label: UI mode
+      options:
+        - Dark AMOLED + Liquid Glass (default)
+        - Light + Liquid Glass
+        - Strict Material 3
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or sanitized logs (optional)
+      render: text
