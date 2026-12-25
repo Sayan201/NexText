@@ -2,6 +2,14 @@
 
 All notable changes to NexText are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is [SemVer](https://semver.org/).
 
+## [1.6.18] — 2026-12-26
+
+### Fixed
+- **Unsaved phone numbers truncated in `ThreadScreen` top bar.** Wrapped the contact capsule in `Box(Modifier.weight(1f), Alignment.CenterStart)` and removed the competing `Spacer(Modifier.weight(1f))` in `FloatingGlassTopBar`, so unsaved phone numbers and long contact/DLT names can use the full width between the back and overflow buttons instead of being capped at 50%.
+
+### Changed
+- **Repository, README & GitHub Pages redesign.** Added custom banner, showcase collage, Open Graph social preview, six privacy-safe `v1.6.17` illustrative UI previews (replacing outdated `v1.6.14` screenshots), SEO-structured landing page & privacy disclosure at `https://sayan201.github.io/NexText/`, issue templates, and `CONTRIBUTING.md`.
+
 ## [1.6.17] — 2026-12-21
 
 ### Changed
