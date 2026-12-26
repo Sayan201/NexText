@@ -31,7 +31,7 @@ Privacy-first Android SMS/MMS organizer with on-device parsing (OTPs, banking/tr
 - **Release ABI & signing**: Release builds enable R8 minify + resource shrinking and set `ndk.abiFilters += "arm64-v8a"`. Signing reads env vars `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Never commit `.jks`/`.keystore`.
 - **In-app updater contract**: Release APKs are published as `app-release.apk` only (debug APKs break update installs due to signing mismatch). Prerelease tags contain `-dev`, `-alpha`, `-beta`, or `-rc`.
 - **Network privacy**: Keep network calls strictly limited to explicit user-triggered features (on-device model download, GitHub release update check); SMS content stays on-device.
-- **GitHub Pages & assets (`docs/`)**: `docs/` serves `https://sayan201.github.io/NexText/` (`.nojekyll`, `index.html` with JSON-LD `SoftwareApplication` + `FAQPage`, `privacy.html`, `sitemap.xml`, `robots.txt`). `docs/assets/` holds `banner.png`, `logo.png`, `showcase.png`, and `social-preview.png` (1280×640 Open Graph); `docs/screenshots/` holds 6 `v1.6.17` illustrative UI previews (`01-*.png`–`06-*.png`) shared by `README.md` and the site. Keep internal planning notes out of `docs/` so Pages stays clean.
+- **GitHub Pages & assets (`docs/`)**: `docs/` serves `https://sayan201.github.io/NexText/` (`.nojekyll`, `index.html` with JSON-LD `SoftwareApplication` + `FAQPage`, `privacy.html`, `sitemap.xml`, `robots.txt`). `docs/assets/` holds version-free `banner.png`, `logo.png`, `showcase.png`, and `social-preview.png` (1280×640 Open Graph); `docs/screenshots/` holds 6 illustrative UI previews (`01-*.png`–`06-*.png`) shared by `README.md` and the site. Keep internal planning notes out of `docs/` so Pages stays clean.
 
 ## Conventions
 

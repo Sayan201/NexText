@@ -39,14 +39,14 @@
 - **Live bank SMS passbook** — tracks UPI, card, ATM, and transfer alerts across INR, USD, EUR, and GBP with monthly totals and category bars.
 - **Bills, reminders & trips** — detects EMIs, recharges, credit card statements, IRCTC PNRs, flights, and courier tracking codes.
 - **On-device AI replies** — instant replies in English, Bengali, and Hindi (plus Banglish/Hinglish), plus optional offline Qwen 2.5 models via MediaPipe.
-- **Liquid glass & Material 3** — redesigned `v1.6.17` chat screen with theme-colored tailed bubbles, floating glass pills, 6 accents, 10 built-in wallpapers, custom photos, and an optional strict Material 3 switch.
+- **Liquid glass & Material 3** — redesigned chat screen with theme-colored tailed bubbles, floating glass pills, 6 accents, 10 built-in wallpapers, custom photos, and an optional strict Material 3 switch.
 
 ---
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/assets/showcase.png" alt="NexText v1.6.17 overview showing Smart Inbox, Chat Thread, OTP & Banking cards, Passbook & Expenses, and Reminders" width="100%" />
+  <img src="docs/assets/showcase.png" alt="NexText overview showing Smart Inbox, Chat Thread, OTP & Banking cards, Passbook & Expenses, and Reminders" width="100%" />
 </p>
 
 <table align="center">
@@ -57,8 +57,8 @@
   <br/><sub>Personal · Transactions · Promotions · DLT sorting</sub>
 </td>
 <td align="center" width="33%">
-  <img src="docs/screenshots/02-chat-thread.png" alt="NexText v1.6.17 Chat Thread with floating glass pills, theme-colored tailed bubbles, PDF attachment card, and quick replies" width="230" />
-  <br/><b>v1.6.17 Chat Thread</b>
+  <img src="docs/screenshots/02-chat-thread.png" alt="NexText Chat Thread with floating glass pills, theme-colored tailed bubbles, PDF attachment card, and quick replies" width="230" />
+  <br/><b>Chat Thread</b>
   <br/><sub>Floating pills · Tailed bubbles · PDF footer · Share</sub>
 </td>
 <td align="center" width="33%">
@@ -86,7 +86,7 @@
 </tr>
 </table>
 
-<p align="center"><sub><i>Illustrative UI previews built with the NexText icon, bundled wallpapers, and v1.6.17 color tokens using synthetic sample data.</i></sub></p>
+<p align="center"><sub><i>Illustrative UI previews built with the NexText icon, bundled wallpapers, and theme color tokens using synthetic sample data.</i></sub></p>
 
 ---
 
@@ -94,7 +94,7 @@
 
 ### Messaging & Smart Inbox
 - **Automatic categorization** — sorts threads into **Personal**, **Transactions**, **Promotions**, and **Spam** (including Indian DLT headers like bank, telecom, and courier senders), with per-sender overrides, starring, archiving, and a dedicated **Blocked numbers** screen.
-- **Redesigned `v1.6.17` chat thread** — floating liquid-glass top bar (back button, contact avatar/initials capsule, overflow menu), date divider pills, bottom-anchored `reverseLayout` scrolling that rides smoothly with the keyboard, theme-colored tailed bubbles, darkened media attachment footers with a share button, clickable underlined URLs, and a floating pill composer (`+` attach/schedule/SIM menu, schedule icon, camera, and mic-to-send speech input).
+- **Redesigned chat thread** — floating liquid-glass top bar (back button, contact avatar/initials capsule, overflow menu), date divider pills, bottom-anchored `reverseLayout` scrolling that rides smoothly with the keyboard, theme-colored tailed bubbles, darkened media attachment footers with a share button, clickable underlined URLs, and a floating pill composer (`+` attach/schedule/SIM menu, schedule icon, camera, and mic-to-send speech input).
 - **1-tap OTP copy & rich notifications** — extracts 4–8 digit OTP codes inline and in notification shade actions (`Copy OTP`, direct reply, mark read, delete), plus optional 24-hour OTP auto-cleanup.
 - **MMS photos & scheduled SMS** — send images over MMS (`android-smsmms`) and schedule text messages through WorkManager.
 - **Instant offline search** — powered by SQLite **FTS4** full-text indexing inside the local Room database.
@@ -128,7 +128,7 @@ Get the latest signed build from **[GitHub Releases](https://github.com/Sayan201
 
 | Asset | Details |
 | --- | --- |
-| `app-release.apk` | Signed, R8-minified `arm64-v8a` release APK (**~32 MB** on `v1.6.17`) — the only asset attached to every release |
+| `app-release.apk` | Signed, R8-minified `arm64-v8a` release APK (**~32 MB**) — the only asset attached to every release |
 
 - **Requirements:** Android 8.0 (API 26) or newer. Set NexText as your default SMS app to send and receive SMS/MMS.
 - **Updates:** Install once and future versions upgrade in-place via **Settings → Check for updates** (every release shares the same signing key so messages and settings are preserved).
